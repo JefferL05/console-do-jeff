@@ -1,0 +1,100 @@
+---
+title: "Programadores São Péssimos Comunicadores: UDP vs TCP"
+description: "Por que informar não é comunicar, e como a metáfora dos protocolos de rede explica a falha de comunicação dos devs — com lições práticas para ser mais 'TCP' no dia a dia."
+pubDate: 2026-10-31
+author: Jeff
+category: Carreira
+tags: [comunicação, carreira, soft-skills, off-topic, udp, tcp]
+image:
+  url: https://images.unsplash.com/photo-1551434678-e076c223a692?w=1200
+  alt: Cabos de rede e servidores representando comunicação TCP vs UDP
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Nós, programadores, vivemos na Matrix: achamos que sabemos o que estamos fazendo e que o resto do mundo é idiota demais para nos entender. Afinal, todos sabemos entrar num GitHub, ler código, discutir no Hacker News e no Reddit, enquanto o resto do mundo só sabe postar no Instagram e no Facebook. Portanto, *obviamente* somos melhores, e quem não nos entende é que deve se esforçar para mudar.
+
+Tendo vivido em todos os lados por muito tempo, tenho uma novidade para vocês: **programadores são péssimos comunicadores**. Existe uma impedância de comunicação que está virando uma incapacidade séria. A impressão dentro das comunidades de programação é que o código é a única linguagem universal.
+
+Só que *"show me the code"* não é tudo. Algum tempo atrás eu [respondi no Quora](https://www.quora.com/Software-Engineering/What-is-the-hardest-thing-you-do-as-a-software-engineer/answer/Fabio-Akita?share=1) que a coisa mais difícil para todo Engenheiro de Software entender é que **90% dos problemas de um projeto não se resolvem com código**.
+
+## Informar não é Comunicar!
+
+A primeira coisa a entender é simples: só porque a informação "existe", ou você a colocou em algum lugar compartilhado, isso não significa que você comunicou.
+
+A comunicação tem 4 pontas: o **comunicador**, o **recipiente**, a **mensagem** e o **meio de transmissão**. Os programadores normalmente assumem só 2, o comunicador (ele mesmo) e a mensagem, e ignoram o resto.
+
+> "Comunicação só acontece quando o recipiente recebe e entende a mensagem. Se isso não aconteceu, não existiu comunicação."
+
+Vamos descer um nível e falar em "geek": existe um **cliente**, um **servidor**, um **protocolo** e um **meio de transmissão**. Se você empacotou a mensagem conforme o protocolo, abriu a conexão com o servidor e tentou enviar, mas a transmissão não terminou e voltou com erro, sabemos que a comunicação não aconteceu.
+
+## A Metáfora do TCP vs UDP
+
+No mundo do [TCP/IP](http://web.archive.org/web/20131105125105/http://packetlife.net:80/blog/2010/jun/7/understanding-tcp-sequence-acknowledgment-numbers/), primeiro mandamos um **SYN**, que inicia a comunicação. Recebemos de volta um **SYN-ACK**, o acknowledgement do servidor dizendo que recebeu o SYN, e enviamos um **ACK** para indicar que a conexão está estabelecida. Com esse handshake, conseguimos sequenciar o envio e o recebimento dos pacotes e garantir que tudo o que foi enviado foi inteiramente recebido.
+
+Nessa metáfora, eu diria que a maioria dos programadores entende melhor o **UDP**. Eles enviam datagramas de informação e não se preocupam se o recipiente recebeu todos os pacotes, simplesmente vão enviando.
+
+<Callout type="info" title="UDP vs TCP em resumo">
+<strong>UDP (User Datagram Protocol):</strong> Envia pacotes sem garantia de entrega, sem ordem, sem handshake. Rápido, mas "fire and forget".
+<br /><br />
+<strong>TCP (Transmission Control Protocol):</strong> Estabelece conexão, garante ordem, controla congestionamento, confirma recebimento (ACK). Confiável, mas com mais overhead.
+</Callout>
+
+Olhem só como programadores pensam em UDP:
+
+- **Não querem esperar um handshake** pra garantir que a conexão foi estabelecida
+- **Mandam pacotes pequenos de informações fragmentadas**, pouco overhead de protocolo
+- **TCP se preocupa com [congestion control](https://en.wikipedia.org/wiki/TCP_congestion-avoidance_algorithm) e faz throttling**, UDP vai mandando mesmo se o roteador dropar os pacotes
+- **Se um pacote se perde, UDP não se preocupa em reenviar**
+- **Pensa que parece mais eficiente fazer broadcast e multicast**
+
+Funciona bem para comunicação com grandes grupos, em broadcast, onde basta uma porcentagem receber a mensagem. Eu diria que o UDP funciona até bem no mundo fragmentado do open source. Mas num mundo onde estabelecer conexão e garantir a entrega da mensagem importa, **vamos de TCP**.
+
+## As Vantagens de Ser "TCP"
+
+O TCP funciona porque, mesmo com uma conexão ruim, mesmo com um servidor meia-boca, você controla o stream de dados e garante que tudo chegou, na sequência correta, com 100% do que foi enviado recebido. No UDP, se o meio de transmissão é ruim, se o servidor recebe a informação corrompida, ele não se importa e continua enviando.
+
+Ambos os protocolos têm utilidade. Mas, **se precisamos ter certeza de que a informação foi recebida certa e por inteiro, precisamos do TCP**.
+
+No mundo open source, tudo bem usar UDP para se comunicar, baixar a latência e ser mais "eficiente". No mundo fora do open source — e isso vale para muito além de software —, **precisamos ser mais TCP**.
+
+As vantagens do TCP na comunicação humana:
+
+| Característica UDP | Característica TCP (o que devemos buscar) |
+|-------------------|------------------------------------------|
+| Envia e esquece | **Garante que a conexão foi estabelecida** antes de mandar informações |
+| Ordem aleatória | **Garante a ordem da informação**, rearranjando se necessário |
+| Flooda o receptor | **Modera a velocidade** pra não overrun o outro lado |
+| Só transmite | **Garantia da entrega**, não só da transmissão |
+| Sem verificação | **Checagem de erro**, pra garantir que a info não foi corrompida |
+| Sem confirmação | **"Acknowledgment"**, garantir que o outro lado recebeu e **entendeu** |
+
+Veem a diferença? Parece que demora mais, mas é aquela velha história: **entregar rápido e depois ter que reentregar várias vezes acaba saindo mais lento do que garantir que na primeira vez a mensagem foi entendida**. É que nem escrever código sem testes, parece mais rápido, mas depois vêm as consequências.
+
+## Na Prática: Como Ser Mais TCP
+
+<Callout type="warning" title="Checklist mental antes de comunicar">
+<ol>
+  <li><strong>Handshake:</strong> Confirmei que a pessoa está disponível e no contexto certo?</li>
+  <li><strong>Sequenciamento:</strong> Estruturei a informação na ordem lógica?</li>
+  <li><strong>Flow control:</strong> Estou enviando no ritmo que o outro consegue absorver?</li>
+  <li><strong>Entrega garantida:</strong> Perguntei "faz sentido?" ou "consegue repetir com suas palavras?"</li>
+  <li><strong>Checksum:</strong> Verifiquei se não houve ruído (interpretação errada, termos ambíguos)?</li>
+  <li><strong>ACK:</strong> Esperei a confirmação real de entendimento, não só um "ok" automático?</li>
+</ol>
+</Callout>
+
+## Conclusão
+
+Portanto, programadores, **ajustem seus protocolos**. Sejam mais TCP do que UDP.
+
+A próxima vez que você mandar uma mensagem no Slack, abrir uma PR, escrever um doc, ou explicar algo pro PO: pare, estabeleça a conexão, confirme o recebimento, garanta a ordem, controle o fluxo, valide a integridade, e exija o ACK.
+
+<Callout type="success" title="TL;DR">
+Informar ≠ Comunicar. Comunicação só existe quando o outro lado **recebe, entende e confirma**. Pare de fazer broadcast UDP. Comece a fazer handshake TCP.
+</Callout>
+
+---
+
+*Artigo inspirado no post original de [Fábio Akita (2013)](https://akitaonrails.com/2013/11/02/off-topic-programadores-sao-pessimos-comunicadores-udp-vs-tcp/), adaptado e expandido para o Console do Jeff.*
