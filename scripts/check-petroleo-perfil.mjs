@@ -4,12 +4,14 @@ import { createGame, createProgress } from '../public/jogos/petroleo/modules/sim
 import { encodeSave, decodeSave } from '../public/jogos/petroleo/modules/persistence.js';
 import { createCampaign, seasonPlots } from '../public/jogos/petroleo/enterprise/campaign.js';
 import { encode as encodeCampaign } from '../public/jogos/petroleo/enterprise/persistence.js';
-import { SLOTS } from '../public/jogos/petroleo/enterprise/storage.js';
+import { REGIONS } from '../public/jogos/petroleo/enterprise/config.js';
+import { SLOTS, ACTIVE_SLOT } from '../public/jogos/petroleo/enterprise/storage.js';
 import { createPlatform } from '../public/jogos/petroleo/modules/platform.js';
 import {
   PROFILE_KEY, AVATARS, defaultProfile, sanitizeProfile, encodeProfile, decodeProfile,
   readProfile, writeProfile, readSaves, aggregateSaves, XP_RULES, xpBreakdown, levelFor,
   ACHIEVEMENTS, evaluateAchievements,
+  campaignHistoryEntries, campaignOutcome, campaignDetail, readCampaignSection,
 } from '../public/jogos/perfil.js';
 import {
   QUICK_SAVE_KEY, LANGUAGE_KEY, REDUCED_MOTION_KEY,
@@ -129,6 +131,69 @@ test('corrupt saves are ignored by readSaves and readProfile', () => {
   assert.equal(quick, null);
   assert.deepEqual(campaigns, []);
   assert.deepEqual(readProfile(corrupt), defaultProfile());
+});
+
+// --- Fase 7: detalhe da campanha no perfil ---------------------------------------------------
+test('campaign detail exposes season, region and the real history fields (Phase 7)', () => {
+  const { campaigns } = readSaves(storage);
+  const detail = campaignDetail(campaigns[0]);
+  assert.equal(detail.season, 2);
+  assert.equal(detail.totalSeasons, 10);
+  assert.equal(detail.region, 1);
+  assert.equal(detail.regionName, REGIONS[1].name);
+  assert.equal(detail.finished, false);
+  assert.equal(detail.outcome, null);
+  assert.equal(detail.history.length, 2);
+  assert.deepEqual(detail.history[0], {
+    season: 0, region: 0, regionName: REGIONS[0].name,
+    profit: 500, medals: 2, goalsTotal: 3, sold: 800, bonus: 100,
+  });
+  assert.equal(detail.history[1].profit, -100);
+  assert.equal(detail.history[1].sold, 600);
+  assert.deepEqual(campaignHistoryEntries(null), []);
+  assert.equal(campaignDetail(null), null);
+  assert.equal(campaignOutcome(null), null);
+});
+
+test('finished campaign outcome comes from the official standings (Phase 7)', () => {
+  const { campaigns } = readSaves(storage);
+  const outcome = campaignOutcome(campaigns.find(c => c.finished));
+  assert.equal(outcome.won, true);
+  assert.equal(outcome.position, 1);
+  assert.equal(outcome.total, 4, 'player + three rivals');
+  assert.equal(outcome.shares, 30);
+  assert.equal(outcome.wealth, 25000);
+  assert.equal(campaignOutcome(campaigns.find(c => !c.finished)), null, 'no outcome before the campaign ends');
+});
+
+test('readCampaignSection identifies the active slot and summarizes the others (Phase 7)', () => {
+  const section = readCampaignSection(storage);
+  assert.equal(section.activeSlot, 0, 'no ACTIVE_SLOT key: slot 1 is active');
+  assert.equal(section.active.finished, false);
+  assert.equal(section.active.history.length, 2);
+  assert.equal(section.others.length, 1);
+  assert.equal(section.others[0].slot, 2);
+  assert.equal(section.others[0].detail.outcome.position, 1);
+  const flipped = storageShim({
+    [ACTIVE_SLOT]: '2',
+    [SLOTS[0]]: encodeCampaign(inProgressCampaign(), null),
+    [SLOTS[2]]: encodeCampaign(finishedWonCampaign(), null),
+  });
+  const flippedSection = readCampaignSection(flipped);
+  assert.equal(flippedSection.activeSlot, 2);
+  assert.equal(flippedSection.active.outcome.won, true);
+  assert.equal(flippedSection.others.length, 1);
+  assert.equal(flippedSection.others[0].slot, 0);
+  assert.deepEqual(readCampaignSection(storageShim({})), { activeSlot: 0, active: null, others: [] });
+  const corrupt = readCampaignSection(storageShim({ [SLOTS[1]]: '{nope' }));
+  assert.equal(corrupt.active, null);
+  assert.deepEqual(corrupt.others, [], 'corrupt slots are skipped, never summarized');
+});
+
+test('profile page renders the campaign section with the season/mission naming (Phase 7)', () => {
+  const module = readFileSync('public/jogos/perfil.js', 'utf8');
+  assert.ok(module.includes('buildCampaignSection') && module.includes('temporadas (missões da campanha)'), 'campaign section heading uses the standardized naming');
+  assert.ok(module.includes('readCampaignSection'), 'profile reads the campaign slots through the Phase 7 reader');
 });
 
 // --- XP e nível -------------------------------------------------------------------------

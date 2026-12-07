@@ -14,7 +14,8 @@
 //   aparelho e neste navegador.
 import { decodeSave } from './petroleo/modules/persistence.js';
 import { decode as decodeCampaignSave } from './petroleo/enterprise/persistence.js';
-import { SLOTS } from './petroleo/enterprise/storage.js';
+import { SLOTS, ACTIVE_SLOT } from './petroleo/enterprise/storage.js';
+import { REGIONS, RULES } from './petroleo/enterprise/config.js';
 import { standings } from './petroleo/enterprise/campaign.js';
 
 export const PROFILE_KEY = 'ouro-subsolo-profile-v1';
@@ -131,6 +132,76 @@ export function aggregateSaves(quick, campaigns = []) {
   };
 }
 
+// --- Detalhe da campanha (Fase 7: integração às telas) ---------------------------
+// A campanha já guarda tudo isto no save v3; a Fase 7 só expõe nas telas.
+// Campos reais de campaign.history (gravados por finishSeason em
+// enterprise/campaign.js): season, region, profit (já líquido do arrendamento
+// do terreno), medals (quantas das 3 metas da temporada foram atingidas),
+// sold (barris vendidos) e bonus (recompensa em patrimônio da temporada).
+export function campaignHistoryEntries(campaign) {
+  if (!campaign) return [];
+  return campaign.history.map(h => ({
+    season: h.season,
+    region: h.region,
+    regionName: REGIONS[h.region]?.name ?? `Região ${h.region + 1}`,
+    profit: Math.floor(h.profit),
+    medals: h.medals,
+    goalsTotal: 3,
+    sold: Math.floor(h.sold),
+    bonus: Math.floor(h.bonus),
+  }));
+}
+
+// Desfecho de uma campanha encerrada, pelo ranking oficial (standings):
+// posição do jogador, participações e patrimônio líquido finais.
+export function campaignOutcome(campaign) {
+  if (!campaign?.finished) return null;
+  const table = standings(campaign);
+  const position = table.findIndex(row => row.player) + 1;
+  return {
+    position, total: table.length, won: position === 1,
+    shares: campaign.shares, wealth: Math.floor(campaign.cash - campaign.debt),
+  };
+}
+
+export function campaignDetail(campaign) {
+  if (!campaign) return null;
+  return {
+    season: campaign.season,
+    totalSeasons: RULES.seasons,
+    region: campaign.region,
+    regionName: REGIONS[campaign.region]?.name ?? `Região ${campaign.region + 1}`,
+    finished: !!campaign.finished,
+    shares: campaign.shares,
+    wealth: Math.floor(campaign.cash - campaign.debt),
+    history: campaignHistoryEntries(campaign),
+    outcome: campaignOutcome(campaign),
+  };
+}
+
+// Lê os 3 espaços da campanha identificando o ativo (mesma chave que a
+// própria campanha e a tela de mapas usam), sem escrever nada.
+export function readCampaignSection(storage) {
+  const empty = { activeSlot: 0, active: null, others: [] };
+  try {
+    const rawSlot = Number(storage.getItem(ACTIVE_SLOT));
+    const activeSlot = Number.isInteger(rawSlot) && rawSlot >= 0 && rawSlot < SLOTS.length ? rawSlot : 0;
+    const slots = SLOTS.map((key, slot) => {
+      const raw = storage.getItem(key);
+      if (!raw) return { slot, campaign: null };
+      const state = decodeCampaignSave(raw);
+      return { slot, campaign: state ? state.campaign : null };
+    });
+    return {
+      activeSlot,
+      active: campaignDetail(slots[activeSlot]?.campaign ?? null),
+      others: slots
+        .filter(entry => entry.slot !== activeSlot && entry.campaign)
+        .map(entry => ({ slot: entry.slot, detail: campaignDetail(entry.campaign) })),
+    };
+  } catch { return empty; }
+}
+
 // --- XP e nível -------------------------------------------------------------------
 // Tabela documentada (PR da Fase 8): cada feito vale XP uma única vez por
 // registro no save — como os agregados são um retrato dos saves atuais, o XP
@@ -174,9 +245,9 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'todas-concessoes', name: 'Terreno conhecido', description: 'Conclua as três concessões da partida rápida.', target: 3, value: s => s.quickCompleted },
   { id: 'capital-2500', name: 'Capital de respeito', description: 'Termine uma partida rápida com capital final de $ 2.500 ou mais.', target: 2500, value: s => s.quickBest },
   { id: 'capital-5000', name: 'Magnata da rápida', description: 'Termine uma partida rápida com capital final de $ 5.000 ou mais.', target: 5000, value: s => s.quickBest },
-  { id: 'primeira-temporada', name: 'Primeira temporada', description: 'Conclua uma temporada da campanha empresarial.', target: 1, value: s => s.seasons },
-  { id: 'temporada-lucrativa', name: 'Temporada no azul', description: 'Conclua uma temporada da campanha com lucro positivo.', target: 1, value: s => s.profitableSeasons },
-  { id: 'lucros-5', name: 'Operação consistente', description: 'Conclua 5 temporadas da campanha com lucro positivo.', target: 5, value: s => s.profitableSeasons },
+  { id: 'primeira-temporada', name: 'Primeira temporada', description: 'Conclua uma temporada (missão) da campanha empresarial.', target: 1, value: s => s.seasons },
+  { id: 'temporada-lucrativa', name: 'Temporada no azul', description: 'Conclua uma temporada (missão) da campanha com lucro positivo.', target: 1, value: s => s.profitableSeasons },
+  { id: 'lucros-5', name: 'Operação consistente', description: 'Conclua 5 temporadas (missões) da campanha com lucro positivo.', target: 5, value: s => s.profitableSeasons },
   { id: 'barris-100', name: 'Primeiros barris', description: 'Venda 100 barris de petróleo (campanha e partida rápida).', target: 100, value: s => s.barrelsSold },
   { id: 'barris-1000', name: 'Mil barris', description: 'Venda 1.000 barris de petróleo.', target: 1000, value: s => s.barrelsSold },
   { id: 'barris-10000', name: 'Dez mil barris', description: 'Venda 10.000 barris de petróleo.', target: 10000, value: s => s.barrelsSold },
@@ -186,10 +257,10 @@ export const ACHIEVEMENTS = Object.freeze([
   { id: 'pesquisador', name: 'Departamento de pesquisa', description: 'Some 5 níveis de tecnologia numa campanha.', target: 5, value: s => s.maxTechLevels },
   { id: 'acionista', name: 'Sócio da cidade', description: 'Detenha 25 participações da cidade numa campanha.', target: 25, value: s => s.maxShares },
   { id: 'patrimonio-20000', name: 'Patrimônio de $ 20 mil', description: 'Alcance patrimônio líquido de $ 20.000 numa campanha.', target: 20000, value: s => s.bestWealth },
-  { id: 'primeira-campanha', name: 'Campanha completa', description: 'Conclua uma campanha empresarial inteira (10 temporadas).', target: 1, value: s => s.campaignsFinished },
+  { id: 'primeira-campanha', name: 'Campanha completa', description: 'Conclua uma campanha empresarial inteira (10 temporadas/missões).', target: 1, value: s => s.campaignsFinished },
   { id: 'dono-da-cidade', name: 'Dono da cidade', description: 'Vença uma campanha empresarial no ranking final.', target: 1, value: s => s.campaignsWon },
   { id: 'sem-divida', name: 'Sem dever nada', description: 'Vença uma campanha com a dívida zerada no fim.', target: 1, value: s => (s.wonWithoutDebt ? 1 : 0) },
-  { id: 'veterano', name: 'Veterano do subsolo', description: 'Conclua 20 temporadas de campanha no total.', target: 20, value: s => s.seasons },
+  { id: 'veterano', name: 'Veterano do subsolo', description: 'Conclua 20 temporadas (missões) de campanha no total.', target: 20, value: s => s.seasons },
 ]);
 
 export function evaluateAchievements(stats) {
@@ -217,9 +288,16 @@ function el(tag, className, text) {
 function loadLocal() {
   try {
     const { quick, campaigns } = readSaves(localStorage);
-    return { profile: readProfile(localStorage), stats: aggregateSaves(quick, campaigns) };
+    return {
+      profile: readProfile(localStorage),
+      stats: aggregateSaves(quick, campaigns),
+      campaignSection: readCampaignSection(localStorage),
+    };
   } catch {
-    return { profile: defaultProfile(), stats: aggregateSaves(null, []) };
+    return {
+      profile: defaultProfile(), stats: aggregateSaves(null, []),
+      campaignSection: { activeSlot: 0, active: null, others: [] },
+    };
   }
 }
 
@@ -230,8 +308,59 @@ function statCard(label, value, hint) {
   return card;
 }
 
+function campaignSummaryLine(slot, detail) {
+  if (detail.finished) return `Espaço ${slot + 1} · campanha concluída (${detail.totalSeasons} temporadas)`;
+  return `Espaço ${slot + 1} · temporada ${detail.season + 1} de ${detail.totalSeasons} · região atual: ${detail.regionName}`;
+}
+
+function buildCampaignSection(campaignSection) {
+  const section = el('section', 'campaign-section');
+  section.append(el('h2', 'section-title', 'Campanha — temporadas (missões da campanha)'));
+  section.append(el('p', 'note', 'Na campanha, cada temporada é uma missão: concluir a operação da temporada registra o resultado abaixo. Os dados vêm do histórico gravado no save da campanha deste aparelho, sem alterá-lo.'));
+  const { activeSlot, active, others } = campaignSection;
+  if (!active && !others.length) {
+    section.append(el('p', 'note', 'Nenhuma campanha salva neste aparelho ainda. Comece uma campanha para ver aqui o histórico das temporadas.'));
+    return section;
+  }
+  if (active) {
+    section.append(el('p', 'intro', campaignSummaryLine(activeSlot, active)));
+    if (active.outcome) {
+      const outcome = active.outcome;
+      section.append(el('p', 'intro', outcome.won
+        ? `Desfecho: você venceu a campanha — ${outcome.position}º de ${outcome.total} no ranking final, com ${num(outcome.shares)} participações e patrimônio líquido de ${money(outcome.wealth)}.`
+        : `Desfecho: ${outcome.position}º de ${outcome.total} no ranking final, com ${num(outcome.shares)} participações e patrimônio líquido de ${money(outcome.wealth)}.`));
+    }
+    if (active.history.length) {
+      const list = el('div', 'history-list');
+      for (const entry of [...active.history].reverse()) {
+        const item = el('article', 'history-item');
+        const head = el('div', 'history-head');
+        head.append(
+          el('strong', '', `Temporada ${entry.season + 1} (missão ${entry.season + 1})`),
+          el('span', 'badge', entry.regionName),
+        );
+        item.append(head, el('p', 'desc', `Resultado após o terreno: ${money(entry.profit)} · ${entry.medals} de ${entry.goalsTotal} metas (medalhas) · ${num(entry.sold)} barris vendidos · bônus ${money(entry.bonus)}`));
+        list.append(item);
+      }
+      section.append(list);
+    } else if (!active.finished) {
+      section.append(el('p', 'note', 'Nenhuma temporada concluída neste espaço ainda — o primeiro resultado aparece aqui.'));
+    }
+  } else {
+    section.append(el('p', 'note', `O espaço ativo (${activeSlot + 1}) não tem campanha salva; o resumo abaixo é dos outros espaços deste aparelho.`));
+  }
+  for (const other of others) {
+    const line = campaignSummaryLine(other.slot, other.detail);
+    const outcome = other.detail.outcome;
+    section.append(el('p', 'note', outcome
+      ? `${line} · desfecho: ${outcome.position}º de ${outcome.total} no ranking final, ${num(outcome.shares)} participações.`
+      : `${line} · ${other.detail.history.length} temporada(s) concluída(s).`));
+  }
+  return section;
+}
+
 function renderProfile(root) {
-  const { profile, stats } = loadLocal();
+  const { profile, stats, campaignSection } = loadLocal();
   const xp = xpBreakdown(stats);
   const level = levelFor(xp.total);
   root.replaceChildren();
@@ -299,7 +428,7 @@ function renderProfile(root) {
   grid.append(
     statCard('Concessões concluídas', `${stats.quickCompleted} de 3`, 'Partida rápida'),
     statCard('Melhor capital (rápida)', money(stats.quickBest), 'Capital final da melhor partida salva'),
-    statCard('Temporadas concluídas', num(stats.seasons), 'Campanha empresarial'),
+    statCard('Temporadas concluídas', num(stats.seasons), 'Campanha empresarial — cada temporada é uma missão'),
     statCard('Medalhas de temporada', num(stats.seasonMedals), 'Campanha empresarial'),
     statCard('Barris vendidos', num(stats.barrelsSold), 'Campanha + última rápida concluída salva'),
     statCard('Campanhas concluídas', num(stats.campaignsFinished), 'De 10 temporadas'),
@@ -307,6 +436,8 @@ function renderProfile(root) {
     statCard('Maior patrimônio líquido', money(stats.bestWealth), 'Campanha, caixa menos dívida'),
   );
   root.append(grid);
+
+  root.append(buildCampaignSection(campaignSection));
 
   const xpDetails = el('details', 'xp-details');
   const summary = el('summary', '', 'Como o XP é calculado');

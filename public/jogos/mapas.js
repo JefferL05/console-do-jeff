@@ -56,6 +56,23 @@ export function quickMaps(progress = null, activeProfile = null) {
   });
 }
 
+// --- Progresso por região (Fase 7: integração da campanha) -------------------
+// Derivado do history[] real do save v3: cada registro guarda a região em que
+// a temporada (missão) foi jogada, o lucro líquido e as metas atingidas.
+// Sem campanha (ou sem temporadas na região): played 0 e bestProfit null.
+export function regionProgress(campaign = null) {
+  const perRegion = Math.max(1, Math.round(RULES.seasons / REGIONS.length));
+  const history = campaign?.history ?? [];
+  return REGIONS.map((_, index) => {
+    const entries = history.filter(h => h.region === index);
+    return {
+      played: entries.length,
+      total: perRegion,
+      bestProfit: entries.length ? Math.max(...entries.map(h => Math.floor(h.profit))) : null,
+    };
+  });
+}
+
 // --- Cartões da campanha (regiões) -----------------------------------------
 // campaign: campaign do slot ativo do save v3 (ou null = sem campanha).
 // A campanha avança em ordem: 2 temporadas por região, região derivada da
@@ -64,6 +81,7 @@ export function quickMaps(progress = null, activeProfile = null) {
 export function campaignMaps(campaign = null) {
   const current = campaign?.region ?? 0;
   const finished = !!campaign?.finished;
+  const progress = regionProgress(campaign);
   return REGIONS.map((region, index) => {
     let state, requirement = null;
     if (finished || index < current) state = 'concluido';
@@ -71,9 +89,9 @@ export function campaignMaps(campaign = null) {
     else { state = 'bloqueado'; requirement = `Desbloqueia na temporada ${index * 2 + 1} da campanha.`; }
     return {
       mode: 'campaign', index, name: region.name,
-      subtitle: `Região ${index + 1} de ${REGIONS.length} · temporadas ${index * 2 + 1}–${index * 2 + 2}`,
+      subtitle: `Região ${index + 1} de ${REGIONS.length} · temporadas (missões) ${index * 2 + 1}–${index * 2 + 2}`,
       description: region.tip, goal: region.goal, color: region.color,
-      state, requirement,
+      state, requirement, progress: progress[index],
       features: [
         `${region.count} reservas de petróleo`,
         ...(region.rock ? ['Camada de rocha'] : []),
@@ -206,6 +224,16 @@ function buildCard(card, root) {
   const goal = document.createElement('li');
   goal.textContent = `Dificuldade ${difficultyLabel(card.goal).toLowerCase()} · meta de lucro ${money(card.goal)}`;
   meta.append(goal);
+  if (card.mode === 'campaign' && card.progress?.played > 0) {
+    const played = document.createElement('li');
+    played.textContent = `Seu progresso: ${card.progress.played} de ${card.progress.total} temporadas (missões) jogadas nesta região`;
+    meta.append(played);
+    if (card.progress.bestProfit !== null) {
+      const best = document.createElement('li');
+      best.textContent = `Melhor resultado na região: ${money(card.progress.bestProfit)}`;
+      meta.append(best);
+    }
+  }
   for (const feature of card.features) { const li = document.createElement('li'); li.textContent = feature; meta.append(li); }
   body.append(head, subtitle, description, meta);
   const href = cardHref(root, card);

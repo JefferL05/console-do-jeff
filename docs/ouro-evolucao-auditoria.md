@@ -275,3 +275,21 @@ Ordem sugerida: **4 → 5 → 6 → 8 → 7** (a 7 é quase só integração e r
 **Criado por esta auditoria:** apenas este documento (`docs/ouro-evolucao-auditoria.md`).
 
 **Seriam modificados/criados nas fases seguintes** (nenhum agora): ver tabela da §7. Nenhum arquivo existente precisa ser apagado ou substituído em nenhuma fase proposta; toda a evolução é aditiva sobre a arquitetura atual.
+
+---
+
+## 11. Status das fases (atualizado em 2026-12-07, na Fase 7)
+
+| Fase | Status | Entrega |
+|---|---|---|
+| 4 — Menu principal (hub) | ✅ Concluída | PR #8 (merge `f1ee3fe`) |
+| 5 — Telas independentes / navegação | ✅ Concluída | PR #9 (merge `99f0d09`) |
+| 6 — Mapas e progressão | ✅ Concluída | PR #9 (merge `99f0d09`) |
+| 8 — Perfil, XP, conquistas e configurações | ✅ Concluída | PR #10 (merge `f33d907`) |
+| 7 — Campanha (integração) | ✅ Concluída | Neste PR: histórico da campanha exposto no Perfil (temporada/região atuais, histórico por temporada e desfecho pelo ranking oficial), progresso por região nos cartões de Mapas (temporadas jogadas e melhor resultado, do `history[]` do save ativo) e nomenclatura "temporadas (missões da campanha)" padronizada nas telas novas e nos textos de interface da campanha |
+| 9 — Arquitetura multiplayer | ⏳ Pendente | Projeto à parte: depende das decisões de formato e hospedagem do Jefferson (§5 e §9, itens 2–5) |
+| 10 — Testes multiplayer | ⏳ Pendente | Junto com a Fase 9 |
+| 11 — Otimização e responsividade | 🔁 Contínua | Aplicada a cada fase entregue |
+| 12 — Testes finais e documentação | 🔁 Contínua | Suítes `check:*` verdes a cada fase; esta seção registra o andamento |
+
+**Com a Fase 7, o bloco offline do plano está fechado**: hub, mapas, perfil, conquistas, configurações e a integração da campanha estão no ar, tudo somente-leitura sobre os saves v2/v3 existentes. Restam apenas as Fases 9–10 (multiplayer), que são um projeto à parte e só começam após a decisão de formato/hospedagem.
