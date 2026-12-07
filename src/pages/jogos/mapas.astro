@@ -1,0 +1,153 @@
+---
+const root = import.meta.env.BASE_URL.replace(/\/$/, '');
+const hub = `${root}/jogos`;
+const mapsScript = `${root}/jogos/mapas.js`;
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#102621" />
+    <meta name="description" content="Mapas do Ouro do Subsolo: as três concessões da partida rápida e as cinco regiões da campanha, com prévia do terreno, dificuldade e seu progresso de desbloqueio." />
+    <title>Mapas — Ouro do Subsolo · Console do Jeff</title>
+    <style>
+      :root {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color-scheme: dark;
+        color: #f0eee0;
+        --gold: #edc17a;
+        --muted: #b0c0b3;
+        --line: #49605a;
+        background: #0b1c1b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        min-height: 100dvh;
+        background: radial-gradient(ellipse at 50% -10%, #29483c 0, transparent 60%), #0b1c1b;
+      }
+      .shell {
+        width: 100%;
+        max-width: 1060px;
+        margin: 0 auto;
+        padding: max(24px, env(safe-area-inset-top)) 18px max(40px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+        padding: 9px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        color: inherit;
+        text-decoration: none;
+        font-weight: 650;
+        font-size: 13.5px;
+        background: #253e3c;
+        align-self: flex-start;
+      }
+      .back:focus-visible, .play:focus-visible { outline: 3px solid #ffe3a3; outline-offset: 2px; }
+      .eyebrow { font-size: 10px; letter-spacing: 2px; color: #d7bc80; font-weight: 750; margin: 0; }
+      h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 400;
+        font-size: clamp(34px, 8vw, 48px);
+        line-height: 1.05;
+        letter-spacing: -1px;
+        color: #f6e4bc;
+        margin: 8px 0 10px;
+      }
+      h2 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 400;
+        font-size: clamp(24px, 5vw, 32px);
+        color: #f6e4bc;
+        margin: 4px 0 6px;
+      }
+      .intro, .note { font-size: 14.5px; line-height: 1.6; color: #d3d9c7; margin: 0; max-width: 68ch; }
+      .note { font-size: 13px; color: var(--muted); }
+      section { display: flex; flex-direction: column; gap: 12px; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+        gap: 14px;
+      }
+      .map-card {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: linear-gradient(180deg, #22392f, #182b24);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .map-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #241407; }
+      .map-card[data-state="bloqueado"] canvas { filter: grayscale(.55) brightness(.72); }
+      .card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+      .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .card-head h3 { font-size: 18px; margin: 0; letter-spacing: -.3px; }
+      .badge {
+        flex: 0 0 auto;
+        padding: 3px 9px;
+        border-radius: 20px;
+        border: 1px solid #d7b46d88;
+        background: #102e29;
+        color: #ffe6b1;
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .map-card[data-state="bloqueado"] .badge { border-color: #7a7f76; background: #23282a; color: #c9cdc2; }
+      .map-card[data-state="concluido"] .badge { border-color: #8fbf7f88; background: #1d3320; color: #cdeebf; }
+      .subtitle { font-size: 12.5px; color: var(--gold); margin: 0; font-weight: 650; }
+      .desc { font-size: 13.5px; line-height: 1.55; color: #d3d9c7; margin: 0; }
+      .meta { list-style: none; margin: 2px 0 4px; padding: 0; display: grid; gap: 3px; }
+      .meta li { font-size: 12.5px; color: var(--muted); }
+      .meta li::before { content: "◆ "; color: #c7ac72; font-size: 9px; vertical-align: 2px; }
+      .play {
+        margin-top: auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 48px;
+        padding: 10px 14px;
+        border-radius: 11px;
+        border: 1px solid #f6d598;
+        background: linear-gradient(135deg, #f5d598, #ddb064);
+        color: #20372c;
+        font-weight: 700;
+        font-size: 14.5px;
+        text-decoration: none;
+      }
+      .req { margin: auto 0 0; font-size: 13px; line-height: 1.5; color: #c9cdc2; padding: 10px 0 2px; }
+      .fine { font-size: 12px; color: #a9bda9; text-align: center; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <a class="back" href={`${hub}/`}>← Menu principal</a>
+        <p class="eyebrow" style="margin-top:20px">OURO DO SUBSOLO · MAPAS</p>
+        <h1>Escolha seu terreno</h1>
+        <p class="intro">Os oito terrenos do jogo: as três concessões da partida rápida e as cinco regiões da campanha. As prévias são geradas pelo próprio gerador de terrenos do jogo, com uma semente fixa de vitrine — cada partida usa uma semente nova. Os estados abaixo leem o seu progresso salvo neste aparelho, sem alterar nada.</p>
+      </header>
+      <section aria-labelledby="quick-title">
+        <p class="eyebrow">PARTIDA RÁPIDA</p>
+        <h2 id="quick-title">Concessões</h2>
+        <div class="grid" id="quick-maps"><p class="note">Carregando concessões…</p></div>
+        <noscript><p class="note">Ative o JavaScript para ver os estados de desbloqueio; as concessões também podem ser escolhidas ao abrir Jogar, no menu principal.</p></noscript>
+      </section>
+      <section aria-labelledby="campaign-title">
+        <p class="eyebrow">CAMPANHA EMPRESARIAL</p>
+        <h2 id="campaign-title">Regiões da campanha</h2>
+        <div class="grid" id="campaign-maps"><p class="note">Carregando regiões…</p></div>
+        <p class="note">A campanha avança em ordem: duas temporadas por região, sem rejogar regiões anteriores neste modo. Tocar numa região leva à campanha na região atual — a própria campanha avisa quando a região pedida não é a atual.</p>
+      </section>
+      <p class="fine">Ouro do Subsolo · Console do Jeff</p>
+    </div>
+    <script is:inline type="module" src={mapsScript}></script>
+  </body>
+</html>

@@ -30,6 +30,16 @@ let townMessage = 'Reserve capital: cada expedição recebe $ 2.400 do patrimôn
 let view = { tool: 'scan', panel: 'explore', source: null, preview: null, route: [], cursor: { x: 180, y: 210 } };
 let activeSlot = 0, pendingImport = null;
 try { const slot = Number(localStorage.getItem(ACTIVE_SLOT)); if (Number.isInteger(slot) && slot >= 0 && slot < SLOTS.length) activeSlot = slot; } catch { /* Main load reports unavailable storage. */ }
+// Entrada pela tela de mapas (Fase 5): ?regiao=<índice> é apenas um pedido de
+// navegação. A região da campanha é derivada da temporada (2 por região) e
+// validada no save, então o parâmetro nunca altera estado: ele só gera o
+// aviso inicial em load() explicando onde a campanha realmente está.
+let requestedRegion = null;
+try {
+  const raw = new URLSearchParams(location.search).get('regiao');
+  const value = raw === null || raw.trim() === '' ? NaN : Number(raw);
+  if (Number.isInteger(value) && value >= 0 && value < REGIONS.length) requestedRegion = value;
+} catch { /* URL indisponível: entrada normal. */ }
 let reportShown = false;
 let experience = null, lastRender = 0;
 const renderer = new EnterpriseRenderer($('enterprise-canvas'));
@@ -447,4 +457,11 @@ if (isAndroid()) {
     if (!collapsed) document.querySelector('.operation-controls').scrollIntoView({ block: 'nearest' });
   });
 }
-load(); showScreen(); requestAnimationFrame(frame);
+load(); showScreen();
+if (requestedRegion !== null && !locked && !operation) {
+  townMessage = requestedRegion === campaign.region
+    ? `Você veio pelo mapa: ${REGIONS[requestedRegion].name} é a região atual da sua campanha (temporada ${campaign.season + 1} de ${RULES.seasons}).`
+    : `Você veio pelo mapa pedindo ${REGIONS[requestedRegion].name}, mas a campanha avança em ordem — duas temporadas por região. Sua região atual é ${REGIONS[campaign.region].name} (temporada ${campaign.season + 1} de ${RULES.seasons}); regiões anteriores não são rejogáveis neste modo e as seguintes desbloqueiam com o avanço.`;
+  renderTown();
+}
+requestAnimationFrame(frame);

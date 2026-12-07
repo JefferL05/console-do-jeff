@@ -5,9 +5,10 @@ const blogHome = `${root}/`;
 
 // Menu principal do Ouro do Subsolo.
 // Cada item precisa ter funcionalidade real (regra do prompt master: nada de
-// botão sem função). As telas das próximas fases da evolução (Mapas — Fase 6,
-// Perfil/Configurações — Fase 8, Jogar Online — Fase 9) entram nesta lista
-// quando existirem de verdade, sem reescrever a página.
+// botão sem função). As telas das próximas fases da evolução
+// (Perfil/Configurações — Fase 8, Jogar Online — Fase 9) entram nesta lista
+// quando existirem de verdade, sem reescrever a página. Mapas (Fase 6) já
+// entrou, na posição abaixo da Campanha.
 const menuItems = [
   {
     id: 'jogar',
@@ -27,6 +28,13 @@ const menuItems = [
     description: 'Campanha empresarial: dez temporadas, cinco regiões e a disputa pela cidade.',
     saveBadge: 'campaign',
     saveText: 'Campanha salva neste aparelho',
+  },
+  {
+    id: 'mapas',
+    href: `${hub}/mapas/`,
+    icon: '▦',
+    title: 'Mapas',
+    description: 'Os oito terrenos: concessões da partida rápida e regiões da campanha, com prévia e seu progresso.',
   },
   {
     id: 'creditos',

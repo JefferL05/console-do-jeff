@@ -27,7 +27,7 @@ export function generateTerrain(seed, profile = 0) {
     if (pockets.some(p => Math.hypot((p.x - x) / 1.3, p.y - y) < 45)) continue;
     add(x, y, rx, ry, Math.round((profile === 1 ? 115 : 180) + random() * 100));
   }
-  const rocks = profile === 2 ? [{ x: 180, y: 185, rx: 140, ry: 12 }] : [];
+  const rocks = PROFILES[profile].rock ? [{ x: 180, y: 185, rx: 140, ry: 12 }] : [];
   return { pockets, rocks, total: pockets.reduce((sum, p) => sum + p.initial, 0) };
 }
 
