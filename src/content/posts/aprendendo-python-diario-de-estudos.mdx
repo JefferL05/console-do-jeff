@@ -1,0 +1,150 @@
+---
+title: "Aprendendo Python Depois dos 30: Meu Diário de Estudos"
+description: "Diário honesto de quem saiu das operações de telecom e está aprendendo Python 30 minutos por noite: o que já aprendi, os erros que mais cometo e o que vem a seguir."
+pubDate: 2026-12-07
+sameDayOrder: 2
+author: "Jeff"
+category: "Python"
+tags: ["python", "estudos", "aprendizado", "carreira"]
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+---
+
+## Começar do zero aos 31 não é vergonha. É vantagem.
+
+Tem uma frase que eu repetia para mim mesmo toda vez que abria um vídeo de programação e via um garoto de 19 anos montando um sistema inteiro em uma tarde: *"eu devia ter começado antes"*.
+
+Talvez devia. Mas eu não comecei antes porque a minha vida era outra: foram oito anos de Exército, depois mais três anos gerenciando equipes de campo em operações de telecom, subindo em poste, resolvendo chamado, batendo meta. Código, para mim, era coisa de outro mundo.
+
+Hoje eu estudo Ciência da Computação, estou em transição de carreira para a tecnologia e escolhi o **Python** como primeira linguagem séria. Não porque é "a linguagem da moda", mas porque ela é legível, perdoa o iniciante nos primeiros passos e aparece em tudo quanto é área que me interessa: automação, dados, backend.
+
+Este post é o meu diário de bordo. Sem romantizar, sem prometer que em seis meses eu vou estar empregado ganhando em dólar. É só o registro honesto de como está sendo aprender a programar depois dos 30, com uma rotina de verdade: **30 minutos por noite, das 20h às 20h30**.
+
+## Por que só 30 minutos?
+
+Porque 30 minutos é o que cabe na minha vida real — e o que eu consigo repetir todo dia.
+
+Eu já tentei o outro caminho: maratona de sábado, quatro horas seguidas de tutorial, sensação de produtividade enorme... e depois dez dias sem abrir o editor. O cérebro não funciona assim. O que eu aprendo numa sessão curta e revisito no dia seguinte fica. O que eu devoro numa maratona evapora.
+
+É igual a condicionamento físico no quartel: ninguém fica forte no treino de um dia só. Fica forte no treino repetido, semana após semana. Com código é a mesma coisa.
+
+<Callout type="info">
+  Minha regra atual: 30 minutos toda noite valem mais do que 4 horas uma vez por semana. Se um dia eu puder mais, ótimo. Se só der os 30, os 30 estão feitos.
+</Callout>
+
+## O que eu já estudei até aqui
+
+Vou listar o que já passou pela minha frente — não como especialista, mas como quem praticou cada item com exercícios:
+
+### Variáveis e tipos
+
+O básico do básico: guardar valores e entender que cada valor tem um tipo.
+
+```python
+nome = "Jeff"
+idade = 31
+altura = 1.78
+estudando = True
+
+print(type(nome))   # <class 'str'>
+print(type(idade))  # <class 'int'>
+```
+
+Parece bobo, mas entender a diferença entre o número `31` e o texto `"31"` me poupou de vários erros depois.
+
+### Listas e dicionários
+
+Lista é a fila ordenada; dicionário é a ficha com nome e valor. Uso muito os dois para treinar lógica com coisas do meu dia a dia:
+
+```python
+# Lista: tarefas da noite de estudos
+tarefas = ["revisar funções", "fazer 3 exercícios", "anotar dúvidas"]
+
+for tarefa in tarefas:
+    print(f"- {tarefa}")
+
+# Dicionário: ficha de um produto simples
+produto = {
+    "nome": "Areia para gatos 4kg",
+    "preco": 29.90,
+    "estoque": 12,
+}
+
+print(produto["nome"], "custa R$", produto["preco"])
+```
+
+### Funções e laços
+
+Função, para mim, foi o primeiro "clique" de verdade: é uma receita que você escreve uma vez e chama quantas vezes quiser, igual a um procedimento padrão de operação. No Exército e na telecom, tudo que se repete vira procedimento. Em código, tudo que se repete vira função.
+
+```python
+def desconto(preco, porcentagem):
+    return preco - (preco * porcentagem / 100)
+
+print(desconto(100, 10))  # 90.0
+print(desconto(59.90, 25))  # 44.925
+```
+
+## Os erros que eu mais cometo (e você provavelmente também)
+
+Diário honesto precisa ter a parte feia. Estes são os meus três campeões:
+
+### 1. Indentação
+
+Python usa os espaços no começo da linha como parte da sintaxe. Um espaço a mais ou a menos e o programa quebra — ou pior, roda com a lógica errada.
+
+```python
+# Errado: o print está fora do if
+idade = 17
+if idade >= 18:
+    print("Pode entrar")
+print("Fim")  # esse roda sempre, e no começo eu achava que era parte do if
+```
+
+Demorei para entender que em Python **espaço é código**, não enfeite.
+
+### 2. Confundir `=` com `==`
+
+Um sinal atribui valor; dois sinais comparam. Simples de falar, fácil de trocar na pressa:
+
+```python
+idade = 31        # atribuição: guardando o valor 31
+idade == 31       # comparação: pergunta "idade é igual a 31?" → True
+```
+
+### 3. Esquecer os dois-pontos
+
+Toda vez que abro um `if`, `for`, `while` ou `def`, a linha termina com `:`. Esqueço até hoje, mas agora o erro já não me assusta: leio a mensagem, volto na linha indicada e corrijo. **Ler mensagem de erro sem pânico** foi, sinceramente, uma das habilidades mais úteis que desenvolvi até agora.
+
+<Callout type="success" title="O que mudou o jogo para mim">
+  Parar de tratar erro como fracasso. A mensagem de erro é o programa me dizendo exatamente onde ele tropeçou. Hoje eu leio o erro primeiro, tento resolver sozinho por cinco minutos, e só depois procuro ajuda. Aprendo o triplo assim.
+</Callout>
+
+## Constância vence intensidade
+
+Se eu pudesse dar um conselho para quem está começando junto comigo, seria este: **proteja a sequência, não o volume**.
+
+Tem noite que eu estou cansado e os 30 minutos rendem pouco: reviso anotações, refaço um exercício antigo, leio código. Mesmo assim conta. Porque o hábito que estou construindo não é "estudar muito" — é **não ser mais a pessoa que desiste na terceira semana**.
+
+Eu já vi esse filme na vida real: nas operações de campo, quem resolvia o problema não era o técnico mais genial, era o que seguia o procedimento todo dia, sem pular etapa. Programação, pelo que estou vendo, recompensa o mesmo tipo de gente.
+
+## O plano das próximas semanas
+
+Para não ficar só no tutorial solto, montei um caminho simples:
+
+1. **Trabalhar com arquivos** — ler e escrever arquivos de texto com Python, para registrar coisas de verdade (gastos, anotações de estudo).
+2. **Módulos e bibliotecas** — aprender a importar ferramentas prontas em vez de reinventar tudo, começando pelo básico da biblioteca padrão.
+3. **Primeiro projetinho completo** — um script pequeno que resolva um problema meu: organizar uma lista de gastos do mês a partir de um arquivo e mostrar o total por categoria. Nada de sistema gigante: um problema real, resolvido de ponta a ponta.
+
+Quando esse projetinho estiver pronto, ele vira post aqui no blog — com os erros do caminho incluídos.
+
+## A lição que fica
+
+Aprender Python depois dos 30 não é uma corrida contra os outros. É uma construção: 30 minutos hoje, 30 amanhã, e daqui a alguns meses um repertório que simplesmente não existia antes.
+
+Eu não sei ainda onde exatamente isso vai me levar — e prefiro admitir isso a vender certeza. O que eu sei é que toda noite, das 20h às 20h30, eu sento e avanço um pouco. E pouco, repetido todo dia, vira muito.
+
+Se você também está começando tarde, por qualquer definição de "tarde": comece pequeno, mas comece todo dia.
