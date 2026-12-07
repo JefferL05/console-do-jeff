@@ -80,9 +80,18 @@ export function createPlatform({ sdk = Reflect.get(globalThis, 'ytgame'), storag
       }
     },
     async language() {
-      if (!hosted) return 'pt-BR';
-      try { return await sdk.system.getLanguage(); }
-      catch { warn(); return 'en'; }
+      if (hosted) {
+        try { return await sdk.system.getLanguage(); }
+        catch { warn(); return 'en'; }
+      }
+      // Web/Android: honor the language chosen on the settings screen
+      // (Phase 8, key ouro-subsolo-language-v1). Only the quick game has
+      // translations; the stored value is validated before use.
+      try {
+        const preferred = storage().getItem('ouro-subsolo-language-v1');
+        if (preferred === 'en' || preferred === 'pt-BR') return preferred;
+      } catch { /* Storage unavailable: fall through to the default. */ }
+      return 'pt-BR';
     },
     save(game, progress, settings, { flush = false } = {}) {
       if (!loaded) return Promise.resolve(false);

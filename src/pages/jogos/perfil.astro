@@ -1,0 +1,169 @@
+---
+const root = import.meta.env.BASE_URL.replace(/\/$/, '');
+const hub = `${root}/jogos`;
+const perfilScript = `${root}/jogos/perfil.js`;
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#102621" />
+    <meta name="description" content="Perfil do jogador do Ouro do Subsolo: nome, avatar, nível, XP e estatísticas derivadas dos seus saves neste aparelho." />
+    <title>Perfil — Ouro do Subsolo · Console do Jeff</title>
+    <style>
+      :root {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color-scheme: dark;
+        color: #f0eee0;
+        --gold: #edc17a;
+        --muted: #b0c0b3;
+        --line: #49605a;
+        background: #0b1c1b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        min-height: 100dvh;
+        background: radial-gradient(ellipse at 50% -10%, #29483c 0, transparent 60%), #0b1c1b;
+      }
+      .shell {
+        width: 100%;
+        max-width: 1060px;
+        margin: 0 auto;
+        padding: max(24px, env(safe-area-inset-top)) 18px max(40px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+        padding: 9px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        color: inherit;
+        text-decoration: none;
+        font-weight: 650;
+        font-size: 13.5px;
+        background: #253e3c;
+        align-self: flex-start;
+      }
+      .back:focus-visible, .play:focus-visible, summary:focus-visible { outline: 3px solid #ffe3a3; outline-offset: 2px; }
+      .eyebrow { font-size: 10px; letter-spacing: 2px; color: #d7bc80; font-weight: 750; margin: 0; }
+      h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 400;
+        font-size: clamp(34px, 8vw, 48px);
+        line-height: 1.05;
+        letter-spacing: -1px;
+        color: #f6e4bc;
+        margin: 8px 0 10px;
+      }
+      .intro, .note { font-size: 14.5px; line-height: 1.6; color: #d3d9c7; margin: 0; max-width: 68ch; }
+      .note { font-size: 13px; color: var(--muted); }
+      .profile-head { display: flex; align-items: center; gap: 16px; }
+      .avatar-big {
+        display: grid;
+        place-items: center;
+        width: 76px;
+        height: 76px;
+        border-radius: 50%;
+        font-size: 36px;
+        color: #233d32;
+        background: linear-gradient(145deg, #e9c583, #aa793d);
+        border: 1px solid #f3d89b;
+        flex: 0 0 auto;
+      }
+      .profile-head-texts { display: flex; flex-direction: column; gap: 4px; }
+      .profile-name { font-size: 26px; letter-spacing: -.4px; }
+      .profile-level { font-size: 14px; color: var(--gold); font-weight: 650; }
+      .xp-box { display: flex; flex-direction: column; gap: 8px; }
+      .xp-bar { width: 100%; height: 14px; accent-color: #ddb064; }
+      .profile-form { display: flex; flex-direction: column; gap: 16px; max-width: 560px; }
+      .field { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0; }
+      .field > span, .field legend { font-size: 13px; font-weight: 700; color: #d7bc80; letter-spacing: .4px; }
+      .field input[type="text"] {
+        min-height: 48px;
+        padding: 10px 14px;
+        border-radius: 11px;
+        border: 1px solid var(--line);
+        background: #182b24;
+        color: inherit;
+        font-size: 16px;
+      }
+      .field input[type="text"]:focus-visible { outline: 3px solid #ffe3a3; outline-offset: 2px; }
+      .avatar-row { display: flex; flex-wrap: wrap; gap: 10px; }
+      .avatar-option { display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; }
+      .avatar-option input { position: absolute; opacity: 0; width: 48px; height: 48px; margin: 0; cursor: pointer; }
+      .avatar-face {
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        font-size: 22px;
+        color: #233d32;
+        background: linear-gradient(145deg, #e9c583, #aa793d);
+        border: 2px solid transparent;
+      }
+      .avatar-option input:checked + .avatar-face { border-color: #ffe3a3; box-shadow: 0 0 0 2px #ffe3a355; }
+      .avatar-option input:focus-visible + .avatar-face { outline: 3px solid #ffe3a3; outline-offset: 2px; }
+      .avatar-name { font-size: 11px; color: var(--muted); }
+      .play {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 48px;
+        padding: 10px 18px;
+        border-radius: 11px;
+        border: 1px solid #f6d598;
+        background: linear-gradient(135deg, #f5d598, #ddb064);
+        color: #20372c;
+        font-weight: 700;
+        font-size: 14.5px;
+        cursor: pointer;
+        align-self: flex-start;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+        gap: 14px;
+      }
+      .stat-card {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: linear-gradient(180deg, #22392f, #182b24);
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .stat-label { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+      .stat-value { font-size: 26px; color: #f6e4bc; }
+      .stat-hint { font-size: 12px; color: var(--muted); }
+      .xp-details { max-width: 68ch; }
+      .xp-details summary { cursor: pointer; font-weight: 650; min-height: 48px; display: flex; align-items: center; }
+      .meta { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 3px; }
+      .meta li { font-size: 13px; color: var(--muted); }
+      .meta li::before { content: "◆ "; color: #c7ac72; font-size: 9px; vertical-align: 2px; }
+      .fine { font-size: 12px; color: #a9bda9; text-align: center; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <a class="back" href={`${hub}/`}>← Menu principal</a>
+        <p class="eyebrow" style="margin-top:20px">OURO DO SUBSOLO · PERFIL</p>
+        <h1>Perfil do jogador</h1>
+        <p class="intro">Nome, avatar, nível e estatísticas deste aparelho. As estatísticas são calculadas dos seus saves da partida rápida e da campanha — o perfil não altera nenhum save.</p>
+      </header>
+      <div id="profile-root"><p class="note">Carregando perfil…</p></div>
+      <noscript><p class="note">Ative o JavaScript para ver e editar o perfil; o jogo continua jogável pelo menu principal.</p></noscript>
+      <p class="fine">Ouro do Subsolo · Console do Jeff</p>
+    </div>
+    <script is:inline type="module" src={perfilScript}></script>
+  </body>
+</html>

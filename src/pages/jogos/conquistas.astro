@@ -1,0 +1,114 @@
+---
+const root = import.meta.env.BASE_URL.replace(/\/$/, '');
+const hub = `${root}/jogos`;
+const perfilScript = `${root}/jogos/perfil.js`;
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#102621" />
+    <meta name="description" content="Conquistas do Ouro do Subsolo: feitos verificáveis a partir dos seus saves da partida rápida e da campanha, neste aparelho." />
+    <title>Conquistas — Ouro do Subsolo · Console do Jeff</title>
+    <style>
+      :root {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color-scheme: dark;
+        color: #f0eee0;
+        --gold: #edc17a;
+        --muted: #b0c0b3;
+        --line: #49605a;
+        background: #0b1c1b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        min-height: 100dvh;
+        background: radial-gradient(ellipse at 50% -10%, #29483c 0, transparent 60%), #0b1c1b;
+      }
+      .shell {
+        width: 100%;
+        max-width: 1060px;
+        margin: 0 auto;
+        padding: max(24px, env(safe-area-inset-top)) 18px max(40px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+      }
+      .back {
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+        padding: 9px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        color: inherit;
+        text-decoration: none;
+        font-weight: 650;
+        font-size: 13.5px;
+        background: #253e3c;
+        align-self: flex-start;
+      }
+      .back:focus-visible { outline: 3px solid #ffe3a3; outline-offset: 2px; }
+      .eyebrow { font-size: 10px; letter-spacing: 2px; color: #d7bc80; font-weight: 750; margin: 0; }
+      h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 400;
+        font-size: clamp(34px, 8vw, 48px);
+        line-height: 1.05;
+        letter-spacing: -1px;
+        color: #f6e4bc;
+        margin: 8px 0 10px;
+      }
+      .intro, .note { font-size: 14.5px; line-height: 1.6; color: #d3d9c7; margin: 0; max-width: 68ch; }
+      .note { font-size: 13px; color: var(--muted); }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+        gap: 14px;
+      }
+      .map-card {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: linear-gradient(180deg, #22392f, #182b24);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .card-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+      .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .card-head h3 { font-size: 18px; margin: 0; letter-spacing: -.3px; }
+      .badge {
+        flex: 0 0 auto;
+        padding: 3px 9px;
+        border-radius: 20px;
+        border: 1px solid #7a7f76;
+        background: #23282a;
+        color: #c9cdc2;
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .map-card[data-state="concluido"] .badge { border-color: #8fbf7f88; background: #1d3320; color: #cdeebf; }
+      .map-card[data-state="bloqueado"] { opacity: .82; }
+      .desc { font-size: 13.5px; line-height: 1.55; color: #d3d9c7; margin: 0; }
+      .xp-bar { width: 100%; height: 10px; accent-color: #ddb064; }
+      .fine { font-size: 12px; color: #a9bda9; text-align: center; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <a class="back" href={`${hub}/`}>← Menu principal</a>
+        <p class="eyebrow" style="margin-top:20px">OURO DO SUBSOLO · CONQUISTAS</p>
+        <h1>Conquistas</h1>
+        <p class="intro">Feitos do Ouro do Subsolo verificados a partir dos seus saves neste aparelho. São conquistas locais e cosméticas: sem servidor, nada é validado fora daqui.</p>
+      </header>
+      <div id="achievements-root"><p class="note">Carregando conquistas…</p></div>
+      <noscript><p class="note">Ative o JavaScript para ver as conquistas; o jogo continua jogável pelo menu principal.</p></noscript>
+      <p class="fine">Ouro do Subsolo · Console do Jeff</p>
+    </div>
+    <script is:inline type="module" src={perfilScript}></script>
+  </body>
+</html>

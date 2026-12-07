@@ -9,6 +9,10 @@ export class EnterpriseRenderer {
   constructor(canvas) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.zoom = 1; this.pan = { x: 0, y: 0 };
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    // The web settings screen can force reduced motion (Phase 8). Guarded:
+    // storage may be unavailable in hosted/sandboxed contexts, where only
+    // the operating-system preference applies.
+    try { if (globalThis.localStorage?.getItem('ouro-subsolo-reduced-motion-v1') === 'true') this.reduced = { matches: true }; } catch { /* System preference only. */ }
     this.background = document.createElement('canvas'); this.background.width = 1920; this.background.height = 1200; this.region = -1;
     this.resizeObserver = new ResizeObserver(() => this.resize()); this.resizeObserver.observe(canvas); this.resize();
   }
