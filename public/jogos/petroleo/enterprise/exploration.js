@@ -41,7 +41,7 @@ function reveal(operation, x, y, radius) {
   if (operation.surveys.length > 250) operation.surveys.shift();
   return found;
 }
-export function scanCost(radius) { return Math.ceil(35 + Math.PI * radius * radius * .004); }
+export function scanCost(radius) { return Math.ceil(35 + Math.PI * radius * radius * .010); }
 export function explore(operation, tool, x, y, radius = 70) {
   if (operation.ended || !Number.isFinite(x) || !Number.isFinite(y) || x < 20 || x > 940 || y < RULES.surface || y > 580) return { ok: false, message: 'Selecione uma área dentro do subsolo.' };
   if (!['scan', 'prospector', 'probe'].includes(tool)) return { ok: false, message: 'Ferramenta inválida.' };

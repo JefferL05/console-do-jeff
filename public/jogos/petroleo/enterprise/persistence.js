@@ -16,7 +16,7 @@ const techValid = tech => tech && Object.entries(TECHNOLOGIES).every(([k, v]) =>
 const ownerValid = owner => owner === null || owner === 'player' || integer(owner, 0, 2);
 
 export function validateCampaign(c) {
-  if (c && (c.rules !== undefined && !integer(c.rules, 1, 2) || c.guide !== undefined && !bool(c.guide))) return false;
+  if (c && (c.rules !== undefined && !integer(c.rules, 1, 3) || c.guide !== undefined && !bool(c.guide))) return false;
   if (!c || !integer(c.seed, 0, 4294967295) || !integer(c.season, 0, RULES.seasons) || c.region !== Math.min(4, Math.floor(c.season / 2)) || !finite(c.cash, -1e7) || !finite(c.debt, 0, 1e7) || !integer(c.shares, 0, 50) || c.shares % 5 || !techValid(c.tech)) return false;
   if (!bool(c.finished) || c.finished !== (c.season === RULES.seasons) || !bool(c.shareAuctionDone) || !bool(c.legacyImported) || !['relaxed', 'enterprise'].includes(c.difficulty) || !(c.leased === null || integer(c.leased, 0, 3))) return false;
   if (!list(c.rivals, 3) || c.rivals.length !== 3 || !c.rivals.every(r => r && typeof r.name === 'string' && r.name.length < 80 && ['careful', 'expansion', 'speculator'].includes(r.style) && finite(r.cash) && finite(r.equipment) && finite(r.lastProfit, -1e7) && integer(r.shares, 0, 50) && r.shares % 5 === 0)) return false;
@@ -33,7 +33,7 @@ export function validateCampaign(c) {
   return list(c.history, RULES.seasons) && c.history.length === c.season && c.history.every((h, i) => h && h.season === i && h.region === Math.floor(i / 2) && integer(h.seed, 0, 4294967295) && finite(h.profit, -1e8) && integer(h.medals, 0, 3) && ['spilled', 'sold', 'bonus'].every(k => finite(h[k])));
 }
 export function validateOperation(o) {
-  if (o && (o.rules !== undefined && !integer(o.rules, 1, 2) || o.guide !== undefined && !bool(o.guide) || o.guideDismissed !== undefined && !bool(o.guideDismissed))) return false;
+  if (o && (o.rules !== undefined && !integer(o.rules, 1, 3) || o.guide !== undefined && !bool(o.guide) || o.guideDismissed !== undefined && !bool(o.guideDismissed))) return false;
   if (!o || !integer(o.seed, 0, 4294967295) || !integer(o.region, 0, 4) || !integer(o.season, 0, RULES.seasons - 1) || !techValid(o.tech) || !['relaxed', 'enterprise'].includes(o.difficulty)) return false;
   if (o.duration !== RULES.duration || o.initialCash !== RULES.operationBudget || !finite(o.time, 0, o.duration) || !finite(o.elapsed, 0, o.duration) || !near(o.time + o.elapsed, o.duration) || !['paused', 'ended', 'settled'].every(k => bool(o[k])) || o.ended !== (o.time === 0) || (o.settled && !o.ended)) return false;
   if (!['expenses', 'revenue', 'bonuses', 'fines', 'extracted', 'sold', 'spilled', 'gasUsed'].every(k => finite(o[k])) || !finite(o.cash, -1e8) || !near(o.cash, o.initialCash + o.revenue + o.bonuses - o.expenses - o.fines) || !near(o.fines, o.spilled * RULES.finePerBarrel)) return false;
