@@ -1,0 +1,144 @@
+---
+title: "Git Não É Pendrive: Controle de Versão Explicado de Verdade"
+description: "Salvar projeto-final-v2-agora-vai.zip não é versionar. Entenda commit, branch e merge de um jeito simples e aprenda os comandos essenciais do Git."
+pubDate: 2026-12-07
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["git", "github", "versionamento", "fundamentos"]
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Todo mundo que começa a programar já viveu essa cena: a pasta do projeto cheia de arquivos chamados `projeto.zip`, `projeto-final.zip`, `projeto-final-v2.zip`, `projeto-final-v2-agora-vai.zip` e o clássico `projeto-final-v2-agora-vai-MESMO.zip`. Eu vivi. E posso garantir: isso não é controle de versão. Isso é desespero organizado.
+
+Salvar cópias da pasta inteira parece uma forma de "guardar o progresso", mas na prática é só acumular peso morto. Você não sabe o que mudou de uma cópia para outra, não consegue voltar para um ponto exato sem adivinhar, e se duas pessoas mexerem no mesmo projeto ao mesmo tempo, vira um caos. O Git existe exatamente para resolver isso — e, quando a gente entende a ideia por trás dele, percebe que ele é muito mais simples do que parece.
+
+## O problema que o Git resolve
+
+Pensa num caderno de ocorrências, daqueles usados em qualquer operação organizada: cada entrada tem data, hora, quem escreveu e o que aconteceu. Se algo dá errado, você folheia o caderno e descobre exatamente quando a mudança aconteceu e por quê.
+
+O Git é esse caderno — só que para o seu código. Em vez de copiar a pasta inteira, você registra **momentos** do projeto, cada um com uma mensagem explicando o que mudou. Quer voltar três dias no tempo? O Git te leva. Quer saber quem mexeu naquela função e por qual motivo? Está registrado. Quer testar uma ideia maluca sem quebrar o que já funciona? Também dá, e é aí que entram as branches.
+
+<Callout type="info">
+  Git e GitHub não são a mesma coisa. O Git é a ferramenta de versionamento que roda no seu computador. O GitHub é um site onde você guarda uma cópia do repositório na nuvem e colabora com outras pessoas. Git sem GitHub funciona perfeitamente; GitHub sem Git, não.
+</Callout>
+
+## Commit: a fotografia do projeto
+
+O conceito mais importante do Git é o **commit**. Um commit é uma fotografia do estado do seu projeto naquele instante — não só dos arquivos que mudaram, mas do projeto inteiro, registrado de forma inteligente (ele guarda só as diferenças para não ocupar espaço à toa).
+
+Cada commit tem três coisas que valem ouro:
+
+- **Um identificador único** (um código enorme, tipo `802ea72b`), que funciona como o número da página no caderno;
+- **Uma mensagem** escrita por você, explicando o que foi feito;
+- **Um autor e uma data**, para ninguém se perder na linha do tempo.
+
+Na prática, o fluxo básico é sempre o mesmo: você altera os arquivos, escolhe o que entra na foto (`git add`) e tira a foto (`git commit`).
+
+```bash
+# Começa a versionar a pasta atual (só uma vez por projeto)
+git init
+
+# Mostra o que mudou e o que ainda não foi registrado
+git status
+
+# Escolhe os arquivos que vão entrar na próxima foto
+git add index.html
+git add .            # ou tudo de uma vez
+
+# Tira a fotografia, com uma mensagem explicando a mudança
+git commit -m "feat: adiciona página inicial do blog"
+
+# Vê o histórico de fotografias
+git log --oneline
+```
+
+Repare no `git status`: ele é o seu melhor amigo. Antes de qualquer comando, rode um `git status` e leia o que ele diz. Nove em cada dez confusões de iniciante se resolvem só lendo aquela saída com calma.
+
+## Branch: a linha paralela onde você pode errar em paz
+
+Se o commit é a fotografia, a **branch** é uma linha do tempo paralela. Por padrão, todo projeto tem a branch principal, a `main` — é a versão "oficial", a que funciona. Quando você quer testar uma ideia, corrigir algo arriscado ou desenvolver uma funcionalidade nova, você cria uma branch nova e trabalha nela sem tocar na `main`.
+
+A analogia que funciona para mim é a de um mapa de operações: a `main` é a rota principal, já testada. A branch é um desvio que você desenha no papel para testar um caminho novo. Se o caminho novo for melhor, você incorpora ele à rota principal. Se for um beco sem saída, você rasga o papel e a rota principal continua intacta, como se nada tivesse acontecido.
+
+```bash
+# Cria uma branch nova e já entra nela
+git switch -c nova-funcionalidade
+
+# ... trabalha, altera arquivos, faz commits normalmente ...
+
+# Lista as branches e mostra em qual você está
+git branch
+
+# Volta para a branch principal
+git switch main
+```
+
+Enquanto você está na branch `nova-funcionalidade`, os commits que fizer **não existem** na `main`. É um laboratório seguro. Errou tudo? É só apagar a branch. Acertou? Aí entra o merge.
+
+## Merge e conflitos: sem pânico
+
+**Merge** é o ato de juntar o trabalho de uma branch de volta na outra. Na maioria das vezes, o Git faz isso sozinho, sem reclamar: ele compara as fotografias, aplica as mudanças e pronto.
+
+```bash
+# Estando na main, traz o trabalho da outra branch
+git switch main
+git merge nova-funcionalidade
+```
+
+O famoso **conflito** acontece quando duas branches alteraram *a mesma linha* do *mesmo arquivo* de jeitos diferentes. O Git, em vez de chutar uma das versões, para e pede a sua decisão. Ele marca o trecho assim:
+
+```
+<<<<<<< HEAD
+const titulo = "Console do Jeff";
+=======
+const titulo = "Blog do Jeff";
+>>>>>>> nova-funcionalidade
+```
+
+Sem pânico: isso não é um erro, é uma pergunta. O Git está dizendo "aqui vocês discordaram; qual versão fica?". Para resolver, você edita o arquivo, deixa só a versão correta (apagando as marcações `<<<<<<<`, `=======` e `>>>>>>>`), e conclui:
+
+```bash
+git add arquivo-com-conflito.js
+git commit -m "merge: resolve conflito no título do site"
+```
+
+Pronto. Conflito resolvido é só isso: ler, decidir, salvar, registrar. O medo que todo iniciante tem de conflito é muito maior do que o conflito de verdade.
+
+<Callout type="success" title="Regra prática">
+  Commits pequenos e frequentes geram conflitos pequenos e raros. Quem passa uma semana sem commitar e depois tenta juntar tudo de uma vez é quem sofre. Fotografe pouco e sempre.
+</Callout>
+
+## Erros clássicos de iniciante (todos meus, em algum momento)
+
+1. **Commit gigante no fim do dia.** Você mexe em dez arquivos, muda cinco coisas diferentes e commita tudo com a mensagem "atualizações". Uma semana depois, ninguém — nem você — sabe onde cada mudança mora. Um commit deve representar **uma** mudança lógica.
+2. **Esquecer de dar `git add`.** Você commita achando que salvou tudo, mas o arquivo novo ficou de fora da foto. O `git status` mostra isso em vermelho; leia antes de commitar.
+3. **Trabalhar direto na `main` em projeto com mais gente.** A `main` é sagrada: é a versão que funciona. Experimento se faz em branch.
+4. **Mensagem de commit inútil.** "asdf", "teste", "arrumei", "agora vai". A mensagem é a legenda da fotografia; ela existe para o você do futuro entender o você do presente.
+5. **Medo de usar o Git e voltar ao .zip.** O medo vem de não entender os conceitos. Entendendo commit, branch e merge, o resto é consulta.
+
+## Como escrever mensagens de commit que prestam
+
+Uma boa mensagem responde à pergunta: **"o que este commit faz?"** Um formato simples que adotei nos meus projetos — e que muita equipe usa — é começar com um tipo, seguido de uma descrição curta no presente:
+
+```
+feat: adiciona formulário de contato
+fix: corrige link quebrado no menu
+docs: atualiza o README com instruções de instalação
+refactor: separa a lógica de datas em arquivo próprio
+```
+
+- `feat` — funcionalidade nova;
+- `fix` — correção de bug;
+- `docs` — só documentação;
+- `refactor` — reorganização de código sem mudar comportamento.
+
+Compare "arrumei umas coisas" com "fix: corrige cálculo de horas no relatório". A segunda mensagem, sozinha, já conta a história. Daqui a seis meses, quando algo quebrar, é esse histórico bem escrito que vai te salvar horas de investigação.
+
+## A lição prática
+
+Git não é pendrive, não é backup e não é burocracia. É uma **máquina do tempo com caderno de ocorrências**: cada commit é um ponto seguro para o qual você pode voltar, cada branch é um laboratório onde errar não custa nada, e cada mensagem bem escrita é um recado para o seu eu do futuro.
+
+Se você está começando agora, meu conselho é direto: crie um repositório de estudos hoje, versione seus exercícios desde o primeiro arquivo e commite todo dia, nem que seja uma linha. Em poucas semanas, `git status`, `git add` e `git commit` viram reflexo — e você nunca mais vai precisar de um `agora-vai-MESMO.zip` na vida.

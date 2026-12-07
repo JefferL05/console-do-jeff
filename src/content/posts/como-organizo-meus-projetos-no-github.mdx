@@ -1,0 +1,100 @@
+---
+title: "Como Organizo Meus Projetos no GitHub (e o Que Ainda Faço Errado)"
+description: "Meu GitHub é meu currículo vivo: como organizo 33 repositórios, o que já faço certo, o que ainda faço errado e um checklist simples para quem está começando."
+pubDate: 2026-12-07
+sameDayOrder: 0
+author: "Jeff"
+category: "Carreira"
+tags: ["github", "organizacao", "projetos", "carreira"]
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Se um recrutador abrir meu GitHub hoje, ele vai encontrar 33 repositórios. Alguns contam uma história boa. Outros contam a história verdadeira — e nem sempre as duas são a mesma coisa.
+
+Eu estou migrando de carreira. Passei oito anos no Exército, depois mais três gerenciando operações de campo em telecom, com equipes grandes, meta, indicador e problema para resolver todo dia. Hoje estudo Ciência da Computação e desenvolvimento de software, construindo meu caminho para entrar na área de tecnologia. Nessa transição, eu não tenho um histórico profissional como desenvolvedor para mostrar. Não tenho anos de carteira assinada com código. O que eu tenho é o GitHub.
+
+E é exatamente por isso que eu levo a organização dele a sério: para quem está começando, o GitHub não é só um lugar para guardar código. É o currículo vivo. É ali que alguém consegue ver, em minutos, o que eu estudo, o que eu construo, como eu penso e — principalmente — se eu levo o que faço a sério.
+
+Neste post, vou mostrar o que eu já faço para organizar meus projetos, confessar o que ainda faço errado e deixar no final um checklist curto que qualquer iniciante pode copiar.
+
+## Por que o GitHub virou meu currículo vivo
+
+Currículo em PDF tem um problema: ele afirma. O GitHub mostra.
+
+No papel, qualquer pessoa pode escrever "conhecimento em React e Node.js". No GitHub, dá para abrir o repositório, ler o código, ver a data dos commits e perceber se aquilo foi feito em uma tarde ou construído ao longo de meses. Dá para ver se a pessoa documenta, se organiza, se termina o que começa.
+
+No meu caso, os repositórios que mais contam essa história são os projetos principais: o **FinMind**, um sistema de finanças pessoais; o **HP Motors**, com backend e frontend para gestão de uma loja de veículos; a **Fany Cosméticos**, uma loja feita com Next.js; e o **ML Supplier Hub**, uma ferramenta que estou construindo para ajudar vendedores de marketplace a encontrar fornecedores. Nenhum deles é produto de empresa, nenhum me deu um cargo — são projetos meus, de estudo aplicado, feitos para resolver problemas reais e aprender construindo.
+
+É isso que um perfil organizado precisa deixar claro em poucos segundos: quais são os projetos que importam e o que cada um faz.
+
+<Callout type="info">
+  Quem visita seu GitHub não tem obrigação de adivinhar nada. Se a pessoa precisa abrir cinco pastas para entender o que o projeto faz, o problema não é dela — é da organização do repositório.
+</Callout>
+
+## O que eu faço hoje para organizar
+
+Não foi sempre assim (a confissão vem logo abaixo), mas hoje eu sigo algumas regras simples em todo projeto novo.
+
+### README que explica o projeto em 30 segundos
+
+Todo projeto principal meu nasce com um README que responde, logo no começo: o que é isso, para que serve, com o que foi feito e como rodar. Trinta segundos de leitura têm que bastar para qualquer pessoa entender a proposta.
+
+Parece detalhe, mas muda tudo. Um README bem escrito transforma "mais um repositório" em "um projeto". Ele mostra que eu pensei em quem vai ler — e pensar em quem vai usar o que você constrói é metade do trabalho de um desenvolvedor.
+
+### Nome de repositório que diz o que a coisa é
+
+Hoje, o nome do repositório precisa dizer o que ele é, sem precisar abrir. `hp-motors-back-main` é o backend do HP Motors. `ml-supplier-hub` é o ML Supplier Hub. `console-do-jeff` é este blog. Nome claro é respeito com quem visita — e comigo mesmo daqui a seis meses, tentando lembrar onde ficou cada coisa.
+
+### .gitignore desde o primeiro commit
+
+Regra que aprendi do jeito chato: o `.gitignore` entra no primeiro commit, não depois do primeiro susto. É ele que impede que `node_modules`, arquivos de ambiente e outras coisas que não são código do projeto poluam o repositório — ou pior, vazem onde não deviam.
+
+Repositório limpo não é frescura. É o equivalente, no código, a uma mesa de trabalho organizada: quem chega entende onde está cada coisa.
+
+### Issues como lista de tarefas
+
+Nos projetos principais, eu uso as issues do GitHub como lista de tarefas: o que falta fazer, o que pode melhorar, o que eu identifiquei e ainda não ataquei. Isso tem duas vantagens. A primeira é prática: eu não dependo da memória para saber o próximo passo. A segunda é de imagem: um projeto com issues mostra processo. Mostra que aquilo está vivo, que tem alguém pensando nele além do código já escrito.
+
+### Projetos principais fixados no perfil
+
+O GitHub permite fixar repositórios no perfil, e eu uso isso sem vergonha: os fixados são os projetos que eu quero que qualquer visita veja primeiro. É a vitrine. Quem entra no meu perfil não precisa garimpar 33 repositórios para achar o que importa — os principais estão na porta, com descrição curta dizendo o que cada um é.
+
+## O que eu ainda faço errado
+
+Agora a parte que muita gente pula.
+
+Dos meus 33 repositórios, uma boa parte é antiga: exercícios de quando comecei a estudar, testes de HTML e CSS, experimentos de faculdade. Vários estão **sem README, sem descrição, sem nada** — só o código jogado lá. Quem entra num repositório desses não entende o que era aquilo, em que contexto foi feito, nem o que eu aprendi com ele.
+
+Também tenho nomes genéricos do começo, da época em que eu criava repositório sem pensar: nomes que não dizem nada para quem vê de fora — e, sendo honesto, alguns já não dizem muita coisa nem para mim.
+
+Eu poderia simplesmente apagar tudo isso e deixar só os projetos bonitos. Mas decidi não apagar, por dois motivos. Primeiro, porque eles são o registro real do caminho: eu não nasci sabendo, e esconder o começo não torna ninguém mais experiente. Segundo, porque o problema deles não é existirem — é estarem abandonados. A correção que estou fazendo, aos poucos, é simples: colocar descrição em cada um, marcar o que é estudo e exercício, e deixar claro, logo na descrição, que aquilo faz parte da fase de aprendizado.
+
+<Callout type="success" title="A lição que eu tirei disso">
+  Repositório antigo sem descrição não mostra humildade, mostra descuido. Não precisa apagar o passado: precisa contextualizar. Uma linha de descrição já muda a leitura de quem visita.
+</Callout>
+
+## Um checklist curto para copiar
+
+Se você está começando e seu GitHub está uma bagunça parecida com a minha do início, este é o checklist que eu gostaria de ter recebido. É curto de propósito: dá para aplicar em qualquer projeto em menos de meia hora.
+
+1. **Descrição em todos os repositórios.** Uma frase dizendo o que é. Sem exceção — nem nos de estudo.
+2. **README nos projetos principais.** O que é, para que serve, tecnologias usadas e como rodar, logo no topo.
+3. **Nome que dispensa explicação.** Se precisa abrir para entender, o nome está errado.
+4. **`.gitignore` desde o primeiro commit.** Nada de `node_modules` ou arquivo de ambiente no repositório.
+5. **Issues como lista de tarefas.** Anote o próximo passo no projeto, não na cabeça.
+6. **Fixe os melhores no perfil.** Escolha os projetos que contam sua história hoje e deixe-os na vitrine, com descrição.
+7. **Marque o que é estudo.** Repositório de exercício é legítimo — desde que esteja identificado como tal.
+
+Não precisa fazer tudo de uma vez. Eu mesmo estou aplicando esse checklist no meu perfil em etapas, projeto por projeto. Organização também é processo.
+
+## Mostrar processo, não só resultado
+
+Se eu pudesse resumir tudo em uma frase, seria esta: **quem está migrando de carreira não vende resultado pronto, vende processo confiável.**
+
+Eu não posso mostrar dez anos de experiência como desenvolvedor, porque eles não existem — e inventar isso seria desonesto comigo e com quem me avalia. O que eu posso mostrar é outra coisa: disciplina para estudar, projetos que saem do papel, código organizado, documentação escrita pensando em quem lê e um histórico visível de evolução, dos exercícios simples aos sistemas mais completos.
+
+No fim, é a mesma lógica que eu trouxe das operações: ninguém confia num relatório bonito sem lastro. Confia em quem mostra o trabalho, com as partes boas e as partes em construção devidamente marcadas.
+
+Meu GitHub ainda não está do jeito que eu quero. Mas hoje ele conta a história certa: a de alguém em transição, construindo de verdade. E é essa história que eu quero que ele continue contando — um commit de cada vez.
