@@ -1,4 +1,4 @@
-import { CONFIG, clamp } from './modules/config.js';
+import { CONFIG, PROFILES, clamp } from './modules/config.js';
 import { normalizeGamepad } from './modules/gamepad.js';
 import { createGame, scanQuote, drillQuote, commit, step, buyUpgrade, settle, buyResearch } from './modules/simulation.js';
 import { Renderer } from './modules/renderer.js';
@@ -13,6 +13,14 @@ import { bindFieldGestures } from './mobile/gestures.js';
 export function startApp(platform, saved) {
 const progress = saved.progress, settings = saved.settings;
 let game = saved.game, selected = progress.unlocked, mode = game?.mode || 'quick';
+// Entrada pela tela de mapas (Fase 5): ?perfil=<índice> pré-seleciona a
+// concessão no menu inicial, sem passar do progresso já desbloqueado.
+// Parâmetro ausente ou inválido mantém a seleção padrão (progress.unlocked).
+try {
+  const raw = new URLSearchParams(location.search).get('perfil');
+  const requested = raw === null || raw.trim() === '' ? NaN : Number(raw);
+  if (Number.isInteger(requested) && requested >= 0 && requested < PROFILES.length && requested <= progress.unlocked) selected = requested;
+} catch { /* URL indisponível: seleção padrão. */ }
 const view = { tool: 'scan', preview: null, selectedPocket: null, parentId: null, keyboardCursor: null, effects: [] };
 const renderer = new Renderer($('game'));
 let experience = null, lastRender = 0;

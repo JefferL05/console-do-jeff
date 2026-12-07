@@ -13,8 +13,11 @@ for (const page of pages) {
   const isGame = page.replaceAll('\\', '/') === 'jogos/petroleo/index.html';
   const isCampaign = page.replaceAll('\\', '/') === 'jogos/petroleo/campanha/index.html';
   const isHub = page.replaceAll('\\', '/') === 'jogos/index.html';
+  const isMaps = page.replaceAll('\\', '/') === 'jogos/mapas/index.html';
   if (isHub) {
-    assert.ok(html.includes(`href="${base}jogos/petroleo/"`) && html.includes(`href="${base}jogos/petroleo/campanha/"`) && html.includes('id="creditos"'), `Menu principal do jogo incompleto: ${page}`);
+    assert.ok(html.includes(`href="${base}jogos/petroleo/"`) && html.includes(`href="${base}jogos/petroleo/campanha/"`) && html.includes(`href="${base}jogos/mapas/"`) && html.includes('id="creditos"'), `Menu principal do jogo incompleto: ${page}`);
+  } else if (isMaps) {
+    assert.ok(html.includes(`src="${base}jogos/mapas.js"`) && html.includes('id="quick-maps"') && html.includes('id="campaign-maps"') && html.includes(`href="${base}jogos/"`), `Tela de mapas incompleta: ${page}`);
   } else if (isCampaign) {
     assert.ok(html.includes('id="enterprise-canvas"') && html.includes(`${base}jogos/petroleo/enterprise/app.js`), `Entrada da campanha ausente: ${page}`);
   } else if (isGame) {

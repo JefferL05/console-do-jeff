@@ -12,9 +12,9 @@ export const CONFIG = Object.freeze({
 });
 
 export const PROFILES = [
-  { name: 'Vale Dourado', subtitle: 'Aprenda a encontrar sua fortuna', color: '#bc8653', count: 7, goal: 500, novelty: 'Petróleo raso e extração acessível.' },
-  { name: 'Bacia do Cedro', subtitle: 'Conecte novas oportunidades', color: '#a46d4c', count: 9, goal: 1000, novelty: 'Reservas menores e dispersas. Ramifique os tubos para economizar.' },
-  { name: 'Serra de Cobre', subtitle: 'Vá além da primeira camada', color: '#916954', count: 8, goal: 1500, novelty: 'Petróleo profundo e uma camada rochosa. Compre a broca reforçada para atravessá-la.' },
+  { name: 'Vale Dourado', subtitle: 'Aprenda a encontrar sua fortuna', color: '#bc8653', count: 7, goal: 500, rock: false, novelty: 'Petróleo raso e extração acessível.' },
+  { name: 'Bacia do Cedro', subtitle: 'Conecte novas oportunidades', color: '#a46d4c', count: 9, goal: 1000, rock: false, novelty: 'Reservas menores e dispersas. Ramifique os tubos para economizar.' },
+  { name: 'Serra de Cobre', subtitle: 'Vá além da primeira camada', color: '#916954', count: 8, goal: 1500, rock: true, novelty: 'Petróleo profundo e uma camada rochosa. Compre a broca reforçada para atravessá-la.' },
 ];
 
 export const RESEARCH = {

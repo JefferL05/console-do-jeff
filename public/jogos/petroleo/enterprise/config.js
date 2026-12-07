@@ -7,12 +7,15 @@ export const RULES = Object.freeze({
   tankCost: 380, tankCapacity: 160, finePerBarrel: 3,
   prospectorCost: 70, probeCost: 110, gasCost: 350,
 });
+// `goal` é a meta de lucro por operação das regras atuais (>= 2), a mesma
+// tabela de progression.profitGoal — duplicada aqui como dado de vitrine
+// para a tela de mapas; quem manda no jogo é progression.js.
 export const REGIONS = [
-  { name: 'Vale Dourado', color: '#b98a58', count: 7, rock: false, gas: false, ice: false, tip: 'Reservas rasas. Aprenda a equilibrar tubos e transporte.' },
-  { name: 'Bacia do Cedro', color: '#9a7650', count: 10, rock: false, gas: false, ice: false, tip: 'Bolsões dispersos. Ramificações economizam capital.' },
-  { name: 'Serra de Cobre', color: '#97715a', count: 9, rock: true, gas: false, ice: false, tip: 'Contorne as rochas ou use a broca reforçada.' },
-  { name: 'Planalto do Gás', color: '#9a8159', count: 9, rock: true, gas: true, ice: false, tip: 'Gás valoriza o comprador. Sincronize suas entregas.' },
-  { name: 'Fronteira Gelada', color: '#819696', count: 10, rock: true, gas: true, ice: true, tip: 'Gelo exige broca térmica ou um trajeto alternativo.' },
+  { name: 'Vale Dourado', color: '#b98a58', count: 7, goal: 800, rock: false, gas: false, ice: false, tip: 'Reservas rasas. Aprenda a equilibrar tubos e transporte.' },
+  { name: 'Bacia do Cedro', color: '#9a7650', count: 10, goal: 1800, rock: false, gas: false, ice: false, tip: 'Bolsões dispersos. Ramificações economizam capital.' },
+  { name: 'Serra de Cobre', color: '#97715a', count: 9, goal: 2600, rock: true, gas: false, ice: false, tip: 'Contorne as rochas ou use a broca reforçada.' },
+  { name: 'Planalto do Gás', color: '#9a8159', count: 9, goal: 3400, rock: true, gas: true, ice: false, tip: 'Gás valoriza o comprador. Sincronize suas entregas.' },
+  { name: 'Fronteira Gelada', color: '#819696', count: 10, goal: 4200, rock: true, gas: true, ice: true, tip: 'Gelo exige broca térmica ou um trajeto alternativo.' },
 ];
 export const TECHNOLOGIES = {
   survey: { name: 'Pesquisa geológica', description: 'Prospector mais rápido e sonda mais longa.', base: 450, max: 3 },

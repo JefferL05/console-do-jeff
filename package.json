@@ -14,6 +14,7 @@
     "lint": "astro check",
     "check:site": "node scripts/check-site.mjs",
     "check:game": "node scripts/check-petroleo.mjs",
+    "check:maps": "node scripts/check-petroleo-maps.mjs",
     "check:playables": "node scripts/check-petroleo-platform.mjs",
     "check:balance": "node scripts/balance-petroleo.mjs",
     "check:campaign": "node scripts/check-petroleo-campaign.mjs",
