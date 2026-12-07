@@ -11,7 +11,17 @@ export function rivalLimit(campaign, index, type, plot = null) {
   const rival = campaign.rivals[index];
   const random = seededRandom(campaign.seed + campaign.season * 101 + index * 17 + (type === 'shares' ? 9001 : plot.id));
   const reserve = rival.style === 'careful' ? 5000 : 3000;
-  const competition = campaign.rules >= 2
+  // Rules 3 rivals also commit a style-dependent share of their idle cash:
+  // a rival sitting on a large reserve bids harder for the shares that
+  // decide the campaign, instead of being capped only by the formula.
+  // The cash commitment only appears once the player is running away with
+  // the campaign (30%+ of the shares); a quiet player faces the formula.
+  const cashPressure = campaign.rules >= 3 && campaign.shares >= 30
+    ? Math.max(0, rival.cash - reserve) * (rival.style === 'careful' ? .4 : rival.style === 'expansion' ? .65 : 1)
+    : 0;
+  const competition = campaign.rules >= 3
+    ? Math.max(1500 + campaign.season * 380 + random() * 650 + (rival.style === 'speculator' ? 500 : 0) + Math.max(0, campaign.shares - rival.shares - 15) * 90, cashPressure)
+    : campaign.rules >= 2
     ? 1600 + campaign.season * 550 + random() * 700 + (rival.style === 'speculator' ? 900 : 0) + Math.max(0, campaign.shares - rival.shares) * 35
     : 700 + campaign.season * 170 + (rival.style === 'speculator' ? 700 : 0);
   const valuation = type === 'shares' ? competition : 500 + plot.rating * 180 + random() * 350;

@@ -1,10 +1,10 @@
 export const RULES = Object.freeze({
   width: 960, height: 600, surface: 120, step: 1 / 30,
   seasons: 10, initialWealth: 10000, operationBudget: 2400, duration: 300,
-  rigCost: 220, rigCapacity: 30, rigRate: 4,
-  pipeBase: 25, pipePerUnit: 1.1, pipeSpeed: 55, pipeCapacity: 3,
-  truckCost: 260, truckCapacity: 20, truckSpeed: 110, loadRate: 14, maxTrucks: 12,
-  tankCost: 300, tankCapacity: 160, finePerBarrel: 3,
+  rigCost: 340, rigCapacity: 30, rigRate: 4,
+  pipeBase: 40, pipePerUnit: 2.2, pipeSpeed: 55, pipeCapacity: 3,
+  truckCost: 390, truckCapacity: 20, truckSpeed: 110, loadRate: 14, maxTrucks: 12,
+  tankCost: 380, tankCapacity: 160, finePerBarrel: 3,
   prospectorCost: 70, probeCost: 110, gasCost: 350,
 });
 export const REGIONS = [
