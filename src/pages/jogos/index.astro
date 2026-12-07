@@ -1,0 +1,257 @@
+---
+const root = import.meta.env.BASE_URL.replace(/\/$/, '');
+const hub = `${root}/jogos`;
+const blogHome = `${root}/`;
+
+// Menu principal do Ouro do Subsolo.
+// Cada item precisa ter funcionalidade real (regra do prompt master: nada de
+// botão sem função). As telas das próximas fases da evolução (Mapas — Fase 6,
+// Perfil/Configurações — Fase 8, Jogar Online — Fase 9) entram nesta lista
+// quando existirem de verdade, sem reescrever a página.
+const menuItems = [
+  {
+    id: 'jogar',
+    href: `${hub}/petroleo/`,
+    icon: '◎',
+    title: 'Jogar',
+    description: 'Partida rápida: explore, perfure e venda no momento certo.',
+    primary: true,
+    saveBadge: 'quick',
+    saveText: 'Progresso salvo neste aparelho',
+  },
+  {
+    id: 'campanha',
+    href: `${hub}/petroleo/campanha/`,
+    icon: '⚑',
+    title: 'Campanha',
+    description: 'Campanha empresarial: dez temporadas, cinco regiões e a disputa pela cidade.',
+    saveBadge: 'campaign',
+    saveText: 'Campanha salva neste aparelho',
+  },
+  {
+    id: 'creditos',
+    href: '#creditos',
+    icon: '◆',
+    title: 'Créditos',
+    description: 'Quem fez o jogo e com o quê.',
+  },
+  {
+    id: 'sair',
+    href: blogHome,
+    icon: '←',
+    title: 'Sair',
+    description: 'Voltar à página inicial do Console do Jeff.',
+  },
+];
+---
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#102621" />
+    <meta name="description" content="Ouro do Subsolo: jogo de exploração, logística e negociação de petróleo. Jogue a partida rápida ou a campanha empresarial." />
+    <title>Ouro do Subsolo — Menu principal · Console do Jeff</title>
+    <style>
+      :root {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color-scheme: dark;
+        color: #f0eee0;
+        --gold: #edc17a;
+        --gold-soft: #f5d598;
+        --muted: #b0c0b3;
+        --line: #49605a;
+        background: #0b1c1b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        min-height: 100dvh;
+        background: radial-gradient(ellipse at 50% -10%, #29483c 0, transparent 60%), #0b1c1b;
+        overscroll-behavior: none;
+      }
+      .scene {
+        position: fixed;
+        inset: auto 0 0 0;
+        width: 100%;
+        height: min(46vh, 380px);
+        pointer-events: none;
+        z-index: 0;
+      }
+      .shell {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 560px;
+        margin: 0 auto;
+        padding: max(28px, env(safe-area-inset-top)) 18px max(40px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 26px;
+      }
+      header { text-align: left; }
+      .brand-mark {
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 13px;
+        font-size: 34px;
+        color: #233d32;
+        background: linear-gradient(145deg, #e9c583, #aa793d);
+        border: 1px solid #f3d89b;
+        box-shadow: inset 0 0 0 4px #233d3226, 0 3px 12px #0003;
+        margin-bottom: 16px;
+      }
+      .eyebrow { font-size: 10px; letter-spacing: 2px; color: #d7bc80; font-weight: 750; margin: 0; }
+      h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 400;
+        font-size: clamp(38px, 9vw, 52px);
+        line-height: 1.05;
+        letter-spacing: -1px;
+        color: #f6e4bc;
+        margin: 10px 0 12px;
+      }
+      .tagline { font-size: 15px; line-height: 1.6; color: #d3d9c7; margin: 0; max-width: 44ch; }
+      nav.menu { display: grid; gap: 10px; }
+      .menu-item {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 72px;
+        padding: 13px 16px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: linear-gradient(180deg, #2b463d, #203a33);
+        color: inherit;
+        text-decoration: none;
+        box-shadow: inset 0 1px #ffffff09, 0 2px 3px #0002;
+        transition: background .16s, border-color .16s;
+      }
+      .menu-item:hover { background: #365347; border-color: #9aab83; }
+      .menu-item:focus-visible { outline: 3px solid #ffe3a3; outline-offset: 2px; }
+      .menu-item .icon { font-size: 24px; color: var(--gold); flex: 0 0 auto; width: 30px; text-align: center; }
+      .menu-item .texts { flex: 1; min-width: 0; }
+      .menu-item strong { display: block; font-size: 18px; letter-spacing: -.3px; }
+      .menu-item small { display: block; font-size: 12.5px; line-height: 1.45; color: var(--muted); margin-top: 3px; }
+      .menu-item .arrow { color: var(--gold); font-size: 20px; flex: 0 0 auto; }
+      .menu-item.primary {
+        background: linear-gradient(135deg, #f5d598, #ddb064);
+        border-color: #f6d598;
+        color: #20372c;
+      }
+      .menu-item.primary .icon, .menu-item.primary .arrow { color: #20372c; }
+      .menu-item.primary small { color: #40513f; }
+      .save-badge {
+        display: inline-block;
+        margin-top: 7px;
+        padding: 3px 9px;
+        border-radius: 20px;
+        border: 1px solid #d7b46d88;
+        background: #102e29;
+        color: #ffe6b1;
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .menu-item.primary .save-badge { background: #20372c; border-color: #20372c55; color: #f5d598; }
+      [hidden] { display: none !important; }
+      section.credits {
+        border: 1px solid #c1a76b55;
+        border-radius: 16px;
+        background: #18322c;
+        padding: 20px;
+      }
+      section.credits h2 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 400;
+        font-size: 26px;
+        color: #f6e4bc;
+        margin: 8px 0 10px;
+      }
+      section.credits p, section.credits li { font-size: 14px; line-height: 1.6; color: #cad4c4; }
+      section.credits p { margin: 8px 0; }
+      section.credits ul { margin: 8px 0; padding-left: 20px; }
+      section.credits li { padding: 3px 0; }
+      .fine { font-size: 12px; color: #a9bda9; text-align: center; margin: 0; }
+      @media (prefers-reduced-motion: reduce) {
+        .menu-item { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="scene" viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0b1c1b" stop-opacity="0" />
+          <stop offset=".55" stop-color="#b96f43" stop-opacity=".35" />
+          <stop offset="1" stop-color="#e09a52" stop-opacity=".55" />
+        </linearGradient>
+      </defs>
+      <rect width="800" height="300" fill="url(#sky)" />
+      <circle cx="620" cy="150" r="46" fill="#f1c677" opacity=".55" />
+      <path d="M0 210 L120 150 L260 205 L400 140 L540 200 L680 155 L800 205 L800 300 L0 300 Z" fill="#20392f" opacity=".8" />
+      <path d="M0 245 L180 195 L360 240 L560 200 L800 245 L800 300 L0 300 Z" fill="#142a22" />
+      <g stroke="#0d201a" stroke-width="5" fill="none" stroke-linecap="round">
+        <path d="M118 248 L150 148 L182 248" />
+        <path d="M128 218 L172 218 M136 188 L164 188 M150 148 L150 248" stroke-width="3.5" />
+        <path d="M150 148 L205 172" stroke-width="3.5" />
+      </g>
+      <rect x="196" y="166" width="16" height="10" rx="2" fill="#0d201a" />
+      <path d="M0 268 L800 268 M0 284 L800 284" stroke="#c7ac72" stroke-opacity=".18" stroke-width="10" />
+    </svg>
+    <div class="shell">
+      <header>
+        <span class="brand-mark" aria-hidden="true">◆</span>
+        <p class="eyebrow">CONSOLE DO JEFF · JOGO ORIGINAL</p>
+        <h1>Ouro do Subsolo</h1>
+        <p class="tagline">Descubra reservas, construa sua operação e escolha a hora de vender. Cada terreno, uma nova história.</p>
+      </header>
+      <nav class="menu" aria-label="Menu principal do jogo">
+        {menuItems.map((item) => (
+          <a class:list={['menu-item', { primary: item.primary }]} href={item.href}>
+            <span class="icon" aria-hidden="true">{item.icon}</span>
+            <span class="texts">
+              <strong>{item.title}</strong>
+              <small>{item.description}</small>
+              {item.saveBadge && (
+                <span class="save-badge" data-save-badge={item.saveBadge} hidden>{item.saveText}</span>
+              )}
+            </span>
+            <span class="arrow" aria-hidden="true">→</span>
+          </a>
+        ))}
+      </nav>
+      <section class="credits" id="creditos" aria-labelledby="creditos-title">
+        <p class="eyebrow">CRÉDITOS</p>
+        <h2 id="creditos-title">Quem fez o Ouro do Subsolo</h2>
+        <p><strong>Ouro do Subsolo</strong> é um jogo original de exploração, logística e negociação, criado para o <strong>Console do Jeff</strong>, por <strong>Jefferson Vargas Lopes</strong>.</p>
+        <ul>
+          <li><strong>Design e desenvolvimento:</strong> Jefferson Vargas Lopes (Console do Jeff).</li>
+          <li><strong>Tecnologia:</strong> HTML5, Canvas 2D, JavaScript e Web Audio, publicados com Astro.</li>
+          <li><strong>Arte:</strong> cenário, torres, veículos e interfaces desenhados por código no Canvas — sem imagens externas.</li>
+          <li><strong>Trilha e sons:</strong> composição original country/folk sintetizada no navegador com Web Audio e efeitos gerados localmente, sem arquivos de áudio externos.</li>
+        </ul>
+        <p>Seu progresso é salvo apenas neste aparelho, no navegador.</p>
+      </section>
+      <p class="fine">Ouro do Subsolo · Console do Jeff</p>
+    </div>
+    <script is:inline>
+      // Leitura apenas: indica progresso já salvo neste aparelho (saves locais
+      // existentes). Não cria, altera nem apaga nenhum dado.
+      try {
+        var quick = !!localStorage.getItem('ouro-subsolo-save-v2');
+        var campaign = !!(
+          localStorage.getItem('ouro-subsolo-enterprise-v3') ||
+          localStorage.getItem('ouro-subsolo-enterprise-v3-slot-2') ||
+          localStorage.getItem('ouro-subsolo-enterprise-v3-slot-3')
+        );
+        document.querySelectorAll('[data-save-badge]').forEach(function (badge) {
+          var kind = badge.getAttribute('data-save-badge');
+          if ((kind === 'quick' && quick) || (kind === 'campaign' && campaign)) badge.hidden = false;
+        });
+      } catch (e) { /* Sem armazenamento disponível: o menu continua completo. */ }
+    </script>
+  </body>
+</html>

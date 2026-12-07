@@ -12,7 +12,10 @@ for (const page of pages) {
   const html = read(page);
   const isGame = page.replaceAll('\\', '/') === 'jogos/petroleo/index.html';
   const isCampaign = page.replaceAll('\\', '/') === 'jogos/petroleo/campanha/index.html';
-  if (isCampaign) {
+  const isHub = page.replaceAll('\\', '/') === 'jogos/index.html';
+  if (isHub) {
+    assert.ok(html.includes(`href="${base}jogos/petroleo/"`) && html.includes(`href="${base}jogos/petroleo/campanha/"`) && html.includes('id="creditos"'), `Menu principal do jogo incompleto: ${page}`);
+  } else if (isCampaign) {
     assert.ok(html.includes('id="enterprise-canvas"') && html.includes(`${base}jogos/petroleo/enterprise/app.js`), `Entrada da campanha ausente: ${page}`);
   } else if (isGame) {
     assert.ok(html.includes('id="game"') && html.includes(`${base}jogos/petroleo/boot.js`), `Entrada do jogo ausente: ${page}`);
