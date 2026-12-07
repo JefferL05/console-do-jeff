@@ -14,8 +14,17 @@ for (const page of pages) {
   const isCampaign = page.replaceAll('\\', '/') === 'jogos/petroleo/campanha/index.html';
   const isHub = page.replaceAll('\\', '/') === 'jogos/index.html';
   const isMaps = page.replaceAll('\\', '/') === 'jogos/mapas/index.html';
+  const isProfile = page.replaceAll('\\', '/') === 'jogos/perfil/index.html';
+  const isAchievements = page.replaceAll('\\', '/') === 'jogos/conquistas/index.html';
+  const isSettings = page.replaceAll('\\', '/') === 'jogos/configuracoes/index.html';
   if (isHub) {
-    assert.ok(html.includes(`href="${base}jogos/petroleo/"`) && html.includes(`href="${base}jogos/petroleo/campanha/"`) && html.includes(`href="${base}jogos/mapas/"`) && html.includes('id="creditos"'), `Menu principal do jogo incompleto: ${page}`);
+    assert.ok(html.includes(`href="${base}jogos/petroleo/"`) && html.includes(`href="${base}jogos/petroleo/campanha/"`) && html.includes(`href="${base}jogos/mapas/"`) && html.includes(`href="${base}jogos/perfil/"`) && html.includes(`href="${base}jogos/conquistas/"`) && html.includes(`href="${base}jogos/configuracoes/"`) && html.includes('id="creditos"'), `Menu principal do jogo incompleto: ${page}`);
+  } else if (isProfile) {
+    assert.ok(html.includes(`src="${base}jogos/perfil.js"`) && html.includes('id="profile-root"') && html.includes(`href="${base}jogos/"`), `Tela de perfil incompleta: ${page}`);
+  } else if (isAchievements) {
+    assert.ok(html.includes(`src="${base}jogos/perfil.js"`) && html.includes('id="achievements-root"') && html.includes(`href="${base}jogos/"`), `Tela de conquistas incompleta: ${page}`);
+  } else if (isSettings) {
+    assert.ok(html.includes(`src="${base}jogos/configuracoes.js"`) && html.includes('id="settings-root"') && html.includes(`href="${base}jogos/"`), `Tela de configurações incompleta: ${page}`);
   } else if (isMaps) {
     assert.ok(html.includes(`src="${base}jogos/mapas.js"`) && html.includes('id="quick-maps"') && html.includes('id="campaign-maps"') && html.includes(`href="${base}jogos/"`), `Tela de mapas incompleta: ${page}`);
   } else if (isCampaign) {

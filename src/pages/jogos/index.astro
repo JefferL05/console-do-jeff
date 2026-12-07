@@ -5,10 +5,10 @@ const blogHome = `${root}/`;
 
 // Menu principal do Ouro do Subsolo.
 // Cada item precisa ter funcionalidade real (regra do prompt master: nada de
-// botão sem função). As telas das próximas fases da evolução
-// (Perfil/Configurações — Fase 8, Jogar Online — Fase 9) entram nesta lista
-// quando existirem de verdade, sem reescrever a página. Mapas (Fase 6) já
-// entrou, na posição abaixo da Campanha.
+// botão sem função). As telas das fases da evolução entram nesta lista
+// quando existirem de verdade, sem reescrever a página: Mapas (Fase 6) e
+// Perfil/Conquistas/Configurações (Fase 8) já entraram. Jogar Online
+// (Fase 9) só entra quando o servidor existir.
 const menuItems = [
   {
     id: 'jogar',
@@ -35,6 +35,27 @@ const menuItems = [
     icon: '▦',
     title: 'Mapas',
     description: 'Os oito terrenos: concessões da partida rápida e regiões da campanha, com prévia e seu progresso.',
+  },
+  {
+    id: 'perfil',
+    href: `${hub}/perfil/`,
+    icon: '◈',
+    title: 'Perfil',
+    description: 'Seu nome, avatar, nível, XP e estatísticas dos saves deste aparelho.',
+  },
+  {
+    id: 'conquistas',
+    href: `${hub}/conquistas/`,
+    icon: '★',
+    title: 'Conquistas',
+    description: 'Feitos verificados a partir dos seus saves: conclusões, barris, medalhas e campanhas.',
+  },
+  {
+    id: 'configuracoes',
+    href: `${hub}/configuracoes/`,
+    icon: '⚙',
+    title: 'Configurações',
+    description: 'Som e música da partida rápida, idioma, movimento reduzido e tela cheia.',
   },
   {
     id: 'creditos',
