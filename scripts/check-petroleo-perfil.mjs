@@ -196,6 +196,19 @@ test('profile page renders the campaign section with the season/mission naming (
   assert.ok(module.includes('readCampaignSection'), 'profile reads the campaign slots through the Phase 7 reader');
 });
 
+test('profile page wraps the stat cards in a titled stats section (corrected preview)', () => {
+  const module = readFileSync('public/jogos/perfil.js', 'utf8');
+  assert.ok(module.includes("el('section', 'stats-section')"), 'stats grid lives inside a stats-section');
+  assert.ok(module.includes("el('h2', 'section-title', 'Estatísticas')"), 'stats section has the Estatísticas heading');
+  assert.ok(module.includes('statsSection.append(grid)'), 'grid is appended to the stats section, not the root');
+  const page = readFileSync('src/pages/jogos/perfil.astro', 'utf8');
+  for (const marker of ['.campaign-section, .stats-section', '.xp-bar::-webkit-progress-value', '.xp-bar::-moz-progress-bar', '.play:active', 'font-variant-numeric: tabular-nums']) {
+    assert.ok(page.includes(marker), `perfil.astro missing corrected-preview style: ${marker}`);
+  }
+  const headRule = page.match(/\.profile-head \{[^}]*\}/s)?.[0] ?? '';
+  assert.ok(headRule.includes('border-radius: 18px') && headRule.includes('padding: 16px'), 'profile head renders as a card');
+});
+
 // --- XP e nível -------------------------------------------------------------------------
 test('XP follows the documented table and levels derive from thresholds', () => {
   const { quick, campaigns } = readSaves(storage);

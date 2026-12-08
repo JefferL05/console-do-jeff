@@ -424,6 +424,8 @@ function renderProfile(root) {
   });
   root.append(form);
 
+  const statsSection = el('section', 'stats-section');
+  statsSection.append(el('h2', 'section-title', 'Estatísticas'));
   const grid = el('div', 'grid');
   grid.append(
     statCard('Concessões concluídas', `${stats.quickCompleted} de 3`, 'Partida rápida'),
@@ -435,7 +437,8 @@ function renderProfile(root) {
     statCard('Campanhas vencidas', num(stats.campaignsWon), 'Primeiro lugar no ranking final'),
     statCard('Maior patrimônio líquido', money(stats.bestWealth), 'Campanha, caixa menos dívida'),
   );
-  root.append(grid);
+  statsSection.append(grid);
+  root.append(statsSection);
 
   root.append(buildCampaignSection(campaignSection));
 
