@@ -6,11 +6,11 @@ import { createGame, createProgress } from '../public/jogos/petroleo/modules/sim
 import { encodeSave } from '../public/jogos/petroleo/modules/persistence.js';
 import { REGIONS } from '../public/jogos/petroleo/enterprise/config.js';
 import { generateField } from '../public/jogos/petroleo/enterprise/exploration.js';
-import { createCampaign } from '../public/jogos/petroleo/enterprise/campaign.js';
+import { createCampaign, seasonPlots } from '../public/jogos/petroleo/enterprise/campaign.js';
 import { encode as encodeCampaign } from '../public/jogos/petroleo/enterprise/persistence.js';
 import { SLOTS, ACTIVE_SLOT } from '../public/jogos/petroleo/enterprise/storage.js';
 import {
-  SHOWCASE_SEED, QUICK_SAVE_KEY, quickMaps, campaignMaps,
+  SHOWCASE_SEED, QUICK_SAVE_KEY, quickMaps, campaignMaps, regionProgress,
   readQuick, readCampaign, cardHref, cardAction,
 } from '../public/jogos/mapas.js';
 
@@ -93,6 +93,43 @@ test('readCampaign reads the active v3 slot and returns null without a valid sav
   assert.equal(readCampaign(slot2).season, 0, 'active slot wins over a corrupt slot 1');
   assert.equal(readCampaign(storageShim({})), null);
   assert.equal(readCampaign(storageShim({ [SLOTS[0]]: '{corrupt' })), null);
+});
+
+const histEntry = (season, region, profit) => ({ season, region, seed: 1000 + season, profit, medals: 2, spilled: 0, sold: 500, bonus: 50 });
+function campaignWithHistory(entries, overrides = {}) {
+  const campaign = createCampaign(123);
+  campaign.season = overrides.season ?? entries.length;
+  campaign.region = overrides.region ?? (entries.length ? entries[entries.length - 1].region : 0);
+  campaign.finished = overrides.finished ?? false;
+  campaign.plots = seasonPlots(123, campaign.season);
+  campaign.history = entries;
+  return campaign;
+}
+
+test('region progress derives from the real campaign history (Phase 7)', () => {
+  assert.deepEqual(regionProgress(null).map(p => p.played), [0, 0, 0, 0, 0], 'no save: nothing played');
+  assert.ok(regionProgress(null).every(p => p.bestProfit === null && p.total === 2), 'no save: no best result, 2 seasons per region');
+  const campaign = campaignWithHistory([histEntry(0, 0, 500), histEntry(1, 0, -100), histEntry(2, 1, 700)]);
+  const progress = regionProgress(campaign);
+  assert.deepEqual(progress[0], { played: 2, total: 2, bestProfit: 500 }, 'best result is the max profit, not the last');
+  assert.deepEqual(progress[1], { played: 1, total: 2, bestProfit: 700 });
+  assert.deepEqual(progress[4], { played: 0, total: 2, bestProfit: null });
+  const cards = campaignMaps(campaign);
+  assert.equal(cards[0].progress.played, 2);
+  assert.equal(cards[1].progress.bestProfit, 700);
+  assert.equal(cards[3].progress.played, 0);
+});
+
+test('region progress reads a real encoded v3 save through readCampaign (Phase 7)', () => {
+  const entries = Array.from({ length: 10 }, (_, i) => histEntry(i, Math.floor(i / 2), 100 * (i + 1)));
+  const campaign = campaignWithHistory(entries, { season: 10, region: 4, finished: true });
+  const storage = storageShim({ [SLOTS[0]]: encodeCampaign(campaign, null) });
+  const read = readCampaign(storage);
+  const progress = regionProgress(read);
+  assert.ok(progress.every(p => p.played === 2), 'finished campaign: both seasons in every region');
+  assert.equal(progress[4].bestProfit, 1000);
+  assert.ok(campaignMaps(read).every(card => card.progress.played === 2));
+  assert.ok(campaignMaps(null).every(card => card.progress.played === 0), 'no save keeps the Phase 6 behavior');
 });
 
 test('card links carry the Phase 5 entry parameter; blocked cards have no link', () => {

@@ -144,6 +144,37 @@ const perfilScript = `${root}/jogos/perfil.js`;
       .stat-label { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
       .stat-value { font-size: 26px; color: #f6e4bc; }
       .stat-hint { font-size: 12px; color: var(--muted); }
+      .campaign-section { display: flex; flex-direction: column; gap: 12px; }
+      .section-title {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 400;
+        font-size: clamp(24px, 5vw, 32px);
+        color: #f6e4bc;
+        margin: 4px 0 0;
+      }
+      .history-list { display: grid; gap: 10px; }
+      .history-item {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: linear-gradient(180deg, #22392f, #182b24);
+        padding: 12px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .history-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .history-head strong { font-size: 15.5px; color: #f6e4bc; }
+      .history-item .badge {
+        flex: 0 0 auto;
+        padding: 3px 9px;
+        border-radius: 20px;
+        border: 1px solid #d7b46d88;
+        background: #102e29;
+        color: #ffe6b1;
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .history-item .desc { font-size: 13.5px; line-height: 1.55; color: #d3d9c7; margin: 0; }
       .xp-details { max-width: 68ch; }
       .xp-details summary { cursor: pointer; font-weight: 650; min-height: 48px; display: flex; align-items: center; }
       .meta { list-style: none; margin: 4px 0; padding: 0; display: grid; gap: 3px; }

@@ -6,6 +6,10 @@ O menu inicial também abre a campanha em `/jogos/petroleo/campanha/`: dez tempo
 
 Jogo original de exploração, logística e negociação em JavaScript + Canvas 2D, integrado ao Astro em `/jogos/petroleo/`. Versão do site em português, recursos gráficos e sons gerados localmente. O pacote separado para YouTube Playables inclui o SDK oficial e interfaces em português/inglês, selecionadas pela API de idioma do YouTube.
 
+## Menu e telas do site
+
+No site, o jogo abre pelo menu principal em `/jogos/`, que liga a partida rápida, a campanha e as telas de **Mapas** (`/jogos/mapas/`), **Perfil**, **Conquistas** e **Configurações** (`/jogos/perfil/`, `/jogos/conquistas/`, `/jogos/configuracoes/`). Essas telas vivem fora de `public/jogos/petroleo/` (`public/jogos/mapas.js`, `perfil.js`, `configuracoes.js`) e leem os saves v2/v3 **somente-leitura**, pelos decoders oficiais, para mostrar estados de desbloqueio, progresso por região, histórico e desfecho da campanha, XP/níveis e conquistas locais — sem escrever, apagar ou migrar nenhum save. Não entram no pacote YouTube Playables nem no APK Android. Auditoria, arquitetura e plano completo da evolução: [`docs/ouro-evolucao-auditoria.md`](../../../docs/ouro-evolucao-auditoria.md).
+
 ## Executar
 
 Na raiz do repositório, no Windows:
