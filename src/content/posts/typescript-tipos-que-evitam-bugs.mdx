@@ -1,0 +1,143 @@
+---
+title: "TypeScript na Prática: Tipos Que Pegam o Bug Antes de Você Rodar o Código"
+description: "TypeScript é JavaScript com tipos — e os tipos pegam erros antes de o código rodar. Entenda o básico com exemplos simples e sem complicação."
+pubDate: 2026-12-08
+sameDayOrder: 2
+author: "Jeff"
+category: "TypeScript"
+tags: ["typescript", "javascript", "tipos", "frontend"]
+image:
+  url: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=1200"
+  alt: "Laptop exibindo código em um editor escuro, ao lado de uma planta e uma caneca amarela"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+---
+
+## O bug que só aparecia quando o usuário clicava
+
+Deixa eu te contar o tipo de erro que me fez olhar para o TypeScript com outros olhos: uma função que somava dois valores. Em JavaScript, ela funcionava perfeitamente nos testes — até o dia em que um dos valores chegou como texto, não como número. Em vez de somar, o programa juntou os dois como se fossem palavras: `10 + "5"` virou `"105"`. Nenhum erro na tela, nenhum aviso, só o resultado errado silenciosamente.
+
+Esse é o problema clássico do JavaScript: ele deixa você misturar tipos sem reclamar, e o erro só aparece quando o programa já está rodando — às vezes, quando já está na mão do usuário. O TypeScript nasceu para resolver exatamente isso. Ele é o JavaScript com um sistema de tipos: você diz o que cada coisa é — número, texto, lista — e o editor te avisa do erro **antes** de rodar qualquer coisa.
+
+Não é uma linguagem nova, é um JavaScript com um cinto de segurança. E o melhor: todo código JavaScript válido já é TypeScript válido. Você não precisa reescrever nada para começar.
+
+## O que é um tipo, afinal?
+
+Um tipo é um rótulo que diz o que um valor pode ser. Pensa no almoxarifado: cada caixa tem uma etiqueta dizendo o que tem dentro — "parafusos", "cabos", "ferramentas". Ninguém precisa abrir a caixa para saber o conteúdo, e ninguém guarda parafuso na caixa de cabos por engano. O tipo é a etiqueta da caixa. Ele não muda o que está dentro, só deixa claro o que pode entrar ali.
+
+Em TypeScript, a etiqueta aparece depois de dois-pontos:
+
+```typescript
+let nome: string = "Jeff";
+let idade: number = 31;
+let estudando: boolean = true;
+let notas: number[] = [8, 9, 7];
+```
+
+Se eu tentar colocar um texto dentro de `idade`, o editor sublinha em vermelho na hora:
+
+```typescript
+idade = "trinta e um"; // Erro: o tipo 'string' não pode ser atribuído ao tipo 'number'
+```
+
+Em JavaScript puro, essa linha passaria batida, e o erro apareceria lá na frente, quando algum cálculo com `idade` devolvesse um resultado absurdo. O TypeScript move o erro do futuro para o presente — do usuário para o desenvolvedor, que é quem pode corrigir.
+
+## Onde os tipos realmente salvam o dia: nas funções
+
+Variável com tipo é útil, mas o lugar onde o TypeScript brilha de verdade é nas funções. Função é um contrato: ela recebe certas coisas e devolve certa coisa. Quando o contrato está escrito em tipos, ninguém quebra ele sem perceber.
+
+```typescript
+function desconto(preco: number, porcentagem: number): number {
+  return preco - (preco * porcentagem / 100);
+}
+
+desconto(100, 10);     // 90 — certo
+desconto("100", 10);   // Erro: "100" é string, não number
+desconto(100);         // Erro: falta o segundo argumento
+```
+
+Olha o que aconteceu: os dois erros mais comuns de função — passar o tipo errado e esquecer um argumento — foram pegos antes de rodar. Sem o tipo, os dois passariam, e o primeiro devolveria `NaN` (aquele "não é um número" que aparece do nada) e o segundo devolveria um desconto errado.
+
+E tem um bônus que eu não esperava: o editor passa a te ajudar muito mais. Quando você digita o nome de uma variável, ele sugere os métodos certos para aquele tipo. Quando você erra o nome de uma propriedade, ele avisa. É como ter um colega revisando o código enquanto você digita.
+
+<Callout type="info">
+  TypeScript não roda no navegador nem no Node. Ele é transformado em JavaScript antes de executar — os tipos somem, fica só o JavaScript. O tipo existe para te ajudar a escrever, não para o computador rodar.
+</Callout>
+
+## Interfaces: o contrato de um objeto
+
+Quando um objeto tem vários campos — um usuário, um produto, um pedido — escrever o tipo na mão toda vez fica repetitivo. Aí entram as interfaces: um molde que descreve o formato do objeto uma única vez.
+
+```typescript
+interface Produto {
+  nome: string;
+  preco: number;
+  estoque: number;
+  emPromocao?: boolean; // o "?" diz que esse campo é opcional
+}
+
+function exibirProduto(produto: Produto): string {
+  return `${produto.nome} — R$ ${produto.preco}`;
+}
+
+exibirProduto({ nome: "Areia para gatos", preco: 29.9, estoque: 12 }); // certo
+exibirProduto({ nome: "Areia para gatos", preco: "29,90" }); // Erro: preço é string e falta o estoque
+```
+
+Repara no segundo exemplo: dois erros de uma vez — o preço veio como texto e o estoque nem foi informado. O TypeScript pegou os dois antes de rodar. E se eu digitar `produto.nomee` com uma letra a mais lá dentro da função, ele avisa também. Digitar errado o nome de um campo é um dos erros mais bobos e mais comuns que existem, e é justamente o tipo de erro que o tipo elimina.
+
+Esse é o ponto que me convenceu de verdade: os erros que o TypeScript pega não são erros de gênio. São erros de distração, de cansaço, de pressa — os erros que qualquer pessoa comete às 20h30 depois de um dia inteiro de trabalho. E é nas horas de cansaço que a gente mais precisa de ajuda.
+
+## Começando sem complicar: inferência e `any`
+
+Muita gente foge do TypeScript achando que precisa tipar absolutamente tudo, o tempo todo. Não precisa. O TypeScript infere — adivinha — o tipo quando ele é óbvio:
+
+```typescript
+let cidade = "Ponta Porã"; // o TypeScript já sabe que é string
+let total = 0;             // já sabe que é number
+```
+
+Você só precisa escrever o tipo quando ele não é óbvio, ou quando quer deixar o contrato explícito — em parâmetros de função, em retornos importantes, em objetos complexos.
+
+E tem um atalho perigoso que eu preciso te avisar: o tipo `any`. Ele diz "aceito qualquer coisa" e desliga a verificação para aquele valor. Parece tentador quando o erro não some, mas usar `any` para tudo é como instalar o cinto de segurança e não colocar ele: o TypeScript continua lá, mas não protege mais nada.
+
+```typescript
+let qualquerCoisa: any = 10;
+qualquerCoisa = "agora sou texto";
+qualquerCoisa.metodoQueNaoExiste(); // nenhum erro... até rodar e quebrar
+```
+
+Quando eu não sei o tipo de uma coisa, eu uso `unknown` em vez de `any`: ele aceita qualquer valor, mas obriga a verificar o tipo antes de usar. É o meio-termo honesto — "não sei o que é, mas vou conferir antes de confiar".
+
+## O erro que eu mais vejo (e cometo): tipo mentiroso
+
+Existe um erro pior do que não ter tipo: ter um tipo que mente. É quando você diz que uma função devolve um número, mas ela devolve texto em algum caminho. Ou quando você marca um campo como obrigatório, mas ele chega vazio na prática. O TypeScript confia no que você escreveu — se você mentiu, ele protege a mentira.
+
+```typescript
+// Mentira: essa função nem sempre devolve number
+function dividir(a: number, b: number): number {
+  if (b === 0) return "não dá para dividir por zero"; // Erro! O tipo prometeu number
+  return a / b;
+}
+```
+
+Aqui o TypeScript fez o trabalho dele: apontou que a promessa estava quebrada. E a correção é pensar no contrato de verdade — o que a função devolve quando não dá para dividir? Talvez `null`, talvez um erro lançado de propósito. O tipo obriga a decidir, e decidir é o trabalho que a gente tenta evitar quando escreve código com pressa.
+
+<Callout type="success" title="Minha regra de bolso">
+  Eu só tipifico o que atravessa fronteiras: parâmetros de função, retornos e objetos que circulam pelo sistema. Variável local óbvia, o TypeScript infere sozinho. Menos digitação, mesma proteção.
+</Callout>
+
+## Por que eu estou estudando isso agora
+
+Eu estou em transição de carreira, aprendendo a programar de verdade, e o TypeScript entrou no meu caminho por um motivo prático: os projetos que eu estudo — o FinMind, o console-do-jeff, as lojas em Next.js — usam TypeScript. Não é teoria distante, é a ferramenta que está nos repositórios que eu abro todo dia.
+
+Eu não sou especialista nisso. Estou aprendendo, errando, e contando aqui o que está funcionando para mim. Mas de uma coisa eu já tenho certeza: depois que você se acostuma com o editor apontando o erro antes de rodar, voltar para o JavaScript puro é como dirigir sem retrovisor. Dá para ir, mas você sente falta do aviso.
+
+## A lição que fica
+
+TypeScript não te faz programar melhor por mágica. Ele te faz programar com um revisor do lado, apontando distração antes que ela vire bug em produção. Começa pequeno: pega um arquivo JavaScript que você já tem, renomeia para `.ts`, e vai tipando as funções uma por uma. O editor vai te guiando, erro por erro, e cada erro corrigido é um bug que nunca vai chegar no usuário.
+
+O cinto de segurança não dirige o carro por você. Mas quando o susto vem, você agradece por ter colocado ele.

@@ -1,0 +1,214 @@
+---
+title: "useState e useEffect Sem Medo: O Coração do React Explicado"
+description: "useState guarda o que muda na tela e useEffect reage a essas mudanças. Entenda os dois hooks mais importantes do React com exemplos e erros comuns."
+pubDate: 2026-12-08
+sameDayOrder: 1
+author: "Jeff"
+category: "React"
+tags: ["react", "hooks", "usestate", "useeffect", "frontend"]
+image:
+  url: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=1200"
+  alt: "Editor de código e navegador exibindo o logo do React em uma tela de computador"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+---
+
+## O botão que não fazia nada (na tela)
+
+Quando comecei a estudar React, eu escrevi um contador que parecia certo: uma variável que começava em zero, um botão que somava um, e o número na tela. Cliquei no botão. Nada. Cliquei de novo. Nada. Abri o console e o valor estava mudando — a variável estava certa, a lógica estava certa — mas a tela não se mexia.
+
+Foi o meu primeiro encontro com a ideia central do React: **a tela é um reflexo do estado**. Se o valor não está no estado, o React não sabe que precisa desenhar a tela de novo. Variável comum muda em silêncio; estado muda e avisa. E os dois hooks que fazem isso acontecer — `useState` e `useEffect` — são o coração de quase todo componente React que você vai escrever.
+
+Se você está começando com React, esses dois hooks são o essencial. O resto vem depois.
+
+## useState: a memória do componente
+
+Pensa num placar de jogo num estádio. O número no placar é o estado: quando um time marca um gol, alguém atualiza o placar, e todo mundo no estádio vê o número novo ao mesmo tempo. Ninguém precisa avisar cada torcedor individualmente — o placar é a fonte da verdade, e a torcida só olha para ele.
+
+O `useState` é o placar do seu componente. Ele guarda um valor e te dá uma função para atualizar esse valor. Quando você chama essa função, o React redesenha a tela com o valor novo.
+
+```jsx
+import { useState } from "react";
+
+function Contador() {
+  const [contagem, setContagem] = useState(0);
+
+  return (
+    <div>
+      <p>Você clicou {contagem} vezes</p>
+      <button onClick={() => setContagem(contagem + 1)}>
+        Clique aqui
+      </button>
+    </div>
+  );
+}
+```
+
+Olha a anatomia: `useState(0)` cria o estado com valor inicial zero. Ele devolve duas coisas num par: o valor atual (`contagem`) e a função que muda o valor (`setContagem`). Clicar no botão chama `setContagem(contagem + 1)`, o React percebe a mudança e redesenha o parágrafo com o número novo.
+
+O erro que eu cometi no meu primeiro contador foi tentar mudar a variável diretamente, como eu faria em JavaScript comum:
+
+```jsx
+// Errado: mudar a variável não avisa o React
+let contagem = 0;
+function clicar() {
+  contagem = contagem + 1; // a variável muda, a tela não
+}
+```
+
+A variável muda, mas o React não redesenha nada, porque ninguém avisou ele. É por isso que o estado existe: não é só guardar o valor, é guardar o valor **de um jeito que o React consegue observar**.
+
+<Callout type="info">
+  Regra mental que eu uso: se um valor aparece na tela e pode mudar com o tempo, ele pertence ao estado. Se é um valor fixo ou só existe dentro de um cálculo, variável comum resolve.
+</Callout>
+
+## Estado pode ser qualquer coisa — inclusive um formulário
+
+O estado não guarda só números. Ele guarda texto, listas, objetos — qualquer coisa que a tela precisa refletir. Um exemplo que eu uso muito nos meus estudos é um campo de nome que mostra uma saudação ao vivo:
+
+```jsx
+function Saudacao() {
+  const [nome, setNome] = useState("");
+
+  return (
+    <div>
+      <input
+        value={nome}
+        onChange={(evento) => setNome(evento.target.value)}
+        placeholder="Digite seu nome"
+      />
+      {nome && <p>Olá, {nome}! Bem-vindo ao blog.</p>}
+    </div>
+  );
+}
+```
+
+Cada letra digitada chama `setNome`, o estado muda, e a saudação aparece na hora. É a mesma mecânica do contador, só que com texto. E é assim que formulários inteiros funcionam em React: cada campo é um estado, cada tecla digitada é uma atualização de estado.
+
+Um detalhe importante: **nunca mude o estado diretamente**. Se o estado é uma lista, não use `push` nela — crie uma lista nova:
+
+```jsx
+// Errado: push muda a lista original, o React pode não perceber
+tarefas.push("nova tarefa");
+
+// Certo: cria uma lista nova com a tarefa a mais
+setTarefas([...tarefas, "nova tarefa"]);
+```
+
+O React compara o valor antigo com o novo para decidir se redesenha. Se você muda o valor original no lugar, ele pode achar que nada mudou — porque, tecnicamente, é o mesmo objeto. Criar um valor novo é a forma de dizer "olha, mudou de verdade".
+
+## useEffect: o que acontece por causa da mudança
+
+Se o `useState` é a memória, o `useEffect` é a rotina que roda quando alguma coisa muda. Pensa no alarme de uma loja: ele não fica tocando o tempo todo, ele dispara quando a porta abre. O `useEffect` é parecido: você diz "quando esse valor mudar, faça isso".
+
+O exemplo clássico é buscar dados de um servidor quando o componente aparece na tela:
+
+```jsx
+import { useState, useEffect } from "react";
+
+function ListaDePosts() {
+  const [posts, setPosts] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+
+  useEffect(() => {
+    fetch("/api/posts")
+      .then((resposta) => resposta.json())
+      .then((dados) => {
+        setPosts(dados);
+        setCarregando(false);
+      });
+  }, []); // os colchetes vazios dizem: rode só uma vez, quando o componente aparece
+
+  if (carregando) return <p>Carregando posts...</p>;
+
+  return (
+    <ul>
+      {posts.map((post) => (
+        <li key={post.id}>{post.title}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+Os colchetes no final — o array de dependências — são a parte mais importante do `useEffect`. Eles dizem **quando** o efeito deve rodar de novo:
+
+- `[]` vazio: roda uma vez só, quando o componente aparece.
+- `[nome]`: roda toda vez que `nome` mudar.
+- Sem array: roda a cada redesenho — quase nunca é o que você quer.
+
+Um exemplo do segundo caso: atualizar o título da aba do navegador sempre que o nome do usuário mudar:
+
+```jsx
+useEffect(() => {
+  document.title = `Olá, ${nome}`;
+}, [nome]); // roda de novo só quando "nome" mudar
+```
+
+## O loop infinito: o erro clássico do useEffect
+
+O erro mais famoso do `useEffect` — e eu já caí nele — é o loop infinito. Acontece assim: o efeito muda um estado, a mudança do estado dispara o efeito de novo, o efeito muda o estado outra vez... e o navegador trava.
+
+```jsx
+// Errado: o efeito muda "total" e "total" está nas dependências
+useEffect(() => {
+  setTotal(preco * quantidade);
+}, [total]); // total muda -> efeito roda -> total muda -> efeito roda...
+```
+
+A correção é colocar nas dependências só o que o efeito **lê**, não o que ele **escreve**:
+
+```jsx
+// Certo: o efeito depende de preco e quantidade, não do total
+useEffect(() => {
+  setTotal(preco * quantidade);
+}, [preco, quantidade]);
+```
+
+Quando o efeito roda sem parar, a primeira pergunta que eu me faço hoje é: "alguma dependência está sendo mudada pelo próprio efeito?" Nove vezes em dez, a resposta é sim.
+
+<Callout type="success" title="Como eu decido entre os dois">
+  Pergunto: "isso aqui é um valor que a tela mostra?" Se sim, `useState`. "Isso aqui é uma ação que precisa acontecer quando algo muda?" Se sim, `useEffect`. Estado é o quê; efeito é o quando.
+</Callout>
+
+## Juntando os dois: um exemplo completo
+
+Para fechar, um exemplo pequeno que usa os dois hooks juntos — um buscador de posts que filtra a lista enquanto você digita:
+
+```jsx
+function BuscaDePosts({ posts }) {
+  const [busca, setBusca] = useState("");
+  const [resultados, setResultados] = useState(posts);
+
+  useEffect(() => {
+    const filtrados = posts.filter((post) =>
+      post.title.toLowerCase().includes(busca.toLowerCase())
+    );
+    setResultados(filtrados);
+  }, [busca, posts]);
+
+  return (
+    <div>
+      <input
+        value={busca}
+        onChange={(e) => setBusca(e.target.value)}
+        placeholder="Buscar posts..."
+      />
+      <p>{resultados.length} posts encontrados</p>
+    </div>
+  );
+}
+```
+
+O `useState` guarda o que o usuário digitou. O `useEffect` reage a cada mudança da busca e atualiza os resultados. Estado e efeito trabalhando juntos — e é assim em praticamente todo componente React real.
+
+## A lição que fica
+
+`useState` e `useEffect` parecem simples no começo, e são — mas a simplicidade engana: quase todo bug de React que eu já encontrei vinha de um desses dois sendo usado do jeito errado. Estado mudado diretamente, dependência faltando, efeito que dispara sem parar.
+
+O meu conselho, de quem ainda está aprendendo: quando um componente se comportar de forma estranha, pergunta primeiro "o estado está certo?" e depois "o efeito está rodando na hora certa?". Em quase todos os casos, a resposta está numa dessas duas perguntas.
+
+E lembra do contador que não contava? Hoje ele conta. Porque agora eu sei: no React, a tela não mostra o que a variável vale. Mostra o que o estado vale.
