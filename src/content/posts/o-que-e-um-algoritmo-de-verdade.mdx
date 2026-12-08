@@ -1,0 +1,136 @@
+---
+title: "O Que É um Algoritmo (de Verdade): A Receita Que Você Já Segue Sem Saber"
+description: "Um algoritmo é só uma receita bem escrita: uma sequência de passos para resolver um problema. Entenda o conceito com exemplos do dia a dia antes de escrever qualquer linha de código."
+pubDate: 2026-12-08
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["algoritmos", "fundamentos", "logica", "programacao"]
+image:
+  url: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1200"
+  alt: "Pessoas planejando com laptops e anotações à mão sobre uma mesa de madeira"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+---
+
+## Você já segue algoritmos todos os dias — só não chama assim
+
+Deixa eu te contar como começa a minha manhã: acordo, coloco água para ferver, enquanto isso separo o pó e o filtro, passo o café, tomo banho enquanto o café esfria um pouco, visto a roupa, tomo o café, pego a mochila e saio. Parece só rotina, mas se você olhar com calma, isso aí é um algoritmo.
+
+Não é exagero. Um algoritmo é uma sequência finita de passos, numa ordem definida, para resolver um problema ou chegar a um resultado. "Fazer café" é um problema. Os passos — ferver a água, colocar o pó, passar, servir — são o algoritmo. Se eu trocar a ordem e colocar o pó depois de passar a água, o resultado é água suja, não café. A ordem importa. A precisão importa. E é exatamente isso que a programação cobra da gente.
+
+Quando comecei a estudar, a palavra "algoritmo" me assustava. Parecia coisa de matemático, de gente com doutorado. Mas aí eu percebi uma coisa: no Exército, tudo era procedimento. Cada tarefa tinha uma sequência padrão, passo a passo, que qualquer soldado novo conseguia seguir. Na telecom, quando eu gerenciava as equipes de campo, cada atendimento tinha um roteiro: chegar ao local, identificar o problema, testar, resolver, registrar. Procedimento, roteiro, receita, algoritmo — são o mesmo bicho com nomes diferentes.
+
+<Callout type="info">
+  Algoritmo não é código. Código é só a forma de escrever um algoritmo numa linguagem que o computador entende. Você pode ter um algoritmo perfeito escrito em português, num papel, e ele continua sendo um algoritmo.
+</Callout>
+
+## Os três ingredientes de todo algoritmo
+
+Todo algoritmo, do mais simples ao mais complicado, tem três partes:
+
+### 1. Entrada
+
+É o que você recebe para trabalhar. No café, a entrada é a água, o pó e o filtro. Num programa que soma dois números, a entrada são os dois números. Sem entrada definida, o algoritmo não sabe com o que está lidando.
+
+### 2. Processamento
+
+São os passos em si, na ordem certa. Ferver, filtrar, servir. Somar, comparar, ordenar. Aqui mora a maior parte dos erros de quem está começando — e eu me incluo — porque é fácil escrever um passo ambíguo ou esquecer um passo no meio.
+
+### 3. Saída
+
+É o resultado. O café pronto. A soma calculada. A mensagem "aprovado" ou "reprovado". Se o algoritmo termina sem produzir uma saída clara, alguma coisa ficou faltando no caminho.
+
+Repare que isso vale para qualquer escala. Um sistema de banco inteiro é, no fundo, um monte de algoritmos encadeados: receber um pagamento, conferir o saldo, atualizar o extrato, enviar o comprovante. Cada um com sua entrada, seu processamento e sua saída.
+
+## Escrevendo o primeiro algoritmo em português
+
+Antes de tocar no teclado, tenta escrever o algoritmo em português comum. Programadores chamam isso de pseudocódigo, mas o nome não importa: o que importa é o exercício de pensar na ordem dos passos.
+
+Vamos pegar um problema simples: descobrir se uma pessoa pode entrar numa festa que exige 18 anos.
+
+```
+1. Perguntar a idade da pessoa
+2. Se a idade for maior ou igual a 18:
+   2.1. Dizer "Pode entrar"
+3. Senão:
+   3.1. Dizer "Entrada não permitida"
+4. Fim
+```
+
+Simples, né? Agora olha o mesmo algoritmo em Python:
+
+```python
+idade = int(input("Qual a sua idade? "))
+
+if idade >= 18:
+    print("Pode entrar")
+else:
+    print("Entrada não permitida")
+```
+
+O código é curto porque o raciocínio já estava pronto. Quando eu pulo a etapa de pensar em português e vou direto para o código, quase sempre escrevo alguma coisa torta e passo o dobro do tempo corrigindo. Pensar primeiro não é perda de tempo — é o atalho.
+
+## O "e se?" que separa o algoritmo bom do quebrado
+
+Um algoritmo bom precisa responder a uma pergunta que o iniciante quase nunca faz: **e se?**
+
+E se a pessoa digitar uma idade negativa? E se ela digitar letras em vez de números? E se o valor vier vazio? Cada "e se" é um caso que o algoritmo precisa prever, senão o programa quebra na primeira situação fora do roteiro.
+
+Na telecom eu aprendi isso na prática: o roteiro de atendimento que só previa o cenário ideal era inútil. O técnico chegava no cliente, o problema era diferente do previsto, e ele ficava sem saber o que fazer. O roteiro bom era o que tinha os desvios mapeados: "se o sinal não voltar após o reset, faça X; se o cabo estiver danificado, faça Y". Em código é igualzinho.
+
+Olha como fica o algoritmo da festa com um "e se" a mais:
+
+```python
+idade = int(input("Qual a sua idade? "))
+
+if idade < 0:
+    print("Idade inválida")
+elif idade >= 18:
+    print("Pode entrar")
+else:
+    print("Entrada não permitida")
+```
+
+Três linhas a mais. Nenhum gênio da matemática envolvido. Só a pergunta "e se a idade for negativa?" feita antes de o usuário digitar.
+
+<Callout type="success" title="Minha regra de bolso">
+  Antes de escrever qualquer código, eu escrevo os passos em português e me pergunto "e se?" pelo menos três vezes. Se eu não consigo responder a um dos "e se", o algoritmo ainda não está pronto para virar código.
+</Callout>
+
+## Repetição: o passo que se repete sozinho
+
+Quase todo algoritmo útil tem alguma repetição. Contar de 1 a 10, somar todos os valores de uma lista, verificar cada chamado de um dia de trabalho — tudo isso é um passo que se repete até uma condição ser atendida.
+
+Vamos imaginar uma lista de chamados resolvidos no dia, com o tempo de cada um em minutos, e a pergunta é: quantos minutos de trabalho foram gastos no total?
+
+```python
+tempos = [45, 30, 60, 25, 40]
+total = 0
+
+for tempo in tempos:
+    total = total + tempo
+
+print(f"Total de minutos trabalhados: {total}")
+```
+
+O algoritmo é: começar com zero, pegar cada tempo da lista, somar ao total, repetir até a lista acabar, mostrar o resultado. Cinco linhas. E o computador faz em milissegundos o que levaria minutos numa calculadora — mas só porque alguém descreveu os passos com precisão.
+
+Aqui tem um detalhe que me pegou quando comecei: a repetição precisa de uma condição de parada clara. "Repita até a lista acabar" tem fim. "Repita para sempre" não tem — e é o famoso loop infinito, o programa que trava e nunca devolve nada. Todo laço precisa responder: quando é que isso aqui para?
+
+## Algoritmo não é sobre ser esperto. É sobre ser claro.
+
+Tem um mito de que quem programa bem é quem escreve soluções geniais e complicadas. Na minha experiência — curta, mas real — é o contrário: o melhor código que eu já escrevi foi o mais fácil de ler depois. Algoritmo bom é o que outra pessoa consegue seguir sem precisar te ligar para perguntar o que você quis dizer.
+
+Isso vale para um detalhe que eu só entendi estudando: dois algoritmos podem resolver o mesmo problema, um rápido e outro lento. Procurar um nome numa lista de 10 pessoas, tanto faz o método. Procurar um nome numa lista de 1 milhão, o método muda tudo: olhar um por um desde o começo pode levar uma eternidade, enquanto procurar de forma organizada — como quem usa o sumário de um livro em vez de ler página por página — resolve em segundos. Essa diferença tem nome: complexidade. E entender, pelo menos intuitivamente, que a escolha do caminho afeta o tempo é um dos maiores saltos que um iniciante pode dar.
+
+## A lição que fica
+
+Você não precisa decorar a definição formal de algoritmo para começar a programar. Precisa de outra coisa: o hábito de descrever o que você quer em passos claros, na ordem certa, prevendo os "e se".
+
+Da próxima vez que você for escrever um código, tenta primeiro escrever a receita em português, num papel ou num comentário. Se a receita faz sentido para uma pessoa que nunca viu o problema, o código vai sair quase sozinho. Se a receita está confusa, o código vai sair confuso também — porque o computador só executa o que você descreveu, inclusive os seus enganos.
+
+Eu ainda estou no começo dessa jornada, estudando 30 minutos por noite. Mas de tudo que aprendi até aqui, isso é o que mais me acompanha: programar é, antes de tudo, pensar com clareza. O código vem depois.

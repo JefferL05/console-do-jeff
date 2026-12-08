@@ -1,0 +1,127 @@
+---
+title: "Índice de Banco de Dados: O Sumário Que Deixa Sua Consulta 100x Mais Rápida"
+description: "Um índice é o sumário do banco de dados: ele transforma uma busca lenta em uma consulta rápida. Entenda como funciona, quando criar e quando evitar."
+pubDate: 2026-12-08
+sameDayOrder: 0
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["banco-de-dados", "sql", "indices", "performance"]
+image:
+  url: "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=1200"
+  alt: "Prateleiras de biblioteca cheias de livros organizados em fileiras"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+---
+
+## Procurar um livro sem saber onde ele está
+
+Imagina uma biblioteca gigante, com milhares de livros nas prateleiras, sem catálogo, sem placas nas estantes, sem nada. Você precisa de um livro específico. O único jeito é começar na primeira prateleira e olhar livro por livro até encontrar. Se o livro estiver no final, você vai passar por todos os outros antes. Se tiver dez mil livros, vai demorar.
+
+Agora imagina a mesma biblioteca com um fichário na entrada: você procura o título no fichário, ele diz "prateleira 12, posição 7", e você vai direto. Segundos, em vez de horas.
+
+É exatamente isso que um índice faz no banco de dados. Sem índice, o banco precisa varrer a tabela inteira, linha por linha, até encontrar o que você pediu. Com índice, ele consulta uma estrutura organizada e vai direto ao ponto. A diferença, numa tabela grande, não é de alguns segundos — pode ser de segundos para milissegundos, de uma consulta que trava o sistema para uma que ninguém percebe.
+
+Eu entendi isso de verdade quando comecei a estudar SQL e percebi que o problema raramente é a consulta estar errada. Ela pode estar certa e lenta. E "certa e lenta" é um problema tão sério quanto "errada".
+
+## O que é um índice, na prática
+
+Um índice é uma estrutura separada que o banco de dados mantém ao lado da tabela. Ele guarda os valores de uma coluna organizados — geralmente numa árvore balanceada, chamada de árvore B — junto com um apontador para a linha correspondente na tabela.
+
+Pensa no sumário de um livro: ele não tem o conteúdo dos capítulos, só o título e o número da página. O índice é igual: ele não guarda a linha inteira, só o valor da coluna e onde a linha está.
+
+Vamos ao exemplo clássico: uma tabela de clientes com um milhão de linhas, e você quer encontrar o cliente de CPF `123.456.789-00`.
+
+```sql
+SELECT nome, email FROM clientes WHERE cpf = '123.456.789-00';
+```
+
+Sem índice na coluna `cpf`, o banco lê as um milhão de linhas, uma por uma, comparando o CPF de cada uma. É a biblioteca sem fichário. Com um índice na coluna `cpf`, o banco procura o valor na estrutura organizada e chega na linha em poucos passos. É o fichário na entrada.
+
+Criar o índice é uma linha só:
+
+```sql
+CREATE INDEX idx_clientes_cpf ON clientes (cpf);
+```
+
+Uma linha. E a consulta, que levava segundos, passa a levar milissegundos. Quando eu vi isso acontecer a primeira vez num exercício, com uma tabela de teste, eu fiquei olhando para o tempo de execução sem acreditar. É o tipo de coisa que parece mágica até você entender o mecanismo — depois vira óbvio.
+
+## Quando criar um índice
+
+A regra que eu uso é simples: índice vai nas colunas que aparecem nas buscas. Mais especificamente:
+
+- **Colunas do `WHERE`**: se você vive filtrando por `cpf`, `email` ou `status`, essas colunas pedem índice.
+- **Colunas do `JOIN`**: quando duas tabelas se ligam por uma coluna — pedido e cliente ligados por `cliente_id`, por exemplo — o índice nessa coluna acelera a junção.
+- **Colunas do `ORDER BY`**: ordenar por uma coluna com índice é mais barato, porque os valores já estão organizados.
+- **Chaves estrangeiras**: quase sempre vale indexar, porque elas aparecem em praticamente toda junção.
+
+Um exemplo completo: uma tabela de pedidos onde você sempre busca os pedidos de um cliente, ordenados pela data.
+
+```sql
+CREATE INDEX idx_pedidos_cliente_data ON pedidos (cliente_id, data_pedido);
+
+SELECT * FROM pedidos
+WHERE cliente_id = 42
+ORDER BY data_pedido DESC;
+```
+
+Esse é um índice composto — duas colunas juntas. Ele funciona como um sumário organizado primeiro por cliente e, dentro de cada cliente, por data. A consulta usa as duas partes do índice de uma vez.
+
+<Callout type="info">
+  Índice composto tem ordem: as colunas mais usadas no filtro vêm primeiro. Um índice em (cliente_id, data_pedido) ajuda a buscar por cliente, mas não ajuda muito a buscar só por data. A ordem das colunas faz parte do projeto.
+</Callout>
+
+## O preço do índice: nada é de graça
+
+Se o índice fosse só vantagem, a solução seria indexar todas as colunas. Mas ele tem um preço, e entender o preço é o que separa quem usa índice de quem abusa de índice.
+
+**Primeiro, espaço.** O índice é uma estrutura separada que ocupa disco. Numa tabela grande, cada índice pode ocupar uma fração considerável do tamanho da tabela. Dez índices numa tabela enorme podem dobrar o espaço que ela ocupa.
+
+**Segundo, escrita mais lenta.** Toda vez que você insere, atualiza ou apaga uma linha, o banco precisa atualizar todos os índices daquela tabela também. Uma tabela com muitos índices fica rápida para ler e lenta para escrever. É o fichário da biblioteca: quanto mais fichários você mantém, mais trabalho dá cada vez que um livro novo chega.
+
+Isso cria uma regra prática que eu levo comigo: **tabelas que você lê muito e escreve pouco pedem índices; tabelas que você escreve o tempo todo pedem poucos índices.** Um cadastro de clientes, que muda pouco e é consultado o dia inteiro, aguenta vários índices. Um log de eventos, que recebe milhares de linhas por minuto e quase nunca é consultado, não deveria ter quase nenhum.
+
+## Os erros que eu mais vejo (e já cometi)
+
+### 1. Indexar tudo por precaução
+
+No começo, eu criava índice em qualquer coluna que parecia importante. O resultado: escrita lenta e índices que ninguém usava. Hoje eu só crio índice quando uma consulta real está lenta — e confirmo com o plano de execução antes e depois.
+
+### 2. Não medir antes de criar
+
+"Está lento" não é diagnóstico. Antes de criar um índice, vale olhar o plano de execução da consulta — no PostgreSQL, o `EXPLAIN ANALYZE` mostra se o banco está varrendo a tabela inteira ou usando algum índice:
+
+```sql
+EXPLAIN ANALYZE SELECT nome FROM clientes WHERE cpf = '123.456.789-00';
+```
+
+Se o plano mostrar `Seq Scan` (varredura sequencial) numa tabela grande, é sinal de que falta índice. Se mostrar `Index Scan`, o índice já está trabalhando. Medir antes e depois é o que transforma palpite em decisão.
+
+### 3. Esquecer que índice não resolve consulta mal escrita
+
+Um índice acelera a busca, mas não salva uma consulta que pede tudo sem filtro, ou que usa função em cima da coluna indexada. Por exemplo, `WHERE LOWER(email) = 'jeff@exemplo.com'` não usa o índice de `email` do jeito esperado, porque o banco precisa aplicar a função em cada linha antes de comparar. O índice ajuda quem escreve a consulta certa — ele não conserta a errada.
+
+<Callout type="success" title="Minha regra de bolso">
+  Antes de criar um índice, eu me pergunto três coisas: essa consulta roda com frequência? Ela está lenta de verdade? A coluna aparece no WHERE, no JOIN ou no ORDER BY? Se as três respostas forem sim, o índice vale a pena. Se alguma for não, eu espero.
+</Callout>
+
+## Um índice que vale ouro no dia a dia
+
+Para fechar com um caso real de estudo: pensa numa loja com uma tabela de pedidos e uma rotina que, toda manhã, lista os pedidos pendentes do dia. Sem índice em `status` e `data_pedido`, essa consulta varre todos os pedidos da história da loja — anos de dados — só para achar os de hoje. Com um índice composto nessas duas colunas, ela vai direto nos pedidos certos.
+
+```sql
+CREATE INDEX idx_pedidos_status_data ON pedidos (status, data_pedido);
+
+SELECT id, cliente_id, total FROM pedidos
+WHERE status = 'pendente' AND data_pedido = CURRENT_DATE;
+```
+
+É o mesmo trabalho de antes, com uma linha a mais no banco. E é esse tipo de detalhe — invisível para o usuário, decisivo para o sistema — que separa um banco que "funciona" de um banco que "funciona bem".
+
+## A lição que fica
+
+Índice não é mágica e não é enfeite: é o sumário do banco de dados. Ele transforma busca em consulta direta, mas cobra espaço em disco e velocidade de escrita. Por isso, índice demais atrapalha tanto quanto índice de menos.
+
+O aprendizado que eu levo daqui é o mesmo de quase tudo que eu estudo: medir antes, decidir com dados e não com pressa. Cria o índice, roda o `EXPLAIN`, compara os tempos. Se ficou mais rápido, fica. Se não mudou nada, tira. O banco de dados te diz a verdade quando você pergunta do jeito certo — e perguntar do jeito certo é metade do trabalho.
