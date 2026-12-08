@@ -13,7 +13,7 @@ const hub = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/jogos/`;
     <link rel="stylesheet" href={`${base}/enterprise/style.css`} />
   </head>
   <body>
-    <header class="masthead"><a href={`${base}/`} class="brand">◆ <span>Ouro do Subsolo<small>CAMPANHA EMPRESARIAL</small></span></a><div class="header-actions"><a href={hub} aria-label="Voltar ao menu principal do jogo" style="display:inline-flex;align-items:center;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#233f33;color:inherit;text-decoration:none;font-weight:650;font-size:12px">← Menu principal</a><a href={`${hub}mapas/`} aria-label="Ver mapas e regiões do jogo" style="display:inline-flex;align-items:center;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#233f33;color:inherit;text-decoration:none;font-weight:650;font-size:12px">Mapas</a><button id="manual-button">Como jogar</button><button id="saves-button">Campanhas e saves</button><button id="new-button">Nova campanha</button></div></header>
+    <header class="masthead"><a href={`${base}/`} class="brand">◆ <span>Ouro do Subsolo<small>CAMPANHA EMPRESARIAL</small></span></a><nav class="header-actions" aria-label="Ações da campanha"><a class="header-link" href={hub} aria-label="Voltar ao menu principal do jogo">← Menu principal</a><a class="header-link" href={`${hub}mapas/`} aria-label="Ver mapas e regiões do jogo">Mapas</a><button id="manual-button">Como jogar</button><button id="saves-button">Campanhas e saves</button><button id="new-button" class="primary">Nova campanha</button></nav></header>
     <p id="save-state" class="save-state" role="status">Preparando campanha…</p>
     <main>
       <section id="town" aria-labelledby="town-title">
