@@ -64,7 +64,15 @@ const perfilScript = `${root}/jogos/perfil.js`;
       }
       .intro, .note { font-size: 14.5px; line-height: 1.6; color: #d3d9c7; margin: 0; max-width: 68ch; }
       .note { font-size: 13px; color: var(--muted); }
-      .profile-head { display: flex; align-items: center; gap: 16px; }
+      .profile-head {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: linear-gradient(180deg, #22392f, #182b24);
+      }
       .avatar-big {
         display: grid;
         place-items: center;
@@ -78,10 +86,22 @@ const perfilScript = `${root}/jogos/perfil.js`;
         flex: 0 0 auto;
       }
       .profile-head-texts { display: flex; flex-direction: column; gap: 4px; }
-      .profile-name { font-size: 26px; letter-spacing: -.4px; }
+      .profile-name { font-size: 26px; letter-spacing: -.4px; line-height: 1.1; overflow-wrap: anywhere; }
       .profile-level { font-size: 14px; color: var(--gold); font-weight: 650; }
       .xp-box { display: flex; flex-direction: column; gap: 8px; }
-      .xp-bar { width: 100%; height: 14px; accent-color: #ddb064; }
+      .xp-bar {
+        width: 100%;
+        height: 14px;
+        appearance: none;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #102e29;
+        accent-color: #ddb064;
+        overflow: hidden;
+      }
+      .xp-bar::-webkit-progress-bar { background: #102e29; border-radius: 999px; }
+      .xp-bar::-webkit-progress-value { background: linear-gradient(90deg, #f5d598, #ddb064); border-radius: 999px; }
+      .xp-bar::-moz-progress-bar { background: linear-gradient(90deg, #f5d598, #ddb064); border-radius: 999px; }
       .profile-form { display: flex; flex-direction: column; gap: 16px; max-width: 560px; }
       .field { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0; }
       .field > span, .field legend { font-size: 13px; font-weight: 700; color: #d7bc80; letter-spacing: .4px; }
@@ -127,6 +147,7 @@ const perfilScript = `${root}/jogos/perfil.js`;
         cursor: pointer;
         align-self: flex-start;
       }
+      .play:active { transform: translateY(1px); }
       .grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
@@ -142,9 +163,9 @@ const perfilScript = `${root}/jogos/perfil.js`;
         gap: 4px;
       }
       .stat-label { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-      .stat-value { font-size: 26px; color: #f6e4bc; }
+      .stat-value { font-size: 26px; color: #f6e4bc; font-variant-numeric: tabular-nums; }
       .stat-hint { font-size: 12px; color: var(--muted); }
-      .campaign-section { display: flex; flex-direction: column; gap: 12px; }
+      .campaign-section, .stats-section { display: flex; flex-direction: column; gap: 12px; }
       .section-title {
         font-family: Georgia, "Times New Roman", serif;
         font-weight: 400;
