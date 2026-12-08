@@ -2,6 +2,13 @@
 const root = import.meta.env.BASE_URL.replace(/\/$/, '');
 const hub = `${root}/jogos`;
 const blogHome = `${root}/`;
+// Fundo animado do menu: loop em pixel art de 6 s gerado com a skill
+// pixelcore (luz calculada em WebGL2, sem sprite sheets), tema do próprio
+// jogo — campo ao entardecer, bomba cavalo-de-pau e flare. O pôster é o
+// primeiro frame do loop e serve de fallback sem JavaScript e com
+// movimento reduzido.
+const loopVideo = `${hub}/ouro-loop.mp4`;
+const loopPoster = `${hub}/ouro-loop-poster.png`;
 
 // Menu principal do Ouro do Subsolo.
 // Cada item precisa ter funcionalidade real (regra do prompt master: nada de
@@ -100,13 +107,29 @@ const menuItems = [
         background: radial-gradient(ellipse at 50% -10%, #29483c 0, transparent 60%), #0b1c1b;
         overscroll-behavior: none;
       }
-      .scene {
+      .loop-bg {
         position: fixed;
-        inset: auto 0 0 0;
-        width: 100%;
-        height: min(46vh, 380px);
+        inset: 0;
         pointer-events: none;
         z-index: 0;
+        overflow: hidden;
+        background: #0b1c1b;
+      }
+      .loop-bg img, .loop-bg video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: 50% 62%;
+        image-rendering: pixelated;
+      }
+      .loop-shade {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse at 50% -10%, #29483c99 0, transparent 60%),
+          linear-gradient(180deg, #0b1c1bc4 0, #0b1c1b73 42%, #0b1c1ba6 78%, #0b1c1bc4 100%);
       }
       .shell {
         position: relative;
@@ -142,8 +165,10 @@ const menuItems = [
         letter-spacing: -1px;
         color: #f6e4bc;
         margin: 10px 0 12px;
+        text-shadow: 0 2px 14px #0b1c1bcc, 0 1px 3px #0b1c1bcc;
       }
-      .tagline { font-size: 15px; line-height: 1.6; color: #d3d9c7; margin: 0; max-width: 44ch; }
+      .tagline { font-size: 15px; line-height: 1.6; color: #d3d9c7; margin: 0; max-width: 44ch; text-shadow: 0 1px 8px #0b1c1bd9, 0 1px 2px #0b1c1bd9; }
+      .eyebrow { text-shadow: 0 1px 6px #0b1c1bd9; }
       nav.menu { display: grid; gap: 10px; }
       .menu-item {
         display: flex;
@@ -206,30 +231,18 @@ const menuItems = [
       .fine { font-size: 12px; color: #a9bda9; text-align: center; margin: 0; }
       @media (prefers-reduced-motion: reduce) {
         .menu-item { transition: none; }
+        .loop-bg video { display: none; }
       }
     </style>
   </head>
   <body>
-    <svg class="scene" viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#0b1c1b" stop-opacity="0" />
-          <stop offset=".55" stop-color="#b96f43" stop-opacity=".35" />
-          <stop offset="1" stop-color="#e09a52" stop-opacity=".55" />
-        </linearGradient>
-      </defs>
-      <rect width="800" height="300" fill="url(#sky)" />
-      <circle cx="620" cy="150" r="46" fill="#f1c677" opacity=".55" />
-      <path d="M0 210 L120 150 L260 205 L400 140 L540 200 L680 155 L800 205 L800 300 L0 300 Z" fill="#20392f" opacity=".8" />
-      <path d="M0 245 L180 195 L360 240 L560 200 L800 245 L800 300 L0 300 Z" fill="#142a22" />
-      <g stroke="#0d201a" stroke-width="5" fill="none" stroke-linecap="round">
-        <path d="M118 248 L150 148 L182 248" />
-        <path d="M128 218 L172 218 M136 188 L164 188 M150 148 L150 248" stroke-width="3.5" />
-        <path d="M150 148 L205 172" stroke-width="3.5" />
-      </g>
-      <rect x="196" y="166" width="16" height="10" rx="2" fill="#0d201a" />
-      <path d="M0 268 L800 268 M0 284 L800 284" stroke="#c7ac72" stroke-opacity=".18" stroke-width="10" />
-    </svg>
+    <div class="loop-bg" aria-hidden="true">
+      <img src={loopPoster} alt="" />
+      <video autoplay muted loop playsinline preload="auto" poster={loopPoster} data-loop-video>
+        <source src={loopVideo} type="video/mp4" />
+      </video>
+      <div class="loop-shade"></div>
+    </div>
     <div class="shell">
       <header>
         <span class="brand-mark" aria-hidden="true">◆</span>
@@ -260,6 +273,7 @@ const menuItems = [
           <li><strong>Design e desenvolvimento:</strong> Jefferson Vargas Lopes (Console do Jeff).</li>
           <li><strong>Tecnologia:</strong> HTML5, Canvas 2D, JavaScript e Web Audio, publicados com Astro.</li>
           <li><strong>Arte:</strong> cenário, torres, veículos e interfaces desenhados por código no Canvas — sem imagens externas.</li>
+          <li><strong>Fundo deste menu:</strong> loop em pixel art de 6 segundos gerado por código com a engine pixelcore (luz calculada em WebGL2, sem sprite sheets): o campo ao entardecer, com a bomba e o flare do jogo.</li>
           <li><strong>Trilha e sons:</strong> composição original country/folk sintetizada no navegador com Web Audio e efeitos gerados localmente, sem arquivos de áudio externos.</li>
         </ul>
         <p>Seu progresso é salvo apenas neste aparelho, no navegador.</p>
@@ -267,6 +281,19 @@ const menuItems = [
       <p class="fine">Ouro do Subsolo · Console do Jeff</p>
     </div>
     <script is:inline>
+      // Movimento reduzido: se o sistema pede ou se a tela de Configurações
+      // forçou a chave ouro-subsolo-reduced-motion-v1 (a mesma que os dois
+      // renderers leem), o fundo fica só no pôster estático, sem autoplay.
+      // Leitura apenas: não grava nada.
+      try {
+        var reduceMotion =
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+          localStorage.getItem('ouro-subsolo-reduced-motion-v1') === 'true';
+        if (reduceMotion) {
+          var loopVideoEl = document.querySelector('[data-loop-video]');
+          if (loopVideoEl) loopVideoEl.remove();
+        }
+      } catch (e) { /* Sem acesso às preferências: o CSS de movimento reduzido do sistema continua valendo. */ }
       // Leitura apenas: indica progresso já salvo neste aparelho (saves locais
       // existentes). Não cria, altera nem apaga nenhum dado.
       try {
