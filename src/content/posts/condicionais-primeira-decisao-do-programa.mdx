@@ -1,0 +1,188 @@
+---
+title: "Se Isso, Então Aquilo: Condicionais São a Primeira Decisão de Todo Programa"
+description: "O if é a primeira decisão que um programa aprende a tomar. Entenda condicionais com exemplos do dia a dia e veja como o computador escolhe um caminho — e só um."
+pubDate: 2026-12-09
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["fundamentos", "condicionais", "logica", "python", "if-else"]
+image:
+  url: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200"
+  alt: "Trilha de terra atravessando uma floresta iluminada pelo sol, como um caminho que se divide entre as árvores"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+## O dia em que percebi que já programava sem saber
+
+Vou te contar uma cena que se repete na minha casa quase todo dia. Acordo, olho pela janela e penso: se estiver chovendo, levo a capa; se não estiver, vou só de camiseta. Depois, na cozinha: se o café já estiver pronto, tomo direto; senão, preparo outro. Antes de sair: se a mochila já estiver arrumada, pego e vou; senão, arrumo primeiro.
+
+Isso não é programação. Mas é exatamente o raciocínio que a programação chama de **condicional**.
+
+No Exército, tudo funcionava assim. Se o soldado chegasse atrasado, havia um procedimento. Se o equipamento estivesse com defeito, havia outro. Na telecom, quando eu gerenciava as equipes de campo, cada atendimento começava com uma pergunta: o problema é na rede externa ou dentro da casa do cliente? A resposta decidia todo o resto do atendimento. Se fosse rede externa, a equipe ia para o poste. Se fosse interna, ia para dentro da casa. Uma decisão no começo mudava o caminho inteiro.
+
+Quando comecei a estudar programação, demorei para perceber que o computador faz a mesma coisa. Ele não é inteligente no sentido de "pensar": ele é um executor incansável de decisões que alguém escreveu antes. E a primeira ferramenta que a gente aprende para ensinar o computador a decidir é o `if`.
+
+## O que é uma condicional, sem enrolação
+
+Uma condicional é uma instrução que diz: **se uma condição for verdadeira, faça isto; senão, faça aquilo**. O programa avalia a condição — que só pode ser verdadeira ou falsa — e escolhe um dos caminhos.
+
+Em Python, a forma mais simples é assim:
+
+```python
+idade = 20
+
+if idade >= 18:
+    print("Pode entrar")
+else:
+    print("Entrada não permitida")
+```
+
+Repara em três detalhes que confundem todo mundo no começo, inclusive eu. Primeiro: os dois pontos no final da linha do `if`. Segundo: a indentação — o bloco que pertence ao `if` fica deslocado para a direita, com quatro espaços. Em Python, a indentação não é estética, é a estrutura do programa. Terceiro: o `else` é opcional. Se não houver nada para fazer quando a condição for falsa, você simplesmente não escreve o `else`.
+
+A condição `idade >= 18` é uma pergunta que só tem duas respostas possíveis: verdadeira ou falsa. Não existe "mais ou menos". Isso parece limitador, mas é justamente essa simplicidade que torna o computador confiável: ele nunca fica em dúvida.
+
+<Callout type="info" title="Verdadeiro ou falso: só isso">
+  Em programação, uma condição sempre resulta em um valor booleano: `True` ou `False`. Não existe meio-termo. Quando você escreve `idade >= 18`, o Python primeiro calcula a resposta dessa pergunta e só depois decide qual caminho seguir.
+</Callout>
+
+## Os operadores que fazem as perguntas
+
+Para montar uma condição, você precisa dos operadores de comparação. São eles que transformam uma pergunta em verdadeiro ou falso:
+
+```python
+# Igualdade: os dois valores são iguais?
+nota == 10
+
+# Diferença: os dois valores são diferentes?
+senha != "1234"
+
+# Maior e menor
+temperatura > 30
+saldo < 0
+
+# Maior ou igual, menor ou igual
+idade >= 18
+tentativas <= 3
+```
+
+O erro clássico de quem está começando — e eu cometi várias vezes — é confundir `=` com `==`. Um sinal de igual (`=`) **atribui** um valor a uma variável: `idade = 20` guarda 20 dentro de `idade`. Dois sinais (`==`) **comparam**: `idade == 20` pergunta se o valor guardado é 20. Se você escrever `if idade = 20:`, o Python reclama com um erro de sintaxe. É um erro bobo, mas todo mundo passa por ele. Quando o erro aparecer, respira: provavelmente é isso.
+
+## Quando a vida tem mais de dois caminhos
+
+O `if` com `else` resolve decisões de dois caminhos. Mas e quando existem três, quatro, cinco possibilidades? Aí entra o `elif`, que é a contração de "else if". Eu uso muito o exemplo das notas, porque é algo que todo mundo já viveu na escola:
+
+```python
+nota = 7.5
+
+if nota >= 9:
+    print("Excelente!")
+elif nota >= 7:
+    print("Aprovado")
+elif nota >= 5:
+    print("Recuperação")
+else:
+    print("Reprovado")
+```
+
+O computador testa as condições de cima para baixo e para na primeira que for verdadeira. Com nota 7.5, ele pula o `>= 9`, entra no `>= 7` e nem olha o resto. Isso é importante: a ordem das condições importa. Se eu invertesse e colocasse `nota >= 5` primeiro, todo mundo com nota 7.5 cairia em "Recuperação" — e estaria errado. Condições mais específicas sempre vêm antes das mais gerais.
+
+Outro exemplo, bem da vida real: o desconto de uma loja.
+
+```python
+valor = 250
+
+if valor >= 500:
+    desconto = 0.20
+elif valor >= 200:
+    desconto = 0.10
+else:
+    desconto = 0
+
+total = valor * (1 - desconto)
+print(f"Total a pagar: R$ {total:.2f}")
+```
+
+Repara que aqui a condicional não imprime nada diretamente: ela decide um valor, e o resto do programa usa esse valor. É assim que condicionais aparecem no mundo real — não como exercícios de `print`, mas como decisões que mudam o comportamento do sistema.
+
+## Combinando condições: o "e" e o "ou"
+
+Na vida real, quase nenhuma decisão depende de uma única pergunta. "Posso entrar na festa?" depende da idade **e** do convite. "Vou de moto ou de ônibus?" depende da chuva **ou** do horário. Em Python, isso se escreve com `and` e `or`:
+
+```python
+idade = 22
+tem_convite = True
+
+if idade >= 18 and tem_convite:
+    print("Pode entrar")
+else:
+    print("Não pode entrar")
+```
+
+```python
+chovendo = True
+tarde_da_noite = False
+
+if chovendo or tarde_da_noite:
+    print("Vou de ônibus")
+else:
+    print("Vou de moto")
+```
+
+O `and` exige que as duas condições sejam verdadeiras. O `or` se contenta com uma só. E tem o `not`, que inverte o sentido: `if not chovendo:` significa "se não estiver chovendo". Parece detalhe, mas é com essas três palavrinhas que a gente constrói decisões complexas a partir de perguntas simples.
+
+Um erro comum aqui é a precedência: `and` é avaliado antes do `or`, igual à multiplicação antes da soma na matemática. Quando a expressão fica grande, eu uso parênteses para deixar a intenção explícita. Parênteses não custam nada e evitam dor de cabeça.
+
+## O erro que mais me ensinou
+
+Quando eu estava praticando, escrevi um programinha para decidir se uma pessoa podia fazer um empréstimo: precisava ter mais de 18 anos e renda acima de R$ 2.000. Escrevi assim:
+
+```python
+idade = 17
+renda = 5000
+
+if idade > 18 and renda > 2000:
+    print("Empréstimo aprovado")
+else:
+    print("Empréstimo negado")
+```
+
+Testei com idade 17 e renda 5000. Negado, certo. Testei com 25 e 5000. Aprovado, certo. Aí testei com 18 anos cravados e o programa negou. Eu fiquei uns bons minutos olhando para a tela até perceber: eu escrevi `> 18`, e não `>= 18`. Uma pessoa com exatamente 18 anos caía no "negado" por causa de um sinal.
+
+É um erro de um caractere que muda o resultado de um sistema inteiro. No mundo real, um erro desses num sistema de banco ou de atendimento decide a vida de gente de verdade. Foi aí que entendi por que programadores testam tanto os limites: os casos de borda — o valor exato, o zero, o vazio — são onde os bugs moram.
+
+<Callout type="warning" title="Teste sempre os limites">
+  Quando escrever uma condição com `>` ou `<`, teste o valor exato do limite: o 18, o zero, o valor máximo. A maior parte dos erros de condicional vive nesses casos de borda, e eles passam despercebidos nos testes "felizes".
+</Callout>
+
+## Condicionais aninhadas: decisão dentro de decisão
+
+Às vezes uma decisão depende de outra. No atendimento de campo, era assim: primeiro eu descobria se o problema era externo ou interno; se fosse externo, perguntava se era cabo rompido ou poste danificado. Uma pergunta dentro da outra. Em código, isso é uma condicional aninhada:
+
+```python
+problema = "externo"
+tipo = "cabo rompido"
+
+if problema == "externo":
+    if tipo == "cabo rompido":
+        print("Enviar equipe de cabo")
+    else:
+        print("Enviar equipe de poste")
+else:
+    print("Enviar técnico residencial")
+```
+
+Funciona, mas tem um limite prático: se você aninhar demais, o código vira uma escada para a direita e fica difícil de ler. Quando percebo que estou com três ou quatro níveis de `if` um dentro do outro, é sinal de que dá para reorganizar — com `elif`, com funções, ou repensando a lógica. Código legível não é frescura: é o que permite que você mesmo entenda o que escreveu daqui a três meses.
+
+## Por que isso importa tanto
+
+Tudo o que vem depois na programação — loops, funções, classes, sistemas inteiros — depende da capacidade de decidir. Um loop só para porque uma condição diz para parar. Uma função só retorna um valor ou outro porque uma condição escolheu. Um sistema de login só deixa entrar porque uma condição conferiu a senha.
+
+Quando entendi isso, a programação parou de parecer mágica. O computador não decide nada sozinho: ele só executa, muito rápido, as decisões que alguém escreveu. E a unidade básica dessa decisão é o `if`.
+
+## A lição prática
+
+Pega um papel e escreve três decisões do seu dia — coisas que você decide sem pensar, como "se chover, levo guarda-chuva". Depois, traduz cada uma para Python, com `if`, `elif` e `else`. Testa com valores diferentes, inclusive os limites. Esse exercício de quinze minutos vale mais do que uma hora lendo teoria: ele treina exatamente o músculo que a programação exige, que é transformar uma situação da vida real numa condição clara, com dois resultados possíveis.
+
+O resto — operadores, combinações, aninhamento — é variação do mesmo tema. Aprenda a decidir, e o computador decide com você.
