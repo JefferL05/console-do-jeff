@@ -1,0 +1,198 @@
+---
+title: "Props em React: Como os Componentes Conversam Entre Si"
+description: "Props são os dados que um componente recebe de outro — como uma encomenda com o nome do destinatário. Entenda como passar informações entre componentes React sem complicação."
+pubDate: 2026-12-09
+sameDayOrder: 1
+author: "Jeff"
+category: "React"
+tags: ["react", "props", "componentes", "javascript", "frontend"]
+image:
+  url: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=1200"
+  alt: "Tela de computador com o logo do React e código aberto no editor ao lado"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+## O problema que as props resolvem
+
+Quando comecei a estudar React, eu entendi rápido a ideia dos componentes: em vez de uma página gigante, você quebra tudo em pedaços pequenos e reutilizáveis — um botão, um cartão de produto, um cabeçalho. Até aí, tudo bem. O problema apareceu quando eu precisei de dez cartões de produto iguais, mas com dados diferentes: nomes diferentes, preços diferentes, imagens diferentes.
+
+A minha primeira solução foi criar dez componentes quase iguais, um para cada produto. Funcionou — e foi um desastre para manter. Qualquer mudança no visual do cartão precisava ser repetida dez vezes. Eu tinha acabado de cometer, em React, o mesmo erro que já tinha cometido em Python antes de aprender funções: copiar e colar em vez de reutilizar.
+
+Foi aí que as **props** entraram na minha vida. Props são os dados que um componente recebe de quem usa ele. Você escreve o cartão uma única vez, e cada uso passa os dados daquele produto específico. É como um formulário em branco: a estrutura é sempre a mesma, mas cada pessoa preenche com os seus dados.
+
+## O primeiro exemplo: um cartão que recebe dados
+
+Vamos criar um componente `Produto` que recebe o nome e o preço de um produto. Em React, as props chegam como um objeto — e a forma mais comum de receber é desestruturando esse objeto direto nos parênteses da função:
+
+```jsx
+function Produto({ nome, preco }) {
+  return (
+    <div className="produto">
+      <h2>{nome}</h2>
+      <p>R$ {preco}</p>
+    </div>
+  );
+}
+```
+
+Repara: `{nome}` e `{preco}` dentro do JSX são as chaves que dizem "aqui vai o valor que recebi". Sem as chaves, o React mostraria o texto literal "nome" na tela. Com as chaves, ele mostra o conteúdo da variável.
+
+Agora, quem usa o componente passa os dados como se fossem atributos de uma tag HTML:
+
+```jsx
+function ListaDeProdutos() {
+  return (
+    <div>
+      <Produto nome="Camiseta" preco={29.9} />
+      <Produto nome="Tênis" preco={199.9} />
+      <Produto nome="Boné" preco={49.9} />
+    </div>
+  );
+}
+```
+
+Um único componente, três produtos diferentes. Se eu quiser mudar o visual do cartão — a cor, o tamanho da fonte, a borda — mudo em um lugar só, e os três cartões mudam juntos. É a mesma lógica das funções em Python: escrever uma vez, usar muitas vezes.
+
+Um detalhe que me confundiu no começo: texto vai entre aspas (`nome="Camiseta"`), mas números, booleanos e objetos vão entre chaves (`preco={29.9}`). Se você escrever `preco="29.9"`, o React recebe uma string, não um número — e aí uma conta como `preco * 2` vira uma concatenação estranha em vez de uma multiplicação. Erro bobo, difícil de perceber na tela.
+
+<Callout type="info" title="Props chegam como um objeto">
+  Por baixo dos panos, o React entrega todas as props num único objeto. Quando você escreve `function Produto({ nome, preco })`, está desestruturando esse objeto — pegando só as propriedades que interessam. É a mesma desestruturação do JavaScript comum, aplicada aos componentes.
+</Callout>
+
+## Props podem ser qualquer coisa
+
+No começo, eu achava que props eram só texto e número. Mas dá para passar qualquer valor JavaScript: strings, números, booleanos, arrays, objetos e até funções. Isso abre um mundo de possibilidades.
+
+Passando um objeto inteiro:
+
+```jsx
+const produto = {
+  nome: "Camiseta",
+  preco: 29.9,
+  emEstoque: true
+};
+
+<Produto nome={produto.nome} preco={produto.preco} />
+```
+
+Ou, mais direto, espalhando o objeto com o operador spread:
+
+```jsx
+<Produto {...produto} />
+```
+
+Passando uma lista e renderizando vários componentes de uma vez:
+
+```jsx
+const produtos = [
+  { id: 1, nome: "Camiseta", preco: 29.9 },
+  { id: 2, nome: "Tênis", preco: 199.9 },
+  { id: 3, nome: "Boné", preco: 49.9 }
+];
+
+function ListaDeProdutos() {
+  return (
+    <div>
+      {produtos.map((produto) => (
+        <Produto key={produto.id} nome={produto.nome} preco={produto.preco} />
+      ))}
+    </div>
+  );
+}
+```
+
+Repara no `key={produto.id}`: quando o React renderiza uma lista, ele precisa de uma chave única para cada item, para saber qual é qual quando a lista muda. Sem a `key`, ele mostra um aviso no console. É um daqueles detalhes que parecem burocracia, mas fazem o React funcionar direito quando a lista cresce, diminui ou muda de ordem.
+
+## Props também podem ser funções
+
+Esse foi o conceito que mais demorou para clicar na minha cabeça: dá para passar uma função como prop. E é assim que um componente filho "fala" com o componente pai.
+
+Pensa num botão dentro de um cartão de produto. O botão em si não sabe o que acontece quando alguém clica nele — adicionar ao carrinho, abrir detalhes, favoritar. Quem sabe é o componente pai. Então o pai passa uma função como prop, e o filho chama essa função quando o clique acontece:
+
+```jsx
+function BotaoAdicionar({ onAdicionar }) {
+  return <button onClick={onAdicionar}>Adicionar ao carrinho</button>;
+}
+
+function Produto({ nome, preco }) {
+  function handleAdicionar() {
+    console.log(`${nome} adicionado ao carrinho!`);
+  }
+
+  return (
+    <div className="produto">
+      <h2>{nome}</h2>
+      <p>R$ {preco}</p>
+      <BotaoAdicionar onAdicionar={handleAdicionar} />
+    </div>
+  );
+}
+```
+
+O `BotaoAdicionar` é completamente genérico: ele recebe uma função e a executa no clique. O `Produto` decide o que a função faz. Essa separação é poderosa porque o botão pode ser reutilizado em qualquer lugar — na lista de produtos, na página de favoritos, no carrinho — e cada lugar passa uma função diferente.
+
+A convenção de nomes ajuda muito aqui: props que são funções costumam começar com `on` — `onClick`, `onAdicionar`, `onSalvar`. Quando você vê um `on` no nome da prop, já sabe que ali vai uma função que será chamada quando alguma coisa acontecer.
+
+## Children: a prop que não aparece na lista
+
+Existe uma prop especial que o React cria automaticamente: a `children`. Ela representa tudo o que você coloca entre a abertura e o fechamento da tag do componente:
+
+```jsx
+function Cartao({ titulo, children }) {
+  return (
+    <div className="cartao">
+      <h2>{titulo}</h2>
+      <div>{children}</div>
+    </div>
+  );
+}
+
+<Cartao titulo="Aviso importante">
+  <p>Este texto vai dentro do cartão.</p>
+  <p>Este também.</p>
+</Cartao>
+```
+
+Tudo o que está entre `<Cartao>` e `</Cartao>` vira o `children`. Isso é útil para componentes que servem como "moldura" — um cartão, um modal, um layout — onde o conteúdo muda a cada uso, mas a estrutura é sempre a mesma. É o mesmo padrão que o HTML já usa com as tags: o conteúdo fica dentro, e a tag dá o formato.
+
+## Props têm valores padrão
+
+Assim como as funções em Python, os componentes podem ter props com valores padrão. É só usar o `=` na desestruturação:
+
+```jsx
+function Botao({ texto = "Clique aqui", cor = "azul" }) {
+  return <button className={`botao-${cor}`}>{texto}</button>;
+}
+
+<Botao />                    {/* Clique aqui, azul */}
+<Botao texto="Salvar" />     {/* Salvar, azul */}
+<Botao texto="Excluir" cor="vermelho" />  {/* Excluir, vermelho */}
+```
+
+Valores padrão deixam o componente mais flexível: quem usa só precisa passar o que é diferente do comum. É um detalhe pequeno que deixa o código de quem usa o componente muito mais limpo.
+
+## O erro que mais cometi: tentar mudar a prop
+
+No começo, eu achava que podia mudar uma prop dentro do componente filho — afinal, era só uma variável. Tentava fazer `preco = preco * 0.9` dentro do `Produto` para aplicar um desconto. E nada acontecia. Ou melhor: acontecia, mas só dentro daquele render, e sumia na próxima renderização.
+
+A regra é: **props são somente leitura**. O componente filho recebe os dados, mas não é dono deles. Quem é dono é o componente pai, que passou a prop. Se o dado precisa mudar, a mudança acontece no pai — geralmente com estado, que é outro assunto — e o React re-renderiza o filho com a nova prop.
+
+<Callout type="warning" title="Props são imutáveis no filho">
+  Nunca tente reatribuir uma prop dentro do componente que a recebe. Se o valor precisa mudar, a mudança deve acontecer no componente que é dono do dado. Tentar mudar a prop no filho é como tentar mudar o endereço de uma encomenda depois que ela já foi entregue.
+</Callout>
+
+Essa regra parece limitadora, mas é o que mantém o fluxo de dados previsível: os dados descem do pai para o filho, sempre numa direção só. Quando alguma coisa aparece errada na tela, você sabe exatamente por onde começar a procurar — subindo a árvore de componentes até encontrar quem passou aquele dado.
+
+## A analogia que ficou na minha cabeça
+
+Depois de um tempo, encontrei a analogia que fez tudo clicar: componentes são como funcionários de uma empresa, e props são as ordens de serviço. O gerente (componente pai) entrega para cada funcionário (componente filho) uma ordem com os dados da tarefa: o que fazer, com quais materiais, para qual cliente. O funcionário executa a tarefa com os dados que recebeu. Ele não inventa dados novos, não muda a ordem — ele cumpre. Se a ordem estiver errada, o problema está com quem escreveu a ordem, não com quem executou.
+
+Quando penso assim, fica fácil decidir o que vira prop e o que vira estado: se o dado vem de fora do componente, é prop. Se o dado nasce e vive dentro do componente, é estado.
+
+## A lição prática
+
+Pega um componente que você já escreveu — ou cria um cartão de produto simples — e transforma os dados fixos em props: nome, preço, imagem. Depois usa esse componente três vezes com dados diferentes. Em seguida, adiciona um botão que recebe uma função como prop e mostra uma mensagem quando clicado.
+
+Esse exercício de vinte minutos cobre quase tudo o que você precisa saber sobre props: passar dados, passar funções, valores padrão e o fluxo de pai para filho. O resto — objetos, listas, children — é variação do mesmo tema. Domine a encomenda, e os componentes começam a conversar.

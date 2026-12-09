@@ -1,0 +1,177 @@
+---
+title: "Funções em Python: Escreva Uma Vez, Use Para Sempre"
+description: "Função é um atalho com nome: você ensina o computador a fazer uma tarefa uma vez e chama pelo nome sempre que precisar. Veja como isso muda o jeito de programar."
+pubDate: 2026-12-09
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "funcoes", "programacao", "fundamentos"]
+image:
+  url: "https://images.unsplash.com/photo-1526379095098-d400fd0bf935?w=1200"
+  alt: "Pessoa segurando um bilhete amarelo escrito PYTHON com as mãos, com um monitor desfocado ao fundo"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+## O dia em que copiei o mesmo código quatro vezes
+
+No começo dos meus estudos de Python, eu estava fazendo um programinha para calcular o preço final de produtos com desconto. A conta era sempre a mesma: pegar o preço, aplicar o desconto, somar o frete. Simples. Só que eu precisava fazer isso para vários produtos — e a minha solução foi copiar e colar o mesmo bloco de código quatro vezes, mudando só os números.
+
+Funcionou. Até o dia em que percebi que a regra do frete tinha mudado e eu precisei corrigir o cálculo em quatro lugares diferentes. Corrigi em três. O quarto ficou errado, e eu só descobri porque o resultado de um produto saiu diferente dos outros. Foi ali, na base do erro bobo, que entendi para que servem as funções.
+
+Uma função é um pedaço de código com nome. Você escreve uma vez, dá um nome para ele, e depois usa esse nome sempre que precisar daquela tarefa. É como ensinar alguém a fazer café: você explica uma vez, e depois basta dizer "faz um café" — ninguém precisa repetir a receita inteira a cada pedido.
+
+## A primeira função
+
+Em Python, a gente cria uma função com a palavra `def`, que vem de "define" — definir. A estrutura é:
+
+```python
+def saudacao():
+    print("Olá! Bem-vindo ao Console do Jeff")
+```
+
+Depois de definir, é só chamar pelo nome:
+
+```python
+saudacao()
+saudacao()
+```
+
+Cada chamada executa o bloco inteiro de novo. Se eu precisar mudar a mensagem, mudo em um único lugar — dentro da função — e todas as chamadas passam a usar a versão nova. É exatamente o problema do copiar e colar resolvido: uma única fonte de verdade.
+
+Repara que nada acontece quando você apenas define a função. Definir é como escrever a receita no caderno: o bolo só existe quando alguém segue a receita. Em Python, a função só roda quando é chamada. Isso confundiu bastante no começo, porque eu definia a função, rodava o programa e... nada acontecia. Faltava a chamada.
+
+## Parâmetros: a função recebe ingredientes
+
+Uma função que só faz uma coisa fixa é útil, mas limitada. O poder de verdade aparece quando a função recebe informações — os parâmetros — e trabalha com elas. É a diferença entre uma receita que só faz bolo de chocolate e uma receita que recebe o sabor como ingrediente:
+
+```python
+def saudacao(nome):
+    print(f"Olá, {nome}! Bem-vindo ao Console do Jeff")
+
+saudacao("Jefferson")
+saudacao("Maria")
+```
+
+Aqui, `nome` é o parâmetro: um espaço vazio que a função preenche com o valor que recebe na chamada. "Jefferson" e "Maria" são os argumentos — os valores reais passados na hora de chamar. A mesma função produz resultados diferentes dependendo do que recebe. É isso que torna a função reutilizável de verdade.
+
+Voltando ao meu problema do desconto, a solução ficou assim:
+
+```python
+def preco_final(preco, desconto, frete):
+    com_desconto = preco * (1 - desconto)
+    return com_desconto + frete
+
+print(preco_final(100, 0.10, 15))  # 105.0
+print(preco_final(250, 0.20, 15))  # 215.0
+print(preco_final(50, 0.0, 15))    # 65.0
+```
+
+Uma única definição, três usos diferentes. E se a regra do frete mudar, eu corrijo em um lugar só.
+
+<Callout type="info" title="Parâmetro não é argumento">
+  Parâmetro é o nome que aparece na definição da função — o espaço vazio. Argumento é o valor real que você passa quando chama a função. É uma distinção pequena, mas ajuda muito na hora de ler documentação e entender mensagens de erro.
+</Callout>
+
+## O return: a função devolve alguma coisa
+
+Tem uma diferença grande entre uma função que **mostra** um resultado e uma função que **devolve** um resultado. A primeira usa `print` e o valor morre ali, na tela. A segunda usa `return` e entrega o valor de volta para quem chamou — e aí você pode guardar esse valor numa variável, usar em outra conta, passar para outra função.
+
+```python
+def somar(a, b):
+    return a + b
+
+resultado = somar(10, 5)
+print(resultado)        # 15
+print(resultado * 2)    # 30
+```
+
+Sem o `return`, a variável `resultado` receberia `None` — que é o jeito do Python dizer "nada". E esse é um erro que eu cometi várias vezes: a função calculava tudo certinho, imprimia o valor na tela, mas quando eu tentava usar o resultado em outro lugar, não havia nada para usar. A conta estava certa, mas presa dentro da função.
+
+A regra que eu guardei é simples: se o valor vai ser usado depois, `return`. Se o objetivo é só mostrar algo na tela, `print` basta. A maioria das funções úteis usa `return`.
+
+```python
+def media(notas):
+    return sum(notas) / len(notas)
+
+turma = [7.5, 8.0, 6.5, 9.0]
+print(f"A média da turma é {media(turma):.1f}")
+```
+
+Repara que `media` não sabe nada sobre a turma: ela recebe uma lista qualquer e devolve a média. Isso é um sinal de função bem escrita — ela resolve um problema genérico, não um caso específico.
+
+## Escopo: cada variável no seu lugar
+
+Toda variável criada dentro de uma função pertence àquela função. Ela nasce quando a função começa e morre quando a função termina. Variáveis de fora, por outro lado, podem ser lidas de dentro — mas é melhor evitar depender delas.
+
+```python
+taxa = 0.10  # variável global, fora da função
+
+def preco_com_taxa(preco):
+    total = preco * (1 + taxa)  # lê a variável global
+    return total
+
+print(preco_com_taxa(100))  # 110.0
+# print(total)  # ERRO: 'total' só existe dentro da função
+```
+
+Esse conceito se chama **escopo**, e ele é uma proteção: se cada função cuidasse das suas próprias variáveis, sem interferir nas outras, os programas seriam muito mais previsíveis. O problema começa quando uma função muda uma variável global sem ninguém perceber — aí um erro num canto do programa aparece em outro canto completamente diferente, e ninguém sabe de onde veio.
+
+A prática que estou adotando é: a função recebe tudo o que precisa pelos parâmetros e devolve o resultado pelo `return`. Nada de "pegar escondido" variáveis de fora. É um pouco mais trabalhoso no começo, mas evita uma classe inteira de bugs.
+
+## Valores padrão: o parâmetro que já vem com resposta
+
+Às vezes um parâmetro quase sempre recebe o mesmo valor. Em vez de repetir esse valor em toda chamada, o Python permite definir um valor padrão:
+
+```python
+def cumprimentar(nome, saudacao="Olá"):
+    print(f"{saudacao}, {nome}!")
+
+cumprimentar("Jefferson")            # Olá, Jefferson!
+cumprimentar("Maria", "Bom dia")    # Bom dia, Maria!
+```
+
+O `saudacao="Olá"` diz: se ninguém passar nada, usa "Olá". É um detalhe pequeno, mas deixa as chamadas mais limpas e a função mais flexível. É o mesmo raciocínio do café: "faz um café" já implica café coado, sem açúcar — a não ser que alguém peça diferente.
+
+## Funções chamando funções
+
+Quando uma tarefa é grande, a gente quebra em pedaços menores — e cada pedaço vira uma função. Depois, uma função maior coordena as menores. É assim que programas grandes são construídos: não com uma função gigante, mas com várias pequenas trabalhando juntas.
+
+```python
+def calcular_desconto(preco, percentual):
+    return preco * (1 - percentual)
+
+def calcular_frete(peso):
+    if peso <= 1:
+        return 10
+    elif peso <= 5:
+        return 20
+    else:
+        return 35
+
+def preco_final(preco, percentual, peso):
+    com_desconto = calcular_desconto(preco, percentual)
+    frete = calcular_frete(peso)
+    return com_desconto + frete
+
+print(preco_final(200, 0.10, 3))  # 200.0
+```
+
+Cada função faz uma coisa só e faz bem. `calcular_desconto` não sabe nada sobre frete. `calcular_frete` não sabe nada sobre desconto. E `preco_final` só junta os dois resultados. Se a regra do frete mudar, eu mexo em `calcular_frete` e o resto continua funcionando. Essa é a ideia de **separação de responsabilidades**, que aparece em todo lugar na programação — do script pequeno ao sistema grande.
+
+<Callout type="success" title="O teste da função pequena">
+  Uma função bem escrita é fácil de testar sozinha: você chama com alguns valores e confere se o resultado está certo, sem precisar rodar o programa inteiro. Se testar uma função exige montar o sistema todo, é sinal de que ela está fazendo coisa demais.
+</Callout>
+
+## Quando criar uma função
+
+A regra mais famosa é a do "três vezes": se você escreveu o mesmo código três vezes, está na hora de transformar em função. Mas, com o tempo, percebi que dá para ser mais generoso: se um bloco de código tem um nome claro — "calcular desconto", "validar e-mail", "formatar data" — ele já merece ser uma função, mesmo que seja usado uma única vez. O nome da função vira documentação: quem lê o código entende o que acontece sem precisar decifrar cada linha.
+
+O contrário também é verdade: função que faz cinco coisas diferentes, com cinquenta linhas, provavelmente são cinco funções disfarçadas de uma. Dividir não é complicar — é organizar.
+
+## A lição prática
+
+Pega um código que você já escreveu — qualquer um, mesmo que seja um exercício — e procura um trecho que se repete ou que tem um propósito claro. Transforma esse trecho numa função, com parâmetros e `return`. Depois chama a função nos lugares onde o trecho aparecia. O programa tem que continuar funcionando igual, só que menor e mais legível.
+
+Esse é o exercício que mais me ensinou sobre funções. Não foi lendo a definição: foi sentindo a diferença entre corrigir um cálculo em quatro lugares e corrigir em um só. Função não é um conceito abstrato de livro — é a ferramenta que impede que o seu código vire um emaranhado de cópias.

@@ -1,0 +1,86 @@
+---
+title: "FinMind: O Sistema de Finanças Que Nasceu das Minhas Próprias Contas"
+description: "O FinMind é o meu projeto de sistema de finanças pessoais, nascido da necessidade de organizar as próprias contas. Veja como ele está sendo construído e o que estou aprendendo com ele."
+pubDate: 2026-12-09
+sameDayOrder: 0
+author: "Jeff"
+category: "Projetos"
+tags: ["projetos", "finmind", "financas", "nextjs", "postgresql"]
+image:
+  url: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=1200"
+  alt: "Pessoa organizando papéis de finanças e impostos sobre uma mesa, com calculadora no celular"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+## O caderno que não funcionava mais
+
+Vou ser direto: o FinMind nasceu de um problema meu. Durante anos, eu tentei organizar as minhas finanças com caderno, planilha e aplicativo de banco — e nenhum dos três funcionava direito para mim. O caderno eu esquecia em casa. A planilha eu montava com empolgação numa semana e abandonava na seguinte. O aplicativo do banco mostrava o que já tinha acontecido, mas não me ajudava a planejar o que vinha pela frente.
+
+A gota d'água foi perceber que eu não sabia responder uma pergunta simples: quanto eu gasto por mês, de verdade? Não o valor aproximado, não "mais ou menos dois mil" — o valor exato, categoria por categoria. Sem essa resposta, qualquer plano de pagar dívidas ou juntar uma reserva era chute.
+
+Foi aí que eu decidi construir o meu próprio sistema. Não porque os aplicativos existentes sejam ruins — muitos são bons — mas porque eu precisava de uma ferramenta do meu jeito, e porque construir um sistema de verdade é a melhor forma que encontrei de aprender desenvolvimento. O FinMind é, ao mesmo tempo, uma ferramenta para a minha vida e um laboratório de estudos. E é sobre ele que eu quero falar hoje — não como um produto pronto, mas como um projeto em construção, com as decisões que estou tomando e as lições que já aprendi no caminho.
+
+## O que o FinMind é (e o que ainda não é)
+
+O FinMind é um sistema de finanças pessoais que estou desenvolvendo com Next.js no front-end, NestJS no back-end e PostgreSQL como banco de dados, hospedado no Neon. A ideia é simples: registrar receitas e despesas, organizar por categorias, ver para onde o dinheiro está indo e planejar os próximos meses.
+
+Quero deixar claro o estágio do projeto: ele está em desenvolvimento, e eu estou construindo aos poucos, nas minhas sessões de estudo. Não é um produto lançado, não tem usuários além de mim, e não vou fingir que tem. O que existe hoje é uma base funcionando — estrutura de dados, cadastro de transações, visão por categorias — e uma lista de funcionalidades que ainda vou implementar. Falar a verdade sobre o estágio de um projeto não diminui o projeto: é o que permite planejar os próximos passos com os pés no chão.
+
+<Callout type="info" title="A stack escolhida">
+  Next.js no front-end, NestJS no back-end, PostgreSQL no Neon para o banco de dados. Escolhi essas tecnologias porque são as que estou estudando — e porque cada uma resolve uma parte real do problema, não porque são as mais faladas do momento.
+</Callout>
+
+## Por que um sistema próprio, e não uma planilha
+
+A primeira pergunta que me fizeram quando contei do projeto foi: "por que não usa uma planilha?". É uma pergunta justa. E a resposta tem duas partes.
+
+A primeira é prática: uma planilha depende de mim lembrar de abrir, preencher e atualizar. Um sistema pode me lembrar, pode categorizar automaticamente, pode mostrar gráficos sem eu precisar montar fórmulas. A diferença não é a conta em si — é o atrito. Quanto menor o atrito, maior a chance de eu manter o hábito. E finanças pessoais são 90% hábito.
+
+A segunda parte é aprendizado. Cada funcionalidade do FinMind me obriga a resolver um problema real de programação: como modelar uma transação no banco de dados, como validar os dados que chegam pela API, como mostrar um gráfico sem travar a página, como garantir que ninguém veja os dados de outra pessoa. São problemas que aparecem em qualquer sistema profissional — e eu estou encontrando eles num projeto que é meu, sobre um assunto que eu domino, que é a minha própria vida financeira.
+
+## As decisões de arquitetura (em linguagem simples)
+
+Quem está começando a estudar arquitetura de software costuma se perder no jargão. Vou explicar as minhas decisões do jeito que eu explicaria para um colega de trabalho.
+
+**Separar o front-end do back-end.** O Next.js cuida do que aparece na tela; o NestJS cuida das regras e dos dados. É como separar o atendimento da cozinha num restaurante: quem atende o cliente não precisa saber como o prato é feito, e quem cozinha não precisa saber quem pediu. Essa separação me permite mudar um lado sem quebrar o outro.
+
+**Um banco de dados relacional.** Finanças são, no fundo, relações: uma despesa pertence a uma categoria, uma categoria pertence a um mês, um mês pertence a um ano. O PostgreSQL foi feito para esse tipo de estrutura, com garantias de que os dados não vão se perder no meio de uma operação. Escolhi o Neon porque ele oferece o PostgreSQL na nuvem com um plano gratuito que cabe no meu orçamento — e orçamento é uma restrição real dos meus projetos, não um detalhe.
+
+**API antes da tela.** Antes de construir as telas, estou construindo a API — os "caminhos" pelos quais o front-end pede e envia dados. Isso me obriga a pensar primeiro nas regras (o que pode ser criado, alterado, apagado) e só depois na aparência. É mais lento no começo, mas evita refazer telas quando uma regra muda.
+
+## O que já funciona e o que vem a seguir
+
+O que já existe é a base: o modelo de dados das transações e categorias, os endpoints principais da API para criar e listar registros, e as primeiras telas para visualizar os gastos. É pouco se você comparar com um aplicativo de banco — e é muito se você considerar que cada pedaço foi escrito e testado por alguém que está aprendendo.
+
+O que vem a seguir, em ordem de prioridade:
+
+1. **Orçamento mensal por categoria.** Definir um limite para cada categoria e ver, durante o mês, quanto já foi gasto. É a funcionalidade que mais me faz falta no dia a dia.
+2. **Metas de reserva.** Acompanhar quanto falta para atingir um valor guardado — e registrar cada depósito como um passo, não como um número abstrato.
+3. **Relatórios simples.** Uma visão mensal que responda, numa tela só: quanto entrou, quanto saiu, e para onde foi.
+4. **Importação de extrato.** Em vez de digitar tudo à mão, importar o extrato do banco e categorizar em lote. Isso reduz o atrito que eu mencionei — e é o tipo de funcionalidade que decide se um sistema é usado ou abandonado.
+
+Nada disso tem prazo fechado. O projeto anda no ritmo das minhas sessões de estudo, e eu prefiro uma funcionalidade pequena funcionando do que cinco começadas pela metade.
+
+## O que o FinMind já me ensinou
+
+Mesmo incompleto, o projeto já me ensinou algumas coisas que nenhum tutorial tinha ensinado.
+
+A primeira é que **o problema vem antes da tecnologia**. Eu comecei o FinMind querendo usar as ferramentas que estava estudando — e quase caí na armadilha de construir funcionalidades porque eram interessantes de programar, não porque resolviam o meu problema. Voltar ao básico — "o que eu preciso saber sobre o meu dinheiro?" — me fez cortar metade do que eu tinha planejado. E o projeto ficou melhor.
+
+A segunda é que **dados bagunçados quebram qualquer sistema**. Quando comecei a registrar as minhas despesas de verdade, descobri que eu categorizava a mesma coisa de três jeitos diferentes: "mercado", "supermercado" e "compras" eram a mesma categoria com nomes diferentes. O sistema não tem culpa: ele só reflete a bagunça que entra. Isso me ensinou a pensar em validação e padronização desde o começo, não como um "depois eu arrumo".
+
+A terceira é que **um projeto pessoal precisa de uma definição de "pronto"**. Sem prazo externo e sem cliente cobrando, é fácil estender o projeto para sempre — mais uma funcionalidade, mais um ajuste, mais uma tecnologia. Eu defini uma versão mínima que considero "usável por mim": registrar, categorizar, ver o mês. Todo o resto é depois. Essa disciplina de cortar escopo é, provavelmente, a habilidade mais importante que estou desenvolvendo — e não tem nada a ver com código.
+
+<Callout type="success" title="Comece pelo problema, não pela ferramenta">
+  Se você tem um projeto pessoal parado, tenta responder: qual problema ele resolve, para quem, e qual é a versão mínima que já seria útil? Essa resposta vale mais do que qualquer escolha de tecnologia.
+</Callout>
+
+## A lição prática
+
+Se você está estudando programação e procurando um projeto, o meu conselho é: constrói alguma coisa que resolva um problema seu. Não precisa ser original — o mundo não precisa de mais um aplicativo de finanças. Mas você precisa de um projeto que te faça voltar para o teclado no dia seguinte, porque o problema é real e a solução te ajuda de verdade.
+
+Começa pequeno: uma página que registra uma despesa e mostra o total do mês. Só isso. Depois, uma categoria. Depois, um gráfico. Cada passo é um conceito novo aprendido num contexto real — e cada conceito aprendido assim fica na memória de um jeito que tutorial nenhum consegue.
+
+O FinMind ainda não está pronto, e tudo bem. Ele já cumpriu a função mais importante de um projeto de estudos: me ensinar enquanto eu construo. E quando ele estiver usável no meu dia a dia, vou contar aqui como ficou — com os acertos, os erros e os números reais.
