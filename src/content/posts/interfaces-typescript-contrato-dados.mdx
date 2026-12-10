@@ -1,0 +1,184 @@
+---
+title: "Interfaces no TypeScript: O Contrato Que Organiza Seus Dados"
+description: "Aprenda interfaces no TypeScript: objetos, propriedades opcionais, readonly e extends, com a analogia da ficha e do contrato para organizar seus dados."
+pubDate: 2026-12-10
+sameDayOrder: 2
+author: "Jeff"
+category: "TypeScript"
+tags: ["typescript", "interfaces", "tipos", "objetos", "iniciantes"]
+image:
+  url: "https://images.pexels.com/photos/3872166/pexels-photo-3872166.jpeg?w=1200"
+  alt: "Close de linhas de código coloridas em uma tela escura, com trechos desfocados nas bordas da imagem"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+## A ficha que cada um preencheu de um jeito
+
+Imagina uma ficha de cadastro em papel. No topo, os campos estão impressos: nome, telefone, cidade. Todo mundo que recebe aquela ficha sabe exatamente o que preencher, onde preencher e o que acontece se deixar um campo obrigatório em branco: a ficha volta.
+
+Agora imagina o contrário: cada pessoa entrega os dados num papel em branco, do jeito que bem entende. Um escreve "nome", outro escreve "nome completo", um terceiro coloca o telefone sem DDD, outro coloca o preço como texto, com vírgula e símbolo de real junto. Na hora de juntar tudo numa planilha, vira bagunça. Ninguém combinou o formato antes.
+
+Eu passei anos trabalhando com ficha, escala e ordem de serviço, primeiro no Exército e depois na gestão de operações de telecom. Uma coisa eu aprendi na prática: quando o formulário é bem desenhado, metade dos erros nem acontece. Quando cada um inventa o seu formato, o erro aparece depois, longe de onde foi cometido, e custa muito mais caro para corrigir.
+
+Estudando TypeScript nas minhas sessões de 30 minutos por noite, percebi que a **interface** é exatamente essa ficha impressa, só que para os dados do programa. Ela não guarda valor nenhum. Ela só declara o combinado: quais campos um objeto precisa ter, de que tipo é cada campo e quais são opcionais. Quem quebra o combinado é avisado na hora, no editor, antes de o programa rodar.
+
+## O primeiro contrato: um objeto com forma definida
+
+Sem interface, um objeto em JavaScript aceita qualquer coisa. Você pode criar um usuário com `nome` num lugar e `nomeCompleto` em outro, e só vai descobrir o problema quando alguma tela tentar mostrar um campo que não existe. Com TypeScript, eu declaro a forma uma vez:
+
+```ts
+// A interface é a ficha em branco: define os campos e os tipos
+interface Usuario {
+  nome: string;
+  email: string;
+  idade: number;
+}
+
+// Agora este objeto precisa seguir a ficha
+const jeff: Usuario = {
+  nome: "Jeff",
+  email: "jeff@exemplo.com",
+  idade: 31,
+};
+```
+
+Repara no que a interface faz por mim. Se eu esquecer o `email`, o editor sublinha o objeto e avisa que falta uma propriedade obrigatória. Se eu escrever `idade: "31"` com aspas, ele avisa que esperava um número e recebeu um texto. Se eu digitar `nomme` com dois "m", ele avisa que essa propriedade não existe na ficha. São três erros bobos que, sem o contrato, só apareceriam rodando o programa — ou pior, na tela de quem usa.
+
+<Callout type="info" title="Interface não é dado, é combinado">
+  A interface existe só enquanto você escreve e compila o código. Depois que o TypeScript vira JavaScript, ela some. Por isso ela organiza o seu código, mas não valida sozinha dados que chegam de fora, como a resposta de uma API.
+</Callout>
+
+## Propriedades opcionais: o campo que pode ficar em branco
+
+Nem todo campo da ficha é obrigatório. Num cadastro, o apelido pode ficar em branco, o segundo telefone também. No TypeScript, eu marco isso com um ponto de interrogação depois do nome da propriedade:
+
+```ts
+interface Usuario {
+  nome: string;
+  email: string;
+  apelido?: string; // opcional: pode existir ou não
+  telefone?: string;
+}
+
+const ana: Usuario = {
+  nome: "Ana",
+  email: "ana@exemplo.com",
+  // sem apelido e sem telefone: tudo bem
+};
+```
+
+O detalhe que eu precisei internalizar: opcional não significa "pode ser qualquer coisa". Significa "pode não existir". Se o campo existir, ele precisa ser do tipo combinado. E quando eu vou usar um campo opcional, o TypeScript me obriga a tratar a possibilidade de ele não estar lá:
+
+```ts
+function saudacao(usuario: Usuario): string {
+  // usuario.apelido pode ser undefined, então trato os dois casos
+  const nomeExibido = usuario.apelido ?? usuario.nome;
+  return `Olá, ${nomeExibido}!`;
+}
+```
+
+O operador `??` quer dizer: "se o apelido não existir, usa o nome". É o equivalente a olhar a ficha, ver o campo apelido em branco e chamar a pessoa pelo nome mesmo. Sem esse cuidado, eu correria o risco de mostrar "Olá, undefined!" na tela — um erro clássico de quem está começando, e que eu já cometi estudando.
+
+## readonly: o campo que ninguém risca depois
+
+Tem campo de ficha que, depois de preenchido, ninguém deveria alterar: o número da matrícula, o código do pedido, o CPF. No TypeScript, quem protege esse campo é o `readonly`:
+
+```ts
+interface Pedido {
+  readonly id: number; // definido na criação, nunca muda
+  produto: string;
+  quantidade: number;
+}
+
+const pedido: Pedido = { id: 42, produto: "Teclado", quantidade: 1 };
+
+pedido.quantidade = 2; // permitido
+// pedido.id = 43; // erro: id é somente leitura
+```
+
+Se eu tentar mudar o `id`, o editor reclama antes de eu salvar o arquivo. Isso é útil porque, num programa que cresce, sempre aparece algum trecho de código que altera um objeto sem perceber que aquele campo era a identidade dele. O `readonly` transforma um combinado de boca — "gente, não mexe no id" — numa regra que a ferramenta fiscaliza por mim.
+
+## extends: reaproveitando a ficha base
+
+Na vida real, fichas se reaproveitam. A ficha de cliente e a ficha de funcionário compartilham nome, email e telefone; o que muda são os campos extras de cada uma. Em vez de repetir os campos comuns em todo lugar, eu declaro uma interface base e estendo:
+
+```ts
+interface Pessoa {
+  nome: string;
+  email: string;
+  telefone?: string;
+}
+
+// Cliente herda tudo de Pessoa e adiciona o que é só dele
+interface Cliente extends Pessoa {
+  readonly codigo: number;
+  limiteCredito: number;
+}
+
+// Funcionário também herda, com os campos dele
+interface Funcionario extends Pessoa {
+  cargo: string;
+  dataAdmissao: string;
+}
+
+const cliente: Cliente = {
+  codigo: 7,
+  nome: "Maria",
+  email: "maria@exemplo.com",
+  limiteCredito: 1500,
+};
+```
+
+O ganho não é só digitar menos. É ter um lugar único onde o combinado mora. Se um dia eu decidir que toda pessoa precisa de um campo `cidade`, eu adiciono em `Pessoa` e o TypeScript me mostra todos os lugares que precisam se ajustar. É como corrigir o modelo da ficha na gráfica: todas as cópias novas já saem certas, em vez de corrigir ficha por ficha na mão.
+
+<Callout type="success" title="Regra prática que estou usando nos estudos">
+  Começo com uma interface simples e honesta para cada objeto importante. Só adiciono campo opcional quando ele realmente pode faltar, e só uso `extends` quando dois objetos compartilham de verdade a mesma base. Contrato bom é contrato que descreve a realidade, não o que eu gostaria que ela fosse.
+</Callout>
+
+## Interface ou type? A resposta honesta para quem está começando
+
+Essa é a dúvida que aparece em todo fórum, e eu vou responder do jeito que eu gostaria de ter ouvido: para descrever a forma de um objeto, os dois funcionam, e a diferença prática no dia a dia de quem está começando é pequena.
+
+```ts
+// Com interface
+interface Produto {
+  nome: string;
+  preco: number;
+}
+
+// Com type, o mesmo objeto
+type ProdutoAlternativo = {
+  nome: string;
+  preco: number;
+};
+```
+
+Onde o `type` vai além é em coisas que não são objetos: ele consegue dar nome a uma união de possibilidades, a um texto literal ou a uma tupla.
+
+```ts
+// type aceita uniões: o status só pode ser um destes três textos
+type StatusPedido = "pendente" | "pago" | "entregue";
+
+// e também tipos simples com nome próprio
+type Preco = number;
+```
+
+A interface, por sua vez, tem o `extends` bem legível e o *declaration merging* (declarar a mesma interface duas vezes junta os campos), útil em biblioteca, mas que no meu estudo pode espalhar o contrato. A regra que adotei por enquanto, e que tem funcionado: **interface para a forma de objetos** (usuário, produto, pedido, as props de um componente) e **type para uniões e apelidos de tipos simples**. Não é lei, é convenção pessoal de estudo. O importante é escolher um critério e manter a consistência, porque código legível é código previsível — e previsibilidade, para quem estuda 30 minutos por noite e volta no dia seguinte, vale ouro.
+
+## Os erros que a interface me ensinou a evitar
+
+Os tropeços mais comuns que encontrei: achar que opcional e `null` são a mesma coisa (não são — se quero aceitar "sem valor", declaro `telefone?: string | null` e trato os casos); declarar a interface e não usá-la, porque contrato na gaveta não organiza nada; e criar uma interface gigante com vinte campos opcionais para "servir para tudo", que é a ficha única tentando cadastrar cliente, funcionário e fornecedor ao mesmo tempo. Ninguém sabe o que é obrigatório de verdade.
+
+E o erro mais importante: confiar que a interface valida dados externos. Ela não valida. Se os dados vêm de uma API ou de um formulário, a conferência em tempo de execução continua sendo responsabilidade minha. A interface organiza o que eu espero; a validação confirma o que chegou.
+
+## Um exercício de 30 minutos para fixar
+
+Se você também está estudando, deixo o exercício que fiz e que coube numa sessão só. Pegue um objeto que você já usa nos seus estudos — um produto, uma tarefa, um livro — e escreva a interface dele com pelo menos um campo `readonly` e um opcional. Depois crie dois objetos seguindo o contrato e tente, de propósito, quebrar cada regra: apague um campo obrigatório, troque o tipo de outro, tente alterar o `readonly`. Leia as mensagens de erro com calma. Elas são o fiscal do contrato falando com você, e aprender a ler essas mensagens é metade do aprendizado de TypeScript.
+
+## A lição que fica
+
+Eu vim de uma carreira em que formulário bem feito evitava retrabalho, e estou descobrindo que em programação acontece a mesma coisa, só que mais cedo: a interface pega o erro na hora de escrever, não na hora de usar. Ela não é burocracia nem enfeite para deixar o código "profissional". É um combinado escrito entre as partes do meu próprio programa: quem produz um objeto promete um formato, quem consome pode confiar nele.
+
+Ainda estou em transição de carreira, estudando Ciência da Computação e desenvolvimento, aprendendo Python e TypeScript um pouco por noite. Não falo como especialista; falo como quem está construindo a base. E, nessa base, a interface entrou para a lista das ideias simples que mudam o jogo: antes de escrever a lógica, desenhe a ficha. Se o contrato estiver claro, o resto do código fica muito mais fácil de escrever, de ler e de corrigir.
