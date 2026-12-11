@@ -1,0 +1,74 @@
+---
+title: "HP Motors: O Que Aprendi Separando o Front-end do Back-end"
+description: "HP Motors, meu projeto de gestão para loja de veículos: front em React e TypeScript, back em Django, e as lições de separar as duas metades."
+pubDate: 2026-12-11
+sameDayOrder: 0
+author: "Jeff"
+category: "Projetos"
+tags: ["projetos", "hp-motors", "react", "typescript", "django", "python"]
+image:
+  url: "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=1200"
+  alt: "Carro esportivo branco em primeiro plano dentro de uma garagem escura, com outros carros estacionados em plataformas ao fundo"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+## Uma loja de veículos cabe em dois repositórios
+
+Toda loja de veículos vive de quatro controles que não podem falhar: quem são os clientes, quais carros estão no estoque, o que foi vendido e como anda o dinheiro. Se um desses controles mora num caderno, outro numa planilha e outro na cabeça de alguém, a loja funciona — até o dia em que não funciona. Foi pensando nesse problema concreto que nasceu o **HP Motors**, um dos meus projetos de estudo: um sistema de gestão para loja de veículos, cobrindo clientes, estoque, vendas e finanças.
+
+Antes de qualquer empolgação, a honestidade de sempre neste blog: o HP Motors é um projeto meu, de estudo aplicado. Não é produto de empresa, não me deu cargo de desenvolvedor e não está rodando na loja de ninguém. Estou em transição de carreira — Exército de 2014 a 2022, gestão de operações de telecom de 2022 a 2025, hoje estudando Ciência da Computação e desenvolvimento nos meus 30 minutos por noite. O valor do projeto, para mim, está no que ele me obriga a aprender construindo. E a maior lição dele até aqui foi uma decisão de arquitetura que parece simples no papel: **separar o front-end do back-end**, em dois repositórios distintos.
+
+## As duas metades do projeto
+
+O HP Motors vive em dois repositórios:
+
+- **`hp-motors-front-main`** — o front-end, feito com **TypeScript, React e Vite**. É a parte que o usuário vê e toca: telas, formulários, listas, botões.
+- **`hp-motors-back-main`** — o back-end, feito com **Django** (o framework web em Python), responsável pela gestão de clientes, estoque, vendas e finanças: as regras, os dados e a segurança do que pode ou não ser feito.
+
+Quem acompanha o blog sabe que eu já escrevi sobre organizar projetos no GitHub e sobre a analogia do restaurante para explicar API REST. O HP Motors é onde essas ideias saíram do texto e viraram prática: o front-end é o salão e o cardápio; o back-end é a cozinha e a despensa. O garçom que leva o pedido de um lado para o outro é a API — as requisições que o React faz e o Django responde.
+
+## Por que separar? O que eu ganharia juntando tudo?
+
+Quando comecei a estudar, minha vontade era colocar tudo num lugar só: um projeto único, uma pasta, acabou. Parecia mais simples — e, para um exercício pequeno, é mesmo. Mas um sistema de gestão, mesmo de estudo, tem partes que mudam por motivos diferentes e em ritmos diferentes. Separar me deu quatro ganhos concretos:
+
+**1. Cada metade usa a ferramenta certa para o seu trabalho.** Tela pede React: componentes que se repetem — uma lista de veículos, um formulário de cliente — viram peças reutilizáveis, e o TypeScript confere os tipos dos dados antes de o código rodar, pegando erro cedo. Regra de negócio e banco de dados pedem Django: ele já traz estrutura pronta para modelar clientes, estoque e vendas, com o Python que eu estou aprendendo como linguagem principal de estudo.
+
+**2. Eu consigo estudar uma metade de cada vez.** Nos meus 30 minutos por noite, foco é tudo. Numa noite eu mexo só nas telas; na outra, só nas regras do back. Como os repositórios são separados, o que eu quebro de um lado não bagunça o outro, e o histórico de cada um conta a história daquela metade.
+
+**3. A fronteira entre as metades me obriga a pensar no contrato.** Quando front e back moram juntos e misturados, é fácil a tela "enxergar" o banco direto e fazer o que quer. Separados, tudo passa pela API: o front pede, o back decide. Isso me força a definir o que cada pedido carrega e o que cada resposta devolve — o mesmo tipo de contrato que eu estudei nas interfaces do TypeScript. Contrato claro é o que permite trocar uma metade sem reescrever a outra.
+
+**4. Segurança fica no lugar certo.** Preço, estoque e finanças não podem depender do que o navegador diz. Se a tela manda "vendi este carro por tanto", quem confere se o carro existe, se está disponível e se o valor faz sentido é o back-end. O front-end apresenta; o back-end decide. Aprendi essa lição também em outro projeto meu, a Fany Cosméticos, e ela vale para qualquer sistema que lide com dinheiro ou estoque: **o navegador não é autoridade**.
+
+<Callout type="info" title="Front apresenta, back decide">
+Essa frase virou meu critério rápido ao construir: se a decisão envolve dinheiro, estoque ou permissão, ela mora no back-end. O front-end pode até conferir para dar retorno rápido ao usuário, mas a palavra final é sempre do servidor.
+</Callout>
+
+## O preço da separação: nem tudo é ganho
+
+Seria desonesto vender a separação como só vantagem. Ela cobra um preço, e eu paguei cada item dele estudando:
+
+- **Dois projetos para manter de pé.** Para testar o sistema inteiro, preciso subir o back-end e o front-end, cada um do seu jeito. No começo, eu perdia metade da sessão de estudo só lembrando como ligar tudo.
+- **O contrato pode desencontrar.** Se eu mudo o formato de uma resposta no Django e esqueço de ajustar o React, a tela quebra de um jeito confuso. Metades separadas exigem disciplina de quem mantém as duas — no caso, eu mesmo, à noite, cansado.
+- **Mais peças para entender.** Autenticação, por exemplo, deixa de ser "a tela sabe quem logou" e vira uma conversa entre as metades a cada pedido. É mais correto, mas é mais conceito para aprender de uma vez.
+
+A conclusão honesta é que separar faz sentido quando o sistema tem tamanho e vida para justificar — um sistema de gestão com quatro áreas, como o HP Motors, tem. Para uma página simples ou um exercício de fim de semana, separar seria complicar à toa. Arquitetura boa não é a mais sofisticada; é a que combina com o problema.
+
+## O que a gestão de operações me ensinou aqui
+
+Tem uma coisa que eu reconheço da minha vida anterior nessa divisão. Na gestão de equipes de campo, o trabalho também tinha duas metades: quem estava na rua executando e quem estava na base controlando — ordens, materiais, indicadores. Quando as duas metades se comunicavam por um processo claro, a operação fluía. Quando cada um guardava sua própria versão da verdade, aparecia retrabalho: equipe enviada para endereço já atendido, material baixado duas vezes.
+
+Front e back separados, conversando por API, são a mesma disciplina com outro nome: **uma única fonte da verdade** (o back-end e seu banco de dados), **um canal claro de comunicação** (a API) e **cada lado fazendo o que sabe fazer** (tela de um lado, regra do outro). Eu não aprendi isso num livro de arquitetura; aprendi apanhando de operação real e depois reconhecendo o padrão no código. Essa ponte entre a experiência que eu já tenho e a profissão que estou aprendendo é, para mim, o maior ativo dessa transição.
+
+<Callout type="success" title="Se você também está estudando com projeto próprio">
+Escolha um problema real e pequeno o bastante para caber no seu tempo — uma loja, um controle de estoque, uma agenda. Problema real obriga decisões reais, e decisão real é onde o aprendizado mora. Tutorial ensina a ferramenta; projeto ensina o julgamento.
+</Callout>
+
+## Onde o HP Motors está e para onde vai
+
+Hoje, o HP Motors é o que ele é: um projeto de estudo com as duas metades estruturadas — front em React e TypeScript com Vite, back em Django cuidando de clientes, estoque, vendas e finanças. Não vou inventar aqui uma lista de funcionalidades prontas nem prometer lançamento: o que existe é a base e o aprendizado acumulado, e é isso que este blog registra.
+
+Os próximos passos, na ordem em que fazem sentido para o meu estudo, são amadurecer o contrato entre as metades, caprichar nas telas que eu mais uso nos testes e escrever testes para as regras que não podem falhar — estoque e venda, principalmente. Sem pressa e sem fingir que é outra coisa: 30 minutos por noite, um problema de cada vez.
+
+Se você está em transição como eu, fica a lição que o HP Motors me deu até aqui: **separar as responsabilidades — na tela e no servidor, como na rua e na base — não é burocracia de programador. É o que permite cada parte fazer bem o seu trabalho sem pisar no da outra.** E projeto próprio, mesmo pequeno, mesmo inacabado, é o melhor laboratório para aprender isso com as próprias mãos.
