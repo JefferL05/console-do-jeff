@@ -28,6 +28,9 @@ const sides = { west: 'Oeste', east: 'Leste', store: 'Guardar', idle: 'Parado' }
 const phases = { idle: 'disponível', pickup: 'buscando', loading: 'carregando', delivery: 'em viagem', unloading: 'entregando', returning: 'retornando' };
 let campaign, operation = null, locked = false, storageBlocked = false, lastSave = 0, lastUI = 0, lastPanels = 0, previous = performance.now(), accumulator = 0;
 let townMessage = 'Reserve capital: cada expedição recebe $ 2.400 do patrimônio. Melhorias da oficina valem para novas operações.';
+// Duas telas: 'cidade' (Central de Operações) e 'operacao' (gameplay em
+// tela cheia). A página sempre abre na cidade; o botão Jogar entra no campo.
+let screen = 'cidade';
 let view = { tool: 'scan', panel: 'explore', source: null, preview: null, route: [], cursor: { x: 180, y: 210 }, townModule: 'prefeitura', sheetOpen: true, context: null };
 let auctionSeen = false;
 let activeSlot = 0, pendingImport = null;
@@ -51,7 +54,7 @@ function freshCampaign() {
   return createCampaign(crypto.getRandomValues(new Uint32Array(1))[0], legacy);
 }
 function load() {
-  operation = null; reportShown = false; locked = false; storageBlocked = false;
+  operation = null; screen = 'cidade'; reportShown = false; locked = false; storageBlocked = false;
   view.preview = null; view.source = null; view.route = [];
   try {
     const raw = localStorage.getItem(slotKey(activeSlot));
@@ -70,14 +73,13 @@ function save() {
   try { writeSlot(localStorage, activeSlot, encode(campaign, operation)); text('save-state', `Espaço ${activeSlot + 1} salvo às ${new Date().toLocaleTimeString('pt-BR')} · cópia anterior preservada`); return true; }
   catch { text('save-state', 'Não foi possível salvar. Mantenha esta aba aberta para preservar a sessão.'); return false; }
 }
-function tell(message) { if (operation) text('operation-notice', message); else { townMessage = message; text('town-message', message); } }
+function tell(message) { if (operation && screen === 'operacao') text('operation-notice', message); else { townMessage = message; text('town-message', message); } }
 function pause() { if (operation && !operation.ended) operation.paused = true; accumulator = 0; save(); updateHUD(); }
 function showDialog(id) { pause(); $(id).showModal(); }
 function focusField(point) {
   view.cursor = { x: point.x, y: point.y };
   renderer.focusPoint(point.x, point.y, Math.max(renderer.zoom, innerWidth < 760 ? 2.5 : 1.5));
   text('zoom-level', `${renderer.zoom}×`);
-  $('enterprise-canvas').scrollIntoView({ block: 'center', behavior: 'auto' });
   $('enterprise-canvas').focus({ preventScroll: true });
 }
 function renderSlots() {
@@ -96,13 +98,19 @@ function restoreBackup() {
   try {
     restoreSlot(localStorage, activeSlot);
     for (const dialog of document.querySelectorAll('dialog')) dialog.close();
-    $('econ-toggle').addEventListener('click', () => {
+    load(); showScreen(); text('save-state', `Espaço ${activeSlot + 1}: cópia anterior recuperada. A operação foi pausada.`);
+  } catch (error) { text($('saves-dialog').open ? 'slot-message' : 'save-state', error.message); }
+}
+// Setup de apresentação (antes preso por engano dentro de restoreBackup, o
+// que impedia recolher o painel econômico e fechar folha/contexto na
+// abertura normal da página).
+$('econ-toggle').addEventListener('click', () => {
   const body = $('econ-body'), open = body.hidden;
   body.hidden = !open;
   $('econ-toggle').setAttribute('aria-expanded', String(open));
   text('econ-toggle', open ? 'Recolher' : 'Expandir');
 });
-if (innerWidth <= 760) { $('econ-body').hidden = true; $('econ-toggle').setAttribute('aria-expanded', 'false'); text('econ-toggle', 'Expandir'); }
+if (innerWidth <= 860) { $('econ-body').hidden = true; $('econ-toggle').setAttribute('aria-expanded', 'false'); text('econ-toggle', 'Expandir'); }
 $('sheet-close').addEventListener('click', () => setSheet(false));
 $('context-close').addEventListener('click', () => selectContext(null));
 document.addEventListener('keydown', event => {
@@ -112,12 +120,11 @@ document.addEventListener('keydown', event => {
     const [kind, id] = itemNode.dataset.context.split(':');
     selectContext(kind, id);
   }
+  // Escape na gameplay (sem prévia e sem diálogo aberto) volta à cidade.
+  if (event.key === 'Escape' && screen === 'operacao' && !view.preview && !document.querySelector('dialog[open]')) backToTown();
 });
 try { if (localStorage.getItem('ouro-subsolo-reduced-motion-v1') === 'true') document.body.classList.add('reduced-motion'); } catch { /* Preferência do sistema continua valendo. */ }
 setTownModule(view.townModule);
-load(); showScreen(); text('save-state', `Espaço ${activeSlot + 1}: cópia anterior recuperada. A operação foi pausada.`);
-  } catch (error) { text($('saves-dialog').open ? 'slot-message' : 'save-state', error.message); }
-}
 // --- Central de Operações: camada de apresentação da HUD -----------------
 // Nada aqui altera regras, economia ou saves: só lê o estado existente e
 // reorganiza a tela (módulos da cidade, barra inferior, painel contextual).
@@ -250,8 +257,8 @@ function renderTown() {
   if (c.finished) { const winner = standings(c)[0]; text('winner', winner.player ? 'A cidade escolheu você!' : `${winner.name.split(' — ')[0]} conquistou a cidade.`); }
   $('plots').innerHTML = c.plots.map(p => `<button data-action="${p.id === 3 ? 'safe' : 'plot'}" data-id="${p.id}"${disabled(frozen || p.owner !== null)}><b>${p.id === 3 ? 'Lote municipal · $ 300' : `Concessão ${p.id + 1} · leilão`}</b><small>Indícios: ${'◆'.repeat(p.rating)}${'◇'.repeat(3 - p.rating)} · ${p.owner === null ? 'disponível' : p.owner === 'player' ? 'seu terreno' : escape(c.rivals[p.owner].name.split(' — ')[0])}</small></button>`).join('');
   $('difficulty').value = c.difficulty; $('difficulty').disabled = frozen;
-  $('launch').disabled = c.finished || c.leased === null || !!c.auction || c.cash < RULES.operationBudget;
-  text('launch', c.leased === null ? 'Arrende um terreno para começar' : `Iniciar operação · investir ${money(RULES.operationBudget)}`);
+  $('launch').disabled = !!operation || c.finished || c.leased === null || !!c.auction || c.cash < RULES.operationBudget;
+  text('launch', operation ? 'Operação em andamento — toque em ▶ Jogar' : c.leased === null ? 'Arrende um terreno para começar' : `Iniciar operação · investir ${money(RULES.operationBudget)}`);
   $('auction').hidden = !c.auction;
   if (c.auction) {
     const a = c.auction, leader = a.leader === null ? 'Sem lances' : a.leader === 'player' ? 'Você lidera' : `${c.rivals[a.leader].name} lidera`;
@@ -270,12 +277,37 @@ function renderTown() {
     const portrait = `<svg class="rival-portrait" viewBox="0 0 60 70" aria-hidden="true"><rect width="60" height="70" rx="12" fill="${colors[0]}"/><path d="M9 70Q9 45 30 45Q51 45 51 70" fill="${colors[2]}"/><ellipse cx="30" cy="30" rx="14" ry="18" fill="${colors[1]}"/><path d="M15 25Q14 5 30 8Q47 5 46 25L39 17L21 20Z" fill="${colors[2]}"/><circle cx="25" cy="30" r="1.5" fill="#24352b"/><circle cx="36" cy="30" r="1.5" fill="#24352b"/><path d="M25 40Q30 44 36 39" fill="none" stroke="#653f2c" stroke-width="2"/>${rival.style === 'expansion' ? '<path d="M9 20H51M17 19V9H42V19" stroke="#eacb83" fill="#c19857" stroke-width="4"/>' : rival.style === 'speculator' ? '<circle cx="36" cy="30" r="5" stroke="#ebd297" fill="none"/>' : ''}</svg>`;
     return `<div class="item rival-card">${portrait}<div><h3>${escape(`${i + 1}. ${r.name}`)}</h3><p>${r.shares}% · patrimônio ${money(r.wealth)} · resultado anterior ${money(rival.lastProfit)}</p><p class="rival-quote">“${escape(rivalComment(rival))}”</p></div></div>`;
   }).join('');
+  updatePlayButton();
   $('season-history').innerHTML = c.history.length ? [...c.history].reverse().map(h => item(`Temporada ${h.season + 1} · ${REGIONS[h.region].name}`, `Resultado após terreno: ${money(h.profit)} · ${h.medals} medalha(s) · bônus ${money(h.bonus)} · ${h.sold.toFixed(0)} b vendidos`)).join('') : '<p>Seu primeiro resultado aparecerá aqui.</p>';
 }
+function updatePlayButton() {
+  const c = campaign, button = $('play-operation');
+  if (!button || !c) return;
+  if (c.finished) { button.disabled = true; text('play-operation', 'Campanha encerrada'); text('play-hint', 'O resultado final está na cidade.'); return; }
+  button.disabled = false;
+  if (operation?.ended) { text('play-operation', '▶ Ver resultado da operação'); text('play-hint', 'O balanço aguarda sua confirmação.'); }
+  else if (operation) { text('play-operation', '▶ Continuar operação'); text('play-hint', `${REGIONS[operation.region].name} · temporada ${operation.season + 1} · ${operation.paused ? 'pausada' : 'em andamento'}`); }
+  else if (c.auction) { text('play-operation', '▶ Jogar — conclua o leilão'); text('play-hint', 'O leilão aberto está na Prefeitura.'); }
+  else if (c.leased !== null && c.cash < RULES.operationBudget) { text('play-operation', '▶ Jogar — capital insuficiente'); text('play-hint', `A operação pede ${money(RULES.operationBudget)}; o Banco pode emprestar.`); }
+  else if (c.leased !== null) { text('play-operation', '▶ Jogar operação'); text('play-hint', `Investir ${money(RULES.operationBudget)} · ${REGIONS[c.region].name} · temporada ${c.season + 1}`); }
+  else { text('play-operation', '▶ Jogar — arrende um terreno'); text('play-hint', 'Escolha uma concessão na Prefeitura para começar.'); }
+}
+function setScreen(name) { screen = name; showScreen(); }
+function backToTown() { if (operation && !operation.ended) pause(); setScreen('cidade'); }
 function showScreen() {
-  $('town').hidden = !!operation; $('operation').hidden = !operation;
-  if (operation) { renderer.resize(); updateHUD(); renderPanels(true); if (operation.ended && !reportShown) renderReport(); }
-  else renderTown();
+  if (!operation) screen = 'cidade';
+  const inGame = screen === 'operacao' && !!operation;
+  document.body.dataset.screen = inGame ? 'operacao' : 'cidade';
+  $('town').hidden = inGame; $('operation').hidden = !inGame;
+  document.querySelector('.masthead').hidden = inGame;
+  $('econ-panel').hidden = inGame; $('play-bar').hidden = inGame;
+  if (inGame) {
+    // O canvas acabou de ganhar o tamanho da tela de gameplay: recalcula
+    // dimensões/DPR antes de desenhar (o ResizeObserver também acompanha).
+    renderer.resize(); updateHUD(); renderPanels(true);
+    if (operation.ended && !reportShown) renderReport();
+  } else renderTown();
+  updatePlayButton();
 }
 function setPanel(panel) {
   view.panel = panelCategory(panel);
@@ -470,12 +502,32 @@ $('skip-guide').addEventListener('click', () => { if (operation) { operation.gui
 for (const [id, callback] of Object.entries({
   bid: () => bid(campaign), 'finish-auction': () => finishAuction(campaign), 'shares-auction': () => startAuction(campaign, 'shares'), borrow: () => bank(campaign, 'borrow'), repay: () => bank(campaign, 'repay'),
 })) $(id).addEventListener('click', () => { if (operation || locked) return; const ok = callback(); townMessage = ok ? 'Patrimônio e decisões atualizados.' : 'Ação indisponível. Preserve capital para operar.'; save(); renderTown(); });
-$('launch').addEventListener('click', () => {
+function startOperation() {
   if (operation || locked) return;
   operation = launchOperation(campaign); if (!operation) return;
   view = { tool: 'scan', panel: 'explore', source: null, preview: null, route: [], cursor: { x: 180, y: 210 }, townModule: view.townModule, sheetOpen: true, context: null }; reportShown = false;
-  renderer.setZoom(1); renderer.pan = { x: 0, y: 0 }; previous = performance.now(); accumulator = 0; setPanel('explore'); selectTool('scan'); showScreen(); save();
+  renderer.setZoom(1); renderer.pan = { x: 0, y: 0 }; previous = performance.now(); accumulator = 0; setPanel('explore'); selectTool('scan');
+  screen = 'operacao'; showScreen(); save();
+}
+$('launch').addEventListener('click', startOperation);
+$('play-operation').addEventListener('click', () => {
+  if (locked || campaign.finished) return;
+  if (operation) { setScreen('operacao'); return; }
+  if (campaign.auction || campaign.leased === null) {
+    setTownModule('prefeitura');
+    tell(campaign.auction ? 'Conclua o leilão na Prefeitura: quem lidera fica com o terreno ao encerrar.' : 'Arrende um terreno na Prefeitura para liberar a operação.');
+    document.querySelector('[data-module-panel="prefeitura"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  if (campaign.cash < RULES.operationBudget) {
+    setTownModule('banco');
+    tell(`Capital insuficiente para operar (${money(RULES.operationBudget)}). O Banco empresta em parcelas de $ 1.000.`);
+    document.querySelector('[data-module-panel="banco"]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  startOperation();
 });
+$('back-town').addEventListener('click', backToTown);
 $('confirm-action').addEventListener('click', confirmAction);
 $('cancel-action').addEventListener('click', () => { view.preview = null; view.route = []; updatePreview(); tell('Prévia cancelada. Nenhum custo cobrado.'); });
 $('route-mode').addEventListener('change', () => selectTool('pipe'));
@@ -588,7 +640,7 @@ function frame(now) {
       accumulator += elapsed;
       while (accumulator >= RULES.step) { stepOperation(operation); accumulator -= RULES.step; }
     } else accumulator = 0;
-    if (now - lastRender >= 1000 / (operation.paused ? 12 : renderer.quality?.fps || 60)) { renderer.draw(operation, view); lastRender = now; }
+    if (screen === 'operacao' && now - lastRender >= 1000 / (operation.paused ? 12 : renderer.quality?.fps || 60)) { renderer.draw(operation, view); lastRender = now; }
     if (now - lastUI > 150) { updateHUD(); lastUI = now; }
     if (now - lastPanels > 900) { renderPanels(); lastPanels = now; }
     if (now - lastSave > 5000) { save(); lastSave = now; }
@@ -606,6 +658,7 @@ if (isAndroid()) {
     back: () => {
       if (view.preview) { view.preview = null; view.route = []; updatePreview(); return true; }
       if (document.body.classList.contains('mobile-controls-open')) { document.body.classList.remove('mobile-controls-open'); document.body.classList.add('mobile-controls-collapsed'); return true; }
+      if (screen === 'operacao') { backToTown(); return true; }
       if (operation && !operation.paused && !operation.ended) { pause(); return true; }
       return false;
     },
