@@ -1,0 +1,168 @@
+---
+title: "Erros em Python: Como Ler a Mensagem Vermelha Sem Entrar em Pânico"
+description: "Traceback, try e except explicados para iniciantes: como ler o erro do Python de baixo para cima e tratar exceções sem esconder o problema."
+pubDate: 2026-12-11
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "erros", "try-except", "traceback", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1504639725590-34d0984388bd?w=1200"
+  alt: "Monitor com código colorido em um editor escuro, com um par de óculos apoiado na frente da tela refletindo as linhas de código"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+## A primeira parede de texto vermelho
+
+Eu lembro da sensação. Escrevi meu código de estudo, apertei para rodar, cheio de confiança — e a tela respondeu com uma parede de texto vermelho, em inglês, cheia de caminhos de arquivo e palavras que eu nunca tinha visto. Minha primeira reação foi a de quase todo iniciante: "quebrei tudo". A segunda foi fechar e fingir que não era comigo.
+
+Com o tempo, estudando Python nos meus 30 minutos por noite, percebi uma coisa que mudou minha relação com erro: **aquela parede vermelha não é um xingamento. É um relatório.** O Python está me dizendo, com bastante precisão, onde parou, por que parou e qual linha causou o problema. Eu só não sabia ler o relatório. E ler relatório é uma habilidade que eu já tinha de outra vida: no Exército, entre 2014 e 2022, e depois na gestão de operações de telecom, entre 2022 e 2025, ocorrência bem registrada era metade da solução. Ocorrência vaga — "deu problema aí" — não resolvia nada.
+
+Este post é sobre aprender a ler esse relatório e, depois, sobre o `try` e o `except`: as ferramentas para o programa lidar com o imprevisto sem cair de cara no chão.
+
+## O traceback: leia de baixo para cima
+
+Quando um erro acontece e ninguém trata, o Python imprime o **traceback**: o rastro do caminho que o programa fez até tropeçar. Um exemplo clássico:
+
+```python
+idade = int("trinta e um")
+print(idade)
+```
+
+Rodando isso, aparece algo assim:
+
+```text
+Traceback (most recent call last):
+  File "estudo.py", line 1, in <module>
+    idade = int("trinta e um")
+ValueError: invalid literal for int() with base 10: 'trinta e um'
+```
+
+Parece assustador, mas a leitura é simples se você for **de baixo para cima**:
+
+1. **A última linha é o resumo da ocorrência**: o tipo do erro e a explicação. Aqui, `ValueError`: tentei converter o texto "trinta e um" para número inteiro, e isso não é um número válido.
+2. **A linha acima mostra o código exato que tropeçou**: `idade = int("trinta e um")`.
+3. **Acima disso, o arquivo e o número da linha**: `estudo.py`, linha 1. É o endereço do problema.
+
+Pronto. Em três olhadas, eu sei o quê, onde e por quê. O resto do traceback, quando o programa é maior, mostra a cadeia de funções que chamaram umas às outras até chegar ali — como o registro de quem passou a ocorrência para quem. Para quem está começando, a última linha e a linha do código já resolvem a maioria dos casos.
+
+<Callout type="info" title="Erro não é fracasso, é informação">
+Programa que mostra erro está te ajudando: ele parou no lugar certo e contou o motivo. O erro perigoso de verdade é o silencioso — o programa roda até o fim, não reclama de nada, e entrega o resultado errado.
+</Callout>
+
+## Os erros que mais aparecem no começo
+
+Depois de alguns meses de estudo, percebi que os mesmos nomes voltam sempre. Conhecer os principais já tira metade do susto:
+
+- **`SyntaxError`**: escrevi algo que o Python nem consegue ler — esqueceu os dois-pontos, fechou parêntese errado, indentação torta. É erro de escrita, detectado antes de rodar.
+- **`NameError`**: usei um nome que não existe. Geralmente digitei a variável errado ou usei antes de criar. A caixa com aquela etiqueta não foi criada.
+- **`TypeError`**: tentei uma operação com tipos que não combinam, como somar número com texto.
+- **`ValueError`**: o tipo está certo, mas o valor não serve — como converter "trinta e um" para inteiro.
+- **`ZeroDivisionError`**: dividi por zero. O nome já entrega tudo.
+- **`IndexError`**: pedi uma posição que não existe numa lista, como o item 10 de uma lista com 3 itens.
+- **`KeyError`**: pedi uma chave que não existe num dicionário.
+
+Repara que cada nome já é uma pista do que procurar. `NameError`? Confira a grafia das variáveis. `IndexError`? Confira o tamanho da lista. O relatório vem com o diagnóstico no título — igual a uma ordem de serviço bem preenchida, em que o campo "tipo de ocorrência" já direciona quem vai atender.
+
+## try e except: plano B para o imprevisto
+
+Ler o erro resolve o meu código de estudo. Mas programa que outras pessoas usam não pode simplesmente cair e mostrar parede vermelha quando alguém digita algo inesperado. É aí que entram o `try` e o `except`, que em português seria algo como "tente isto; se der esse problema, faça aquilo".
+
+```python
+texto = input("Digite sua idade: ")
+
+try:
+    idade = int(texto)
+    print(f"Você tem {idade} anos.")
+except ValueError:
+    print("Isso não parece um número. Tente de novo, só com dígitos.")
+```
+
+O bloco `try` guarda o código arriscado: converter o que a pessoa digitou. Se a conversão funcionar, o programa segue normalmente. Se der `ValueError` — a pessoa digitou letras, por exemplo —, o Python pula direto para o bloco `except` correspondente e executa o plano B: uma mensagem clara, em português, sem parede vermelha.
+
+Pensa numa operação de campo: a equipe sai com um plano principal e um plano alternativo para o caso de o endereço estar errado ou o cliente não estar em casa. Ninguém chama isso de "esconder o problema"; chama de **preparação**. O `try/except` é o plano alternativo do código: ele não impede o imprevisto, mas decide de antemão o que fazer quando ele acontecer.
+
+## O erro de esconder o erro
+
+Existe um jeito errado de usar isso, e eu já caí nele estudando: capturar tudo e não fazer nada.
+
+```python
+# Não faça isso
+try:
+    idade = int(texto)
+except:
+    pass
+```
+
+Esse `except` pelado, com `pass` dentro, engole qualquer erro em silêncio. O programa continua rodando como se nada tivesse acontecido, mas a variável `idade` talvez nem exista, e o problema reaparece depois, longe da causa, muito mais difícil de rastrear. É o equivalente a uma equipe que fecha a ordem de serviço como "concluída" sem ter resolvido: no papel está tudo verde, na rua o cliente continua sem sinal.
+
+As regras que eu sigo hoje, aprendidas errando:
+
+- **Capture o erro específico**, não todos: `except ValueError`, não `except` sozinho. Assim, um erro diferente — um bug meu, por exemplo — continua aparecendo e me avisando.
+- **No plano B, faça algo útil**: avisar a pessoa, pedir de novo, usar um valor padrão consciente. Nunca silêncio total.
+- **Não use try/except para esconder bug de lógica**. Se o erro é porque meu código está errado, o certo é corrigir o código, não colocar um curativo.
+
+<Callout type="success" title="Pergunta que eu me faço">
+Antes de escrever um `except`, pergunto: "esse erro pode acontecer mesmo com o código certo, por causa de algo de fora — digitação, arquivo que falta, conexão que caiu?" Se sim, tratar faz sentido. Se o erro só acontece porque eu escrevi errado, o tratamento é corrigir a escrita.
+</Callout>
+
+## finally e else: os coadjuvantes úteis
+
+O `try` tem dois companheiros que aparecem menos, mas resolvem situações concretas.
+
+O `else` roda só quando **não** houve erro:
+
+```python
+try:
+    idade = int(texto)
+except ValueError:
+    print("Número inválido.")
+else:
+    print(f"Idade registrada: {idade}")
+```
+
+O `finally` roda **sempre**, dando erro ou não. Ele serve para arrumar a casa: fechar um arquivo, encerrar uma conexão, registrar que a tentativa terminou.
+
+```python
+try:
+    arquivo = open("notas.txt")
+    conteudo = arquivo.read()
+except FileNotFoundError:
+    print("Arquivo de notas não encontrado.")
+finally:
+    print("Tentativa de leitura encerrada.")
+```
+
+Não uso os dois em todo código, e você também não precisa. Mas saber que existem evita gambiarra quando a situação pede.
+
+## Um exemplo mais próximo da vida real
+
+Juntando tudo num mini programa de registro, do tipo que eu escreveria para praticar:
+
+```python
+def registrar_quantidade(texto):
+    try:
+        quantidade = int(texto)
+    except ValueError:
+        return "Quantidade inválida: digite apenas números inteiros."
+
+    if quantidade < 0:
+        return "Quantidade não pode ser negativa."
+
+    return f"Quantidade registrada: {quantidade} itens."
+
+
+print(registrar_quantidade("47"))    # Quantidade registrada: 47 itens.
+print(registrar_quantidade("abc"))   # Quantidade inválida...
+print(registrar_quantidade("-5"))    # Quantidade não pode ser negativa.
+```
+
+Repara na divisão de responsabilidades: o `try/except` cuida do que vem de fora e pode vir torto (texto que não é número); a condicional cuida da regra do negócio (quantidade negativa não faz sentido). Misturar os dois vira bagunça; separar deixa cada parte fácil de entender e de testar.
+
+## A lição que fica
+
+Eu passei anos em operações em que problema bem registrado era problema meio resolvido. Programando, descobri que é igual: a mensagem de erro é o registro da ocorrência, completo e honesto, entregue de graça. Quem aprende a ler de baixo para cima para de temer a parede vermelha e começa a usá-la como mapa.
+
+Então, da próxima vez que o Python gritar com você, respira e lê a última linha. Ela quase sempre já diz o que aconteceu. E quando o imprevisto for do mundo real — digitação errada, arquivo sumido —, prepare o plano B com `try` e `except`, tratando o erro específico e avisando com clareza. Erro tratado com honestidade é sinal de programa bem feito, não de programa fraco.

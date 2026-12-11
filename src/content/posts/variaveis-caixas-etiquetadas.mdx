@@ -1,0 +1,136 @@
+---
+title: "Variáveis: Caixas Etiquetadas Que Guardam o Que o Programa Precisa Lembrar"
+description: "Variável explicada para iniciantes: o que é, como nomear bem e por que ela muda de valor, com analogia de depósito e exemplos simples em Python."
+pubDate: 2026-12-11
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["fundamentos", "variaveis", "python", "logica", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1553413077-190dd305871c?w=1200"
+  alt: "Corredor longo de um depósito com prateleiras altas dos dois lados, cheias de caixas empilhadas e etiquetadas"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+## O depósito sem etiqueta é um pesadelo conhecido
+
+Quem já trabalhou com estoque conhece a cena: um depósito cheio de caixas, todas parecidas, e nenhuma etiqueta. O material está lá dentro, em algum lugar. O problema não é guardar — é encontrar depois, saber o que tem em cada caixa e ter certeza de que ninguém trocou o conteúdo no meio do caminho. Eu vi isso de perto no Exército, entre 2014 e 2022, conferindo material e equipamento, e depois na gestão de operações de telecom, entre 2022 e 2025, acompanhando equipes e ordens de serviço. Depósito organizado não é frescura: é o que separa um trabalho que flui de um trabalho que trava.
+
+Quando comecei a estudar programação — hoje estudo Ciência da Computação e desenvolvimento, aprendendo Python nos meus 30 minutos de estudo por noite —, percebi que o computador tem exatamente o mesmo problema. Ele precisa guardar informações para usar depois: um nome, um preço, uma quantidade, o resultado de uma conta. E a solução que a programação inventou para isso é a mesma do depósito bem organizado: **uma caixa com etiqueta**. Essa caixa se chama **variável**.
+
+## O que é uma variável, sem enrolação
+
+Uma variável é um nome que você dá para um valor guardado na memória do computador. Só isso. Você escolhe a etiqueta, coloca um conteúdo dentro, e depois, sempre que precisar daquele conteúdo, chama pela etiqueta em vez de repetir o valor.
+
+Em Python, criar uma variável é escrever o nome, um sinal de igual e o valor:
+
+```python
+nome = "Jeff"
+idade = 31
+saldo = 150.50
+estudando = True
+```
+
+Lê essas linhas como quem etiqueta caixas: a caixa chamada `nome` guarda o texto "Jeff"; a caixa `idade` guarda o número 31; a caixa `saldo` guarda 150.50; a caixa `estudando` guarda `True`, que é o jeito do Python dizer "verdadeiro". A partir daí, quando o programa precisa da idade, ele não precisa que eu digite 31 de novo: ele abre a caixa `idade`.
+
+Repara num detalhe que me confundiu no começo: o sinal de igual aqui **não** significa "é igual a", como na matemática da escola. Ele significa **"guarde isto aqui dentro"**. É uma ordem, não uma comparação. Quando eu escrevo `idade = 31`, estou mandando: pegue o valor 31 e guarde na caixa chamada idade. Essa leitura muda tudo, porque explica a característica mais importante da variável, que vem a seguir.
+
+## Por que ela se chama variável: o conteúdo pode mudar
+
+O nome não é à toa. Variável é variável porque o conteúdo da caixa pode ser trocado. A etiqueta continua a mesma; o que está dentro, não.
+
+```python
+estoque = 50
+print(estoque)  # mostra 50
+
+estoque = 47
+print(estoque)  # agora mostra 47
+```
+
+Na primeira linha, guardei 50 na caixa `estoque`. Depois, vendi três itens e guardei 47 na mesma caixa, por cima do valor antigo. O 50 sumiu — caixa de variável guarda um conteúdo de cada vez, e o novo substitui o velho sem cerimônia.
+
+É aqui que muita gente trava no começo, e eu travei também: na matemática, se `x` vale 50, ele não pode "passar a valer" 47 na linha seguinte. Na programação pode, porque não é uma igualdade eterna: é uma caixa sendo reutilizada. Pensa no quadro de avisos de uma unidade ou de uma central de operações: de manhã está escrito o efetivo do dia; à tarde, alguém apaga e escreve o número atualizado. O quadro é o mesmo. O recado mudou.
+
+<Callout type="info" title="A leitura que destrava">
+Leia o sinal de igual como "recebe": `estoque = 47` é "estoque recebe 47". Com essa leitura, trocar o valor deixa de parecer erro e passa a ser exatamente o que a variável foi feita para fazer.
+</Callout>
+
+## A caixa aceita conteúdos de tipos diferentes
+
+Nem toda caixa do depósito guarda a mesma coisa: uma guarda cabo, outra guarda conector, outra guarda ferramenta. Com variáveis acontece igual — cada valor tem um **tipo**, e o tipo define o que você pode fazer com ele.
+
+Os tipos que mais aparecem no começo são quatro:
+
+- **Texto** (chamado de *string*): vai entre aspas. `"Jeff"`, `"Ponta Porã"`, `"cabo de rede"`.
+- **Número inteiro**: sem parte decimal. `31`, `50`, `2026`.
+- **Número decimal** (chamado de *float*): com ponto separando a parte decimal. `150.50`, `1.75`. Atenção: em código é ponto, não vírgula, mesmo que no Brasil a gente escreva 150,50.
+- **Verdadeiro ou falso** (chamado de *booleano*): só dois valores possíveis, `True` ou `False`. Serve para perguntas de sim ou não: está estudando? A ordem foi fechada? O item está em estoque?
+
+O tipo importa porque as operações mudam. Somar dois números é uma conta; "somar" dois textos junta as palavras. E tentar somar um número com um texto, sem converter, gera erro — é como tentar somar quilos com metros: o computador se recusa, e com razão.
+
+```python
+preco = 19.90
+quantidade = 3
+total = preco * quantidade
+print(total)  # 59.7
+```
+
+Repara que `total` também é uma variável: a caixa que guarda o resultado da conta. É assim que programas de verdade funcionam: valores entram em caixas, contas combinam caixas, resultados vão para caixas novas, e no fim alguma caixa é mostrada na tela ou guardada num banco de dados.
+
+## Nomear bem é metade do trabalho
+
+Se a etiqueta da caixa diz "coisas", ela não ajuda ninguém. Com variável é igual: o nome precisa dizer o que tem dentro. Comparando:
+
+```python
+# Ruim: daqui a uma semana, ninguém sabe o que é isso
+x = 47
+y = 19.90
+z = x * y
+
+# Bom: o código se explica sozinho
+quantidade_em_estoque = 47
+preco_unitario = 19.90
+valor_total = quantidade_em_estoque * preco_unitario
+```
+
+Os dois trechos fazem a mesma conta. A diferença é que o segundo eu consigo ler daqui a seis meses, cansado, à noite, e entender na hora. Quem já herdou planilha ou relatório de outra pessoa, sem título nas colunas, sabe o valor disso. Na gestão de equipes eu aprendi que documento que só o autor entende é documento pela metade; código segue a mesma regra.
+
+Algumas convenções simples que eu sigo nos meus estudos em Python:
+
+- Nomes em letras minúsculas, com underline separando palavras: `quantidade_em_estoque`.
+- Nome descreve o conteúdo, não o tipo: `preco` é melhor que `numero_decimal`.
+- Nada de nome de uma letra só, exceto em exemplos curtinhos ou contadores de laço.
+- Sem acento e sem espaço no nome da variável: o conteúdo pode ter acento, a etiqueta não.
+
+<Callout type="success" title="Teste rápido de nome bom">
+Leia o nome da variável em voz alta e pergunte: "se eu visse só isso, saberia o que tem dentro?" Se a resposta for "mais ou menos", renomeie agora. Renomear depois, com o código maior, custa muito mais caro.
+</Callout>
+
+## Um exemplo completo, juntando tudo
+
+Vamos montar um mini programa de conferência, parecido com o que eu faria numa planilha antigamente:
+
+```python
+produto = "cabo de rede"
+quantidade_inicial = 50
+quantidade_vendida = 3
+
+quantidade_atual = quantidade_inicial - quantidade_vendida
+tem_estoque = quantidade_atual > 0
+
+print(f"Produto: {produto}")
+print(f"Quantidade atual: {quantidade_atual}")
+print(f"Tem estoque? {tem_estoque}")
+```
+
+Aqui tem texto, número inteiro, uma conta guardada em variável nova e uma pergunta de sim ou não guardada em `tem_estoque`. O sinal de maior faz a comparação e o resultado, verdadeiro ou falso, vai para a caixa. É pouco código, mas já é a espinha dorsal de quase tudo: guardar, calcular, decidir, mostrar.
+
+E repara no que aconteceria se a quantidade vendida mudasse: eu altero um único número, na caixa certa, e todo o resto do programa se ajusta sozinho. É por isso que variável existe. Sem ela, cada valor ficaria espalhado e repetido pelo código, e corrigir um preço significaria caçar todas as cópias — igual a corrigir um número de telefone anotado em dez papéis diferentes.
+
+## A lição que levo do depósito para o código
+
+Variável parece assunto pequeno demais para um post inteiro, mas ela é a primeira decisão de organização que todo programa toma. Caixa sem etiqueta, ou com etiqueta errada, vira bagunça em qualquer depósito — e em qualquer código. Quando um programa meu de estudo fica confuso, quase sempre o problema começa aí: valor guardado sem nome claro, ou nome que não diz o que guarda.
+
+Minha regra prática, vinda da vida real e confirmada no estudo: **antes de guardar, etiquete direito; antes de usar, confira o que tem dentro**. Quem faz isso com caixa de material faz com variável sem esforço — e escreve código que outra pessoa, ou você mesmo daqui a seis meses, consegue entender.

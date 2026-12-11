@@ -1,0 +1,95 @@
+---
+title: "Tokens e Janela de Contexto: Por Que a IA Esquece o Começo da Conversa"
+description: "Tokens e janela de contexto explicados para iniciantes: como a IA lê texto em pedaços, por que esquece conversas longas e como lidar com isso."
+pubDate: 2026-12-11
+sameDayOrder: 1
+author: "Jeff"
+category: "IA"
+tags: ["inteligencia-artificial", "tokens", "janela-de-contexto", "llm", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9c?w=1200"
+  alt: "Celular inclinado sobre uma mesa clara mostrando a tela inicial com ícones coloridos de aplicativos de mensagens e redes sociais"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+## "Mas eu te falei isso lá no começo"
+
+Quem já conversou bastante com uma inteligência artificial conhece a frustração: você explica tudo direitinho no início, a conversa rende, e de repente a IA responde como se nunca tivesse ouvido a parte mais importante. Não é má vontade e, na maioria das vezes, nem é burrice. É limite de memória de trabalho — e esse limite tem nome e medida: **janela de contexto**, contada em **tokens**.
+
+Eu esbarrei nisso estudando IA nos meus 30 minutos por noite. Estou em transição de carreira — Exército de 2014 a 2022, gestão de operações de telecom de 2022 a 2025, hoje estudando Ciência da Computação e desenvolvimento — e uso IA como ferramenta de estudo todos os dias. Entender tokens e janela de contexto mudou o jeito que eu converso com ela: parei de brigar com a ferramenta e comecei a trabalhar a favor do limite dela. Este post é essa explicação, do jeito que eu gostaria de ter lido no começo.
+
+## Token: a IA não lê palavras, lê pedaços
+
+Primeiro, o mal-entendido mais comum: um modelo de linguagem não lê texto letra por letra, nem palavra por palavra. Ele lê **tokens**: pedaços de texto que podem ser uma palavra inteira, parte de uma palavra, um sinal de pontuação ou até um espaço junto com o começo da palavra seguinte.
+
+Um exemplo aproximado, só para visualizar a ideia — cada modelo corta do seu jeito:
+
+```text
+"programação"  ->  ["program", "ação"]        (2 tokens)
+"computador"   ->  ["comput", "ador"]         (2 tokens)
+"gato"         ->  ["gato"]                   (1 token)
+"Oi, tudo bem?" -> ["Oi", ",", " tudo", " bem", "?"]  (5 tokens)
+```
+
+Palavras muito comuns tendem a virar um token só. Palavras raras, nomes próprios e termos técnicos são fatiados em pedaços menores. E aqui vai um detalhe importante para quem escreve em português: como muitos modelos foram treinados com muito mais texto em inglês, o português costuma gastar **mais tokens** para dizer a mesma coisa. A mesma frase, traduzida, pode custar mais "espaço de memória" em português do que em inglês. Não é injustiça pessoal; é consequência do material de treino.
+
+Uma regra de bolso que uso para estimar: em português, algo em torno de 3 a 4 caracteres por token, em média. Um texto de 4.000 caracteres gira em torno de 1.000 tokens, mais ou menos. Não é conta exata — é noção de tamanho, como estimar quantas caixas cabem num caminhão antes de começar a carregar.
+
+<Callout type="info" title="Token é a unidade de tudo">
+Na IA, token é a unidade de leitura, de escrita e de cobrança. Quando um serviço cobra por uso, cobra por token que entra e por token que sai. E quando a conversa "esquece", é porque os tokens antigos saíram da janela. Entender token é entender a moeda e a memória ao mesmo tempo.
+</Callout>
+
+## Janela de contexto: a mesa de trabalho da IA
+
+Agora a segunda peça. Imagine que a IA trabalha numa mesa de tamanho fixo. Tudo que ela pode considerar para responder precisa estar em cima dessa mesa: as instruções iniciais, as suas mensagens, as respostas anteriores dela e o texto que ela está gerando agora. Essa mesa é a **janela de contexto**, e o tamanho dela é medido em tokens.
+
+Modelos diferentes têm mesas de tamanhos bem diferentes: alguns comportam o equivalente a poucas páginas; outros, centenas de páginas de texto. Mas toda mesa tem borda. Quando a conversa cresce e ultrapassa o tamanho da janela, o que estava no começo precisa sair para dar lugar ao que está chegando — igual a uma mesa de escritório em que, para abrir o documento novo, você guarda o antigo na gaveta.
+
+É exatamente isso que acontece quando a IA "esquece" o que você disse lá atrás. Não foi desatenção: aquele trecho saiu da mesa. Para o modelo, é como se aquela parte da conversa nunca tivesse existido, porque ele só enxerga o que está dentro da janela no momento de responder.
+
+Quem já trabalhou com rádio ou com passagem de serviço reconhece o padrão. No Exército e depois nas operações de telecom, a passagem de turno bem feita existia por isso: quem assume não viu o que aconteceu antes, então o essencial precisa ser registrado e repassado. Com a IA é igual — o que não está na janela, não está na cabeça dela.
+
+## O que ocupa espaço na mesa
+
+Um detalhe que me surpreendeu: não é só a conversa que ocupa a janela. Entram na conta:
+
+- **As instruções do sistema**: regras internas que você nem vê, mas que ocupam espaço.
+- **O histórico inteiro da conversa**: cada mensagem sua e cada resposta da IA, somadas.
+- **Textos colados por você**: um documento longo colado na conversa pode ocupar uma fatia enorme da mesa de uma vez.
+- **A resposta sendo gerada**: o texto que a IA está escrevendo também consome janela enquanto nasce.
+
+Ou seja: colar um arquivo gigante, pedir uma resposta enorme e ainda esperar que ela lembre de tudo que foi dito há uma hora é pedir três coisas que disputam o mesmo espaço. Alguma delas vai perder.
+
+## Por que a qualidade cai antes de a janela encher
+
+Outra descoberta dos meus estudos: mesmo antes de a janela encher por completo, conversas muito longas tendem a ficar piores. O modelo precisa prestar atenção em tudo que está na mesa, e quanto mais material acumulado — incluindo tentativas erradas, correções e assuntos que já mudaram —, mais fácil ele se distrair com o que não importa mais ou misturar instruções antigas com as novas.
+
+É como uma ordem de serviço que foi sendo emendada dez vezes, com rasuras e observações contraditórias: o papel ainda está legível, mas quem executa já não sabe qual instrução vale. Às vezes, o problema não é falta de espaço; é excesso de ruído ocupando o espaço.
+
+## Como eu trabalho a favor do limite
+
+Depois de entender isso, mudei hábitos simples que melhoraram muito meus estudos com IA:
+
+1. **Uma conversa para cada assunto.** Terminou o tema, abro conversa nova. Mesa limpa, foco total no assunto atual.
+2. **Resumo na passagem.** Quando uma conversa longa precisa continuar, peço um resumo do que foi decidido e começo a conversa nova colando esse resumo. É a passagem de serviço: o essencial atravessa, o ruído fica para trás.
+3. **Contexto importante perto do pedido.** Se uma informação é crucial para a resposta, repito ela na mensagem atual em vez de confiar que ela ainda está na janela desde o começo.
+4. **Documento grande com pedido claro.** Ao colar texto longo, digo exatamente o que quero dele — resumir, corrigir, extrair os pontos — para a IA não gastar a mesa tentando adivinhar.
+5. **Instruções curtas e diretas.** Pedido enxuto sobra espaço para o que importa: o conteúdo e a resposta.
+
+<Callout type="success" title="Teste rápido para sentir a janela">
+Numa conversa longa, pergunte: "o que eu te pedi na primeira mensagem desta conversa?" Se a IA tropeçar ou inventar, você provavelmente já passou da borda da mesa — ou está perto dela. É o sinal para resumir e recomeçar limpo.
+</Callout>
+
+## E os modelos com janela gigante?
+
+Você vai ler notícias de modelos com janelas cada vez maiores, capazes de engolir livros inteiros de uma vez. Isso é real e útil: analisar um documento longo inteiro, sem fatiar, muda o jogo em muita tarefa. Mas janela maior não elimina o raciocínio deste post, por três motivos práticos: custo (mais tokens, mais caro), velocidade (mesa maior demora mais para ser lida) e foco (mais material acumulado, mais chance de ruído). Saber o tamanho da mesa continua importando; só muda o número.
+
+Também vale separar duas coisas que se confundem: janela de contexto **não é** a memória permanente de um assistente. A janela é a mesa da conversa atual. Alguns produtos têm recursos de memória entre conversas, que guardam informações suas de forma separada — isso é outra gaveta, com outras regras. Misturar os dois conceitos gera a expectativa errada de que "a IA deveria lembrar", quando na verdade aquele trecho simplesmente saiu da mesa.
+
+## A lição que fica
+
+Token é o pedaço em que a IA lê e escreve; janela de contexto é o tamanho da mesa onde esses pedaços precisam caber. Quando a conversa passa da borda, o começo sai da mesa e a IA responde sem ele — não por descaso, mas por limite físico da ferramenta.
+
+Para quem está aprendendo, como eu, a boa notícia é que esse limite é administrável: conversa nova para assunto novo, resumo na passagem, informação crucial repetida perto do pedido. É a mesma disciplina de uma boa passagem de serviço: quem organiza o que precisa estar na mesa trabalha melhor com qualquer equipe — inclusive com uma feita de tokens.
