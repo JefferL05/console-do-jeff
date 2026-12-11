@@ -1,6 +1,7 @@
-import { RULES, REGIONS, clamp } from './config.js';
+import { RULES, clamp } from './config.js';
 import { pathToRig } from './pipes.js';
 import { networkDiagnostics } from './diagnostics.js';
+import { biomeFor, strataWaves, undergroundDecor, surfaceFeatures, strataSpeckles } from './biomes.js';
 
 const ellipse = (ctx, x, y, rx, ry, color) => { ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); };
 const line = (ctx, points, color, width = 2) => { ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); };
@@ -13,7 +14,7 @@ export class EnterpriseRenderer {
     // storage may be unavailable in hosted/sandboxed contexts, where only
     // the operating-system preference applies.
     try { if (globalThis.localStorage?.getItem('ouro-subsolo-reduced-motion-v1') === 'true') this.reduced = { matches: true }; } catch { /* System preference only. */ }
-    this.background = document.createElement('canvas'); this.background.width = 1920; this.background.height = 1200; this.region = -1;
+    this.background = document.createElement('canvas'); this.background.width = 1920; this.background.height = 1200; this.backdropKey = '';
     this.resizeObserver = new ResizeObserver(() => this.resize()); this.resizeObserver.observe(canvas); this.resize();
   }
   resize() {
@@ -35,51 +36,194 @@ export class EnterpriseRenderer {
     this.camera();
   }
   world(clientX, clientY) { const r = this.canvas.getBoundingClientRect(); return { x: (clientX - r.left - this.x) / this.scale, y: (clientY - r.top - this.y) / this.scale }; }
-  backdrop(region) {
-    if (region === this.region) return;
-    this.region = region; const ctx = this.background.getContext('2d'); ctx.setTransform(2, 0, 0, 2, 0, 0);
-    const palettes = [
-      ['#779f9f', '#f4d39b', '#99a08a', '#7e9078', '#546d5b'],
-      ['#719b9b', '#d4d5a5', '#7e9a83', '#607c68', '#3c6354'],
-      ['#8e8e9d', '#ecc297', '#a69b91', '#90776b', '#6b544b'],
-      ['#a69b96', '#f3d5a2', '#b3a280', '#ad8c66', '#8c6e4c'],
-      ['#5d879c', '#e2eddf', '#aec8cf', '#8faab7', '#6f8b9a'],
-    ];
-    const colors = palettes[region];
-    const sky = ctx.createLinearGradient(0, 0, 0, 125); sky.addColorStop(0, colors[0]); sky.addColorStop(1, colors[1]);
-    rect(ctx, 0, 0, 960, 600, '#46372f'); rect(ctx, 0, 0, 960, 125, sky); ellipse(ctx, 760, 38, 24, 24, '#ffecbc');
+  // Fundo em cache do corte geológico: céu e horizonte estáveis por
+  // região; subsolo procedural por semente do terreno (biomes.js).
+  // Redesenha só quando região ou semente mudam — custo zero por frame.
+  backdrop(region, seed) {
+    const key = `${region}:${seed >>> 0}`;
+    if (key === this.backdropKey) return;
+    this.backdropKey = key;
+    const biome = biomeFor(region);
+    const ctx = this.background.getContext('2d'); ctx.setTransform(2, 0, 0, 2, 0, 0);
+    const W = RULES.width, H = RULES.height, S = RULES.surface;
+    // 1) Céu e sol.
+    rect(ctx, 0, 0, W, H, biome.strata.at(-1));
+    const sky = ctx.createLinearGradient(0, 0, 0, S);
+    sky.addColorStop(0, biome.sky[0]); sky.addColorStop(1, biome.sky[1]);
+    rect(ctx, 0, 0, W, S, sky);
+    ellipse(ctx, biome.sunX, biome.sunY, 44, 44, '#ffffff14');
+    ellipse(ctx, biome.sunX, biome.sunY, 24, 24, biome.sun);
+    // 2) Horizonte em três planos (identidade fixa da região).
     for (let layer = 0; layer < 3; layer++) {
-      ctx.beginPath(); ctx.moveTo(0, 125);
-      for (let x = 0; x <= 960; x += 20) ctx.lineTo(x, 80 + layer * 12 + Math.sin(x / (100 - layer * 15) + layer) * 15);
-      ctx.lineTo(960, 125); ctx.fillStyle = colors[layer + 2]; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, S);
+      for (let x = 0; x <= W; x += 16)
+        ctx.lineTo(x, 74 + layer * 14 + Math.sin(x / (110 - layer * 18) + layer * 1.7 + region) * (13 - layer * 3));
+      ctx.lineTo(W, S); ctx.closePath(); ctx.fillStyle = biome.horizon[layer]; ctx.fill();
     }
-    if (region === 1) for (let x = 75; x < 920; x += 85) {
-      rect(ctx, x - 2, 87, 4, 30, '#3c5646');
-      ctx.beginPath(); ctx.moveTo(x, 60); ctx.lineTo(x - 16, 103); ctx.lineTo(x + 16, 103); ctx.closePath(); ctx.fillStyle = '#456653'; ctx.fill();
+    const features = surfaceFeatures(region);
+    // Formações do horizonte: mesas, picos nevados e a linha de cedros.
+    for (const f of features) {
+      if (f.kind === 'mesa') {
+        const w = 150 * f.size, top = S - 52 * f.size;
+        ctx.beginPath();
+        ctx.moveTo(f.x - w / 2, S); ctx.lineTo(f.x - w * 0.34, top); ctx.lineTo(f.x + w * 0.34, top); ctx.lineTo(f.x + w / 2, S);
+        ctx.closePath(); ctx.fillStyle = biome.horizon[1]; ctx.fill();
+        rect(ctx, f.x - w * 0.36, top - 3, w * 0.72, 5, biome.horizon[0]);
+        line(ctx, [{ x: f.x - w * 0.3, y: top + 16 }, { x: f.x + w * 0.3, y: top + 16 }], '#00000018', 3);
+        line(ctx, [{ x: f.x - w * 0.38, y: top + 30 }, { x: f.x + w * 0.38, y: top + 30 }], '#00000014', 3);
+      } else if (f.kind === 'peak') {
+        const w = 170 * f.size, top = S - 78 * f.size;
+        ctx.beginPath();
+        ctx.moveTo(f.x - w / 2, S); ctx.lineTo(f.x, top); ctx.lineTo(f.x + w / 2, S);
+        ctx.closePath(); ctx.fillStyle = biome.horizon[1]; ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(f.x - w * 0.16, top + 22 * f.size); ctx.lineTo(f.x, top); ctx.lineTo(f.x + w * 0.16, top + 22 * f.size);
+        ctx.lineTo(f.x + w * 0.05, top + 17 * f.size); ctx.lineTo(f.x - w * 0.04, top + 20 * f.size);
+        ctx.closePath(); ctx.fillStyle = '#f2f7f0'; ctx.fill();
+      }
     }
-    if (region === 2 || region === 4) for (let x = 80; x < 960; x += 190) {
-      ctx.beginPath(); ctx.moveTo(x - 70, 118); ctx.lineTo(x, 42); ctx.lineTo(x + 85, 118); ctx.closePath(); ctx.fillStyle = colors[3]; ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x - 16, 60); ctx.lineTo(x, 42); ctx.lineTo(x + 20, 60); ctx.lineTo(x + 5, 56); ctx.closePath(); ctx.fillStyle = region === 4 ? '#e9f0e8' : '#c9bba2'; ctx.fill();
+    // 3) Estratos geológicos com fronteiras onduladas pela semente.
+    const waves = strataWaves(seed, biome.strata.length);
+    const band = (H - S) / biome.strata.length;
+    biome.strata.forEach((color, layer) => {
+      const wave = waves[layer], baseY = S + layer * band;
+      ctx.beginPath(); ctx.moveTo(0, baseY + Math.sin(wave.phase) * wave.amplitude);
+      for (let x = 0; x <= W; x += 16)
+        ctx.lineTo(x, baseY + Math.sin(x * wave.frequency * Math.PI * 2 + wave.phase) * wave.amplitude);
+      ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+      if (layer) { // linha de contato entre camadas
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 16) {
+          const y = baseY + Math.sin(x * wave.frequency * Math.PI * 2 + wave.phase) * wave.amplitude;
+          x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.strokeStyle = '#00000022'; ctx.lineWidth = 2; ctx.stroke();
+      }
+    });
+    // Textura de grãos dos estratos (sem emenda: são pontos, não ladrilho).
+    for (const grain of strataSpeckles(seed, region)) {
+      ctx.globalAlpha = grain.alpha; rect(ctx, grain.x, grain.y, grain.w, 1.2, biome.speckle);
     }
-    if (region === 3) for (let x = 120; x < 900; x += 230) {
-      rect(ctx, x, 75, 65, 42, '#a07c56'); rect(ctx, x - 4, 72, 73, 7, '#c4a374');
-      line(ctx, [{ x: x + 90, y: 115 }, { x: x + 90, y: 93 }, { x: x + 86, y: 97 }], '#637057', 3);
+    ctx.globalAlpha = 1;
+    // 4) Decoração subterrânea procedural, atrás de tudo que é jogável.
+    for (const item of undergroundDecor(seed, region)) {
+      if (item.kind === 'cavity') {
+        ellipse(ctx, item.x, item.y, item.rx, item.ry, '#00000030');
+        ellipse(ctx, item.x, item.y - item.ry * 0.25, item.rx * 0.82, item.ry * 0.62, '#00000026');
+      } else if (item.kind === 'stone') {
+        ctx.save(); ctx.translate(item.x, item.y); ctx.rotate(item.angle);
+        ctx.beginPath();
+        ctx.moveTo(-item.rx, item.ry * 0.4); ctx.lineTo(-item.rx * 0.3, -item.ry); ctx.lineTo(item.rx * 0.7, -item.ry * 0.6); ctx.lineTo(item.rx, item.ry * 0.5); ctx.closePath();
+        ctx.fillStyle = item.tone > 0.5 ? biome.rock : biome.rockLight; ctx.globalAlpha = 0.5; ctx.fill(); ctx.restore(); ctx.globalAlpha = 1;
+      } else if (item.kind === 'root') {
+        ctx.strokeStyle = '#3d2c1e99'; ctx.lineCap = 'round';
+        for (const branch of [-1, -0.4, 0.3, 1]) {
+          ctx.beginPath(); ctx.moveTo(item.x, item.y);
+          ctx.quadraticCurveTo(
+            item.x + branch * item.rx * 0.5 + item.angle * 30, item.y + item.ry * 0.55,
+            item.x + branch * item.rx, item.y + item.ry * (0.75 + Math.abs(branch) * 0.25));
+          ctx.lineWidth = 2.4 - Math.abs(branch); ctx.stroke();
+        }
+      } else if (item.kind === 'cave') {
+        // Entrada de caverna decorativa (referência da folha): arco de
+        // pedra com boca escura — sem função mecânica, atrás das reservas.
+        ctx.beginPath();
+        ctx.moveTo(item.x - item.rx, item.y + item.ry);
+        ctx.quadraticCurveTo(item.x - item.rx, item.y - item.ry, item.x, item.y - item.ry * 1.15);
+        ctx.quadraticCurveTo(item.x + item.rx, item.y - item.ry, item.x + item.rx, item.y + item.ry);
+        ctx.closePath(); ctx.fillStyle = biome.rock; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.moveTo(item.x - item.rx * 0.42, item.y + item.ry);
+        ctx.quadraticCurveTo(item.x - item.rx * 0.42, item.y - item.ry * 0.35, item.x, item.y - item.ry * 0.45);
+        ctx.quadraticCurveTo(item.x + item.rx * 0.42, item.y - item.ry * 0.35, item.x + item.rx * 0.42, item.y + item.ry);
+        ctx.closePath(); ctx.fillStyle = '#17110c'; ctx.fill();
+        ellipse(ctx, item.x - item.rx * 0.72, item.y - item.ry * 0.55, 4.5, 3.4, biome.rockLight);
+        ellipse(ctx, item.x + item.rx * 0.66, item.y - item.ry * 0.7, 5, 3.8, biome.rockLight);
+      } else if (item.kind === 'ice-vein') {
+        ctx.save(); ctx.translate(item.x, item.y); ctx.rotate(item.angle);
+        ellipse(ctx, 0, 0, item.rx, item.ry * 0.5, '#cfe6e84d');
+        line(ctx, [{ x: -item.rx, y: 0 }, { x: item.rx, y: 0 }], '#eaf6f266', 1.6);
+        ctx.restore();
+      }
     }
-    for (let layer = 0; layer < 7; layer++) {
-      ctx.beginPath(); ctx.moveTo(0, 120 + layer * 70);
-      for (let x = 0; x <= 960; x += 20) ctx.lineTo(x, 120 + layer * 70 + (layer ? Math.sin(x / 90 + layer) * 8 : 0));
-      ctx.lineTo(960, 600); ctx.lineTo(0, 600); ctx.fillStyle = [REGIONS[region].color, '#a17752', '#8f674a', '#7d5841', '#6b4e3b', '#594233', '#46372e'][layer]; ctx.fill();
+    // Profundidade: o fundo do corte escurece com a profundidade.
+    const depth = ctx.createLinearGradient(0, S, 0, H);
+    depth.addColorStop(0, '#00000000'); depth.addColorStop(1, '#00000038');
+    rect(ctx, 0, S, W, H - S, depth);
+    // 5) Superfície e elementos do bioma, estáveis por região.
+    rect(ctx, 0, S - 7, W, 7, biome.surface);
+    rect(ctx, 0, S - 2, W, 2.5, biome.groundLine);
+    for (const f of features) {
+      if (f.kind === 'cedar') {
+        const h = 52 * f.size;
+        rect(ctx, f.x - 2, S - h * 0.34, 4, h * 0.34, '#4a3826');
+        for (let tier = 0; tier < 3; tier++) {
+          const w = (30 - tier * 7) * f.size, y = S - h * (0.3 + tier * 0.24);
+          ctx.beginPath(); ctx.moveTo(f.x, y - h * 0.3); ctx.lineTo(f.x - w / 2, y); ctx.lineTo(f.x + w / 2, y); ctx.closePath();
+          ctx.fillStyle = tier % 2 ? '#3d5f47' : '#476b50'; ctx.fill();
+        }
+      } else if (f.kind === 'round-tree') {
+        const h = 46 * f.size;
+        rect(ctx, f.x - 2.5, S - h * 0.42, 5, h * 0.42, '#5a4230');
+        ellipse(ctx, f.x, S - h * 0.72, 21 * f.size, 17 * f.size, '#4c7a45');
+        ellipse(ctx, f.x - 13 * f.size, S - h * 0.58, 13 * f.size, 11 * f.size, '#59854e');
+        ellipse(ctx, f.x + 13 * f.size, S - h * 0.6, 14 * f.size, 12 * f.size, '#426e3e');
+        ellipse(ctx, f.x - 6 * f.size, S - h * 0.82, 9 * f.size, 6 * f.size, '#6b9a5c');
+      } else if (f.kind === 'cactus') {
+        const h = 44 * f.size;
+        ctx.strokeStyle = '#3e7a44'; ctx.lineCap = 'round';
+        ctx.lineWidth = 7 * f.size;
+        line(ctx, [{ x: f.x, y: S - 1 }, { x: f.x, y: S - h }], '#3e7a44', 7 * f.size);
+        ctx.lineWidth = 5 * f.size;
+        ctx.beginPath(); ctx.moveTo(f.x, S - h * 0.55); ctx.lineTo(f.x - 10 * f.size, S - h * 0.55); ctx.lineTo(f.x - 10 * f.size, S - h * 0.78); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(f.x, S - h * 0.68); ctx.lineTo(f.x + 10 * f.size, S - h * 0.68); ctx.lineTo(f.x + 10 * f.size, S - h * 0.88); ctx.stroke();
+        line(ctx, [{ x: f.x - 1.5 * f.size, y: S - 3 }, { x: f.x - 1.5 * f.size, y: S - h + 3 }], '#5da05f', 1.6);
+      } else if (f.kind === 'spire') {
+        const h = 58 * f.size, w = 34 * f.size;
+        ctx.beginPath();
+        ctx.moveTo(f.x - w / 2, S); ctx.lineTo(f.x - w * 0.18, S - h * 0.72); ctx.lineTo(f.x, S - h);
+        ctx.lineTo(f.x + w * 0.22, S - h * 0.66); ctx.lineTo(f.x + w / 2, S);
+        ctx.closePath(); ctx.fillStyle = biome.horizon[1]; ctx.fill();
+        line(ctx, [{ x: f.x, y: S - h }, { x: f.x + w * 0.1, y: S - h * 0.3 }], '#00000022', 3);
+        line(ctx, [{ x: f.x - w * 0.3, y: S - h * 0.42 }, { x: f.x + w * 0.34, y: S - h * 0.42 }], '#00000018', 3);
+      } else if (f.kind === 'snow-pine') {
+        const h = 48 * f.size;
+        rect(ctx, f.x - 2, S - h * 0.3, 4, h * 0.3, '#4a3826');
+        for (let tier = 0; tier < 3; tier++) {
+          const w = (28 - tier * 6.5) * f.size, y = S - h * (0.26 + tier * 0.24);
+          ctx.beginPath(); ctx.moveTo(f.x, y - h * 0.3); ctx.lineTo(f.x - w / 2, y); ctx.lineTo(f.x + w / 2, y); ctx.closePath();
+          ctx.fillStyle = tier % 2 ? '#33523f' : '#3d5f47'; ctx.fill();
+          line(ctx, [{ x: f.x - w * 0.32, y: y - 1.5 }, { x: f.x + w * 0.32, y: y - 1.5 }], '#eef5ee', 2.4);
+        }
+      } else if (f.kind === 'shrub') {
+        const w = 16 * f.size;
+        ellipse(ctx, f.x, S - 4, w / 2, 5 * f.size, biome.horizon[2]);
+        ellipse(ctx, f.x - w * 0.28, S - 6, w * 0.3, 4 * f.size, biome.horizon[1]);
+        ellipse(ctx, f.x + w * 0.28, S - 6, w * 0.3, 4 * f.size, biome.horizon[1]);
+      } else if (f.kind === 'surface-rock') {
+        const w = 13 * f.size;
+        ctx.beginPath();
+        ctx.moveTo(f.x - w / 2, S - 1); ctx.lineTo(f.x - w * 0.2, S - 8 * f.size); ctx.lineTo(f.x + w * 0.3, S - 6 * f.size); ctx.lineTo(f.x + w / 2, S - 1);
+        ctx.closePath(); ctx.fillStyle = biome.rock; ctx.fill();
+        if (biome.feature === 'snowpeaks') rect(ctx, f.x - w * 0.24, S - 8 * f.size, w * 0.5, 2.4, '#f2f7f0');
+      }
     }
-    for (let i = 0; i < 500; i++) rect(ctx, i * 97.13 % 960, 125 + i * 67.31 % 475, 2, 1, '#f1ca8d22');
-    rect(ctx, 0, 113, 960, 7, '#746c54'); rect(ctx, 0, 120, 960, 3, '#eac993');
-    for (let x = 0; x < 960; x += 30) rect(ctx, x, 116, 13, 1, '#ddc79c80');
-    if (region === 4) rect(ctx, 0, 120, 960, 3, '#e0ece5');
+    if (biome.feature === 'snowpeaks') {
+      rect(ctx, 0, S - 3, W, 3, '#f4f8f2');
+      // Pingentes de gelo na borda do corte, como na referência nevada.
+      ctx.fillStyle = '#e8f2f2cc';
+      for (let x = 8; x < W; x += 26) {
+        const len = 5 + ((x * 37) % 9);
+        ctx.beginPath(); ctx.moveTo(x, S); ctx.lineTo(x + 3.4, S); ctx.lineTo(x + 1.7, S + len); ctx.closePath(); ctx.fill();
+      }
+    }
   }
   draw(operation, view) {
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); rect(ctx, 0, 0, this.width, this.height, '#102923');
     if (!operation) return;
-    this.backdrop(operation.region);
+    this.backdrop(operation.region, operation.seed);
+    const biome = biomeFor(operation.region);
     ctx.setTransform(this.scale * this.dpr, 0, 0, this.scale * this.dpr, this.x * this.dpr, this.y * this.dpr);
     ctx.drawImage(this.background, 0, 0, 960, 600);
     const label = (text, x, y, color = '#ffedbf', size = 12) => {
@@ -87,14 +231,27 @@ export class EnterpriseRenderer {
     };
     for (const s of operation.surveys) ellipse(ctx, s.x, s.y, s.radius, s.radius, '#ffe5a70a');
     for (const rock of operation.obstacles) {
-      ellipse(ctx, rock.x, rock.y, rock.rx, rock.ry, rock.kind === 'ice' ? '#99c7cb' : '#4d554d');
-      line(ctx, [{ x: rock.x - rock.rx * .8, y: rock.y }, { x: rock.x - 10, y: rock.y - 7 }, { x: rock.x + rock.rx * .8, y: rock.y + 4 }], rock.kind === 'ice' ? '#e7f7e9' : '#899180', 3);
+      const ice = rock.kind === 'ice';
+      ellipse(ctx, rock.x, rock.y + 3, rock.rx, rock.ry, '#0000002e');
+      ellipse(ctx, rock.x, rock.y, rock.rx, rock.ry, ice ? '#9fc9cd' : biome.rock);
+      ellipse(ctx, rock.x - rock.rx * .25, rock.y - rock.ry * .35, rock.rx * .62, rock.ry * .55, ice ? '#c4e2e2' : biome.rockLight);
+      line(ctx, [{ x: rock.x - rock.rx * .8, y: rock.y }, { x: rock.x - 10, y: rock.y - 7 }, { x: rock.x + rock.rx * .8, y: rock.y + 4 }], ice ? '#eefaf0' : '#00000033', 3);
+      line(ctx, [{ x: rock.x - rock.rx * .45, y: rock.y - rock.ry * .5 }, { x: rock.x - rock.rx * .2, y: rock.y + rock.ry * .45 }], ice ? '#ffffff88' : '#00000026', 2);
+      line(ctx, [{ x: rock.x + rock.rx * .3, y: rock.y - rock.ry * .55 }, { x: rock.x + rock.rx * .55, y: rock.y + rock.ry * .4 }], ice ? '#ffffff66' : '#00000026', 2);
     }
     for (const p of operation.pockets) if (p.revealed || operation.ended) {
-      ellipse(ctx, p.x, p.y, p.rx + 3, p.ry + 3, '#d3ad6f');
-      ellipse(ctx, p.x, p.y, p.rx, p.ry, '#59432f');
+      ellipse(ctx, p.x, p.y + 2, p.rx + 5, p.ry + 5, '#8a642f');
+      ellipse(ctx, p.x, p.y, p.rx + 3.5, p.ry + 3.5, '#c99a4e');
+      ellipse(ctx, p.x - p.rx * .55, p.y - p.ry * .75, 4.5, 3.4, '#a87f42');
+      ellipse(ctx, p.x + p.rx * .6, p.y - p.ry * .65, 5.2, 3.8, '#b98d49');
+      ellipse(ctx, p.x + p.rx * .25, p.y + p.ry * .85, 4, 3, '#a87f42');
+      ellipse(ctx, p.x, p.y, p.rx, p.ry, '#2c2015');
       if (p.kind === 'relic') { label(p.collected ? '◆' : '◇', p.x, p.y + 6, '#ffe898', 22); continue; }
-      if (p.amount > 0) ellipse(ctx, p.x, p.y, p.rx * .95, Math.max(2, p.ry * p.amount / p.initial), p.kind === 'gas' ? '#abd4aa' : '#163f38');
+      if (p.amount > 0) {
+        const fillRy = Math.max(2, p.ry * p.amount / p.initial);
+        ellipse(ctx, p.x, p.y, p.rx * .95, fillRy, p.kind === 'gas' ? '#abd4aa' : '#0d0f10');
+        ellipse(ctx, p.x - p.rx * .3, p.y - fillRy * .45, p.rx * .42, Math.max(1.2, fillRy * .3), p.kind === 'gas' ? '#dff2d2aa' : '#5a6a72aa');
+      }
       label(p.kind === 'gas' ? `G${p.id + 1}` : `R${p.id + 1}`, p.x, p.y - p.ry - 7, '#f7e6bd', 11);
     }
     const flowing = new Set();
