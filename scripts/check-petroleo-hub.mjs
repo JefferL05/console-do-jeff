@@ -137,6 +137,8 @@ test('hub page structure: hero, primary, cards, footer, reduced motion, no onlin
   for (const marker of [
     'data-hub-status', 'data-hub-profile-chip', 'data-hub-primary',
     'data-hub-primary-label', 'data-hub-card={card.id}',
+    // JOGAR/CONTINUAR entra direto na gameplay, sem a tela de opções.
+    'petroleo/?jogar=1',
     'Cada terreno esconde uma oportunidade. Cada decisão constrói seu império.',
     'ouro-subsolo-reduced-motion-v1', 'prefers-reduced-motion',
     'env(safe-area-inset-top)', 'id="creditos"', 'hub.js',

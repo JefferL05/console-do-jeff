@@ -131,7 +131,7 @@ export function readCampaign(storage) {
 export function cardHref(root, card) {
   if (card.state === 'bloqueado') return null;
   return card.mode === 'quick'
-    ? `${root}jogos/petroleo/?perfil=${card.index}`
+    ? `${root}jogos/petroleo/?perfil=${card.index}&jogar=1`
     : `${root}jogos/petroleo/campanha/?regiao=${card.index}`;
 }
 
