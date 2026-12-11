@@ -86,10 +86,62 @@ test('manual reorganizado nos 10 passos com preços das regras atuais', () => {
 
 test('mobile-first, áreas seguras e movimento reduzido na camada nova', () => {
   assert.ok(css.includes('env(safe-area-inset-bottom'));
-  assert.ok(css.includes('.operation-controls{position:sticky;bottom:0'));
   assert.ok(css.includes('body.reduced-motion'));
   assert.ok(css.includes('@media(orientation:landscape) and (max-height:500px)'));
   assert.ok(app.includes("localStorage.getItem('ouro-subsolo-reduced-motion-v1')"));
+});
+
+test('duas telas: cidade inicial compacta com botão Jogar de estado real', () => {
+  assert.ok(astro.includes('<body data-screen="cidade">'), 'página abre na cidade');
+  assert.ok(astro.includes('id="play-operation"') && astro.includes('id="play-bar"'));
+  assert.ok(css.includes('.play-bar{position:sticky;bottom:0'), 'Jogar fixo no rodapé da cidade');
+  assert.ok(css.includes('.play-button{flex:1;min-height:62px'), 'botão primário grande');
+  assert.ok(app.includes('function updatePlayButton()'));
+  for (const label of ['▶ Continuar operação', '▶ Jogar operação', '▶ Jogar — arrende um terreno', '▶ Jogar — conclua o leilão', '▶ Ver resultado da operação'])
+    assert.ok(app.includes(label), `estado do Jogar: ${label}`);
+  assert.ok(app.includes("setTownModule('prefeitura')"), 'sem terreno, Jogar guia à Prefeitura');
+  assert.ok(app.includes('function startOperation()'), 'Jogar e launch compartilham o início');
+  // Ações secundárias baixas, sem grade de botões gigantes
+  assert.ok(css.includes('.header-actions button,.header-actions .header-link{min-height:40px'));
+  assert.ok(astro.includes('>← Menu</a>') && astro.includes('aria-label="Campanhas e saves">Saves</button>'));
+});
+
+test('gameplay em tela cheia: faixa fina, zoom fora do canvas, campo dominante', () => {
+  assert.ok(astro.includes('class="game-bar"') && astro.includes('id="back-town"'));
+  const gameBar = astro.indexOf('class="game-bar"');
+  const zoom = astro.indexOf('id="zoom-in"');
+  const canvas = astro.indexOf('id="enterprise-canvas"');
+  assert.ok(gameBar < zoom && zoom < canvas, 'zoom integrado à faixa superior, não sobre o campo');
+  assert.ok(!astro.includes('operation-header') && !astro.includes('operation-ledger'), 'sem cabeçalho grande nem ledger empilhado');
+  for (const id of ['operation-cash', 'operation-time', 'operation-oil', 'operation-loss', 'operation-state', 'pause-operation', 'end-operation'])
+    assert.ok(astro.includes(`id="${id}"`), `indicador ${id} na faixa fina`);
+  assert.ok(css.includes('body[data-screen="operacao"]{height:100dvh;overflow:hidden}'));
+  assert.ok(css.includes('#operation{height:100vh;height:100dvh;display:flex;flex-direction:column}'));
+  assert.ok(css.includes('.field{flex:1;min-height:0;height:auto'), 'campo ocupa o espaço restante');
+  assert.ok(css.includes('.game-bar .camera-tools{position:static'), 'zoom não flutua sobre o campo');
+  assert.ok(app.includes("document.body.dataset.screen = inGame ? 'operacao' : 'cidade'"));
+  assert.ok(app.includes("$('econ-panel').hidden = inGame"), 'painel econômico fora da gameplay');
+  assert.ok(app.includes("document.querySelector('.masthead').hidden = inGame"), 'cabeçalho fora da gameplay');
+});
+
+test('fluxo Jogar → gameplay → cidade pausa e preserva a operação', () => {
+  assert.ok(app.includes("screen = 'operacao'; showScreen(); save();"), 'iniciar entra direto na gameplay');
+  assert.ok(app.includes("if (operation) { setScreen('operacao'); return; }"), 'Jogar retoma operação existente');
+  assert.ok(app.includes('function backToTown() { if (operation && !operation.ended) pause();'), 'voltar à cidade pausa');
+  assert.ok(app.includes("$('back-town').addEventListener('click', backToTown)"));
+  assert.ok(app.includes("event.key === 'Escape' && screen === 'operacao'"), 'Escape volta à cidade');
+  assert.ok(app.includes("if (screen === 'operacao') { backToTown(); return true; }"), 'voltar do Android retorna à cidade');
+  assert.ok(app.includes("screen = 'cidade';"), 'load sempre abre na cidade');
+  assert.ok(app.includes('renderer.resize(); updateHUD(); renderPanels(true);'), 'canvas recalcula ao entrar na gameplay');
+  assert.ok(app.includes('sheet-closed'), 'folha fecha e libera o campo');
+});
+
+test('setup de apresentação fora de restoreBackup (regressão dos prints)', () => {
+  const restore = app.slice(app.indexOf('function restoreBackup()'), app.indexOf('// Setup de apresentação'));
+  assert.ok(!restore.includes('econ-toggle'), 'listener do painel econômico não está preso no restore');
+  assert.ok(app.includes("if (innerWidth <= 860) { $('econ-body').hidden = true;"), 'painel econômico recolhido no celular ao abrir');
+  assert.ok(app.includes("$('sheet-close').addEventListener('click', () => setSheet(false));"));
+  assert.ok(app.includes("$('context-close').addEventListener('click', () => selectContext(null));"));
 });
 
 console.log(`${passed} campaign HUD suites passed.`);

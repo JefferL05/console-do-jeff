@@ -25,24 +25,24 @@ const icons = {
     <meta name="description" content="Construa sua rede petrolífera, negocie terrenos, gerencie a frota e dispute a cidade em dez temporadas (as missões da campanha)." />
     <link rel="stylesheet" href={`${base}/enterprise/style.css`} />
   </head>
-  <body>
+  <body data-screen="cidade">
     <header class="masthead hud-top">
       <div class="hud-brand">
         <a href={`${base}/`} class="brand">◆ <span>Ouro do Subsolo<small>CONSOLE DO JEFF · CAMPANHA EMPRESARIAL</small></span></a>
         <span id="hud-season" class="hud-season" role="status">Temporada —/10</span>
       </div>
       <nav class="header-actions" aria-label="Ações da campanha">
-        <a data-web-only class="header-link" href={hub} aria-label="Voltar ao menu principal do jogo">← Menu principal</a>
+        <a data-web-only class="header-link" href={hub} aria-label="Voltar ao menu principal do jogo">← Menu</a>
         <a data-web-only class="header-link" href={`${hub}mapas/`} aria-label="Ver mapas e regiões do jogo">Mapas</a>
         <a data-web-only class="header-link" href={`${hub}configuracoes/`} aria-label="Abrir configurações do jogo">Configurações</a>
         <button id="manual-button">Como jogar</button>
-        <button id="saves-button">Campanhas e saves</button>
+        <button id="saves-button" aria-label="Campanhas e saves">Saves</button>
         <button id="new-button" class="primary">Nova campanha</button>
       </nav>
       <p id="save-state" class="save-state hud-save" role="status">Preparando campanha…</p>
     </header>
     <main>
-      <section class="econ-panel" aria-labelledby="econ-title">
+      <section class="econ-panel" id="econ-panel" aria-labelledby="econ-title">
         <div class="econ-head">
           <span class="eyebrow" id="econ-title">CENTRAL DE OPERAÇÕES · PAINEL ECONÔMICO</span>
           <button id="econ-toggle" class="econ-toggle" aria-expanded="true" aria-controls="econ-body">Recolher</button>
@@ -81,13 +81,27 @@ const icons = {
           <section class="card" data-module-panel="banco" hidden><span class="eyebrow">BANCO E HISTÓRICO</span><h2>Mantenha uma reserva</h2><p>Empréstimos em parcelas de $ 1.000, até $ 5.000 de principal disponível. A dívida restante recebe 5% de juros no fim de cada temporada.</p><div class="button-row"><button id="borrow">Emprestar $ 1.000</button><button id="repay">Amortizar até $ 1.000</button></div><div id="season-history" class="item-list"></div></section>
         </div>
       </section>
+      <div class="play-bar" id="play-bar">
+        <button id="play-operation" class="primary play-button">▶ Jogar operação</button>
+        <small id="play-hint" role="status"></small>
+      </div>
       <section id="operation" aria-label="Operação petrolífera" hidden>
-        <div class="operation-header"><div><span class="eyebrow" id="operation-region"></span><h1>Campo em operação</h1></div><span id="operation-state" class="operation-state" role="status"></span><div class="button-row"><button id="pause-operation">Ⅱ Pausar</button><button id="end-operation">Encerrar operação</button></div></div>
-        <div class="ledger operation-ledger"><div><span>CAPITAL</span><strong id="operation-cash"></strong></div><div><span>PRAZO</span><strong id="operation-time"></strong></div><div><span>VENDIDO / EXTRAÍDO</span><strong id="operation-oil"></strong></div><div><span>DERRAMADO</span><strong id="operation-loss"></strong></div></div>
+        <div class="game-bar">
+          <button id="back-town" aria-label="Voltar à cidade (pausa a operação)">← Cidade</button>
+          <span class="game-stat"><small>CAPITAL</small><strong id="operation-cash"></strong></span>
+          <span class="game-stat"><small>PRAZO</small><strong id="operation-time"></strong></span>
+          <span class="game-stat game-stat-wide"><small>VENDIDO / EXTRAÍDO</small><strong id="operation-oil"></strong></span>
+          <span class="game-stat game-stat-wide"><small>DERRAMADO</small><strong id="operation-loss"></strong></span>
+          <span id="operation-region" class="game-region"></span>
+          <span id="operation-state" class="operation-state" role="status"></span>
+          <div class="camera-tools" role="group" aria-label="Zoom do campo"><button id="zoom-out" aria-label="Reduzir zoom">−</button><span id="zoom-level">1×</span><button id="zoom-in" aria-label="Ampliar zoom">+</button></div>
+          <button id="pause-operation">Ⅱ Pausar</button>
+          <button id="end-operation" class="game-end">Encerrar</button>
+        </div>
         <section id="tutorial-card" class="tutorial-card" aria-label="Guia interativo" hidden><div><strong id="tutorial-title"></strong><p id="tutorial-detail"></p></div><div class="button-row"><button id="tutorial-action" class="primary">Mostrar próximo passo</button><button id="skip-guide">Dispensar guia</button></div></section>
         <p id="network-alert" class="network-alert" role="status"></p>
         <div class="field-layout">
-          <div class="field-column"><div class="field"><canvas id="enterprise-canvas" tabindex="0" aria-label="Campo de petróleo. Setas movem a mira, Enter seleciona e Escape cancela. Amplie e arraste para navegar. As listas abaixo também permitem selecionar reservas e conexões."></canvas><div class="camera-tools"><button id="zoom-out" aria-label="Reduzir zoom">−</button><span id="zoom-level">1×</span><button id="zoom-in" aria-label="Ampliar zoom">+</button></div><div id="paused-label" class="paused-label" hidden>Ⅱ PAUSADO · planeje sua operação</div></div>
+          <div class="field-column"><div class="field"><canvas id="enterprise-canvas" tabindex="0" aria-label="Campo de petróleo. Setas movem a mira, Enter seleciona e Escape cancela. Amplie e arraste para navegar. As listas abaixo também permitem selecionar reservas e conexões."></canvas><div id="paused-label" class="paused-label" hidden>Ⅱ PAUSADO · planeje sua operação</div></div>
             <section id="context-panel" class="context-panel" aria-label="Detalhes da seleção" hidden>
               <div class="context-head"><strong id="context-title"></strong><button id="context-close" aria-label="Fechar detalhes da seleção">✕ Fechar</button></div>
               <p id="context-detail"></p>
@@ -117,7 +131,7 @@ const icons = {
     </main>
     <dialog id="manual"><span class="eyebrow">MANUAL DO EMPRESÁRIO</span><h2>Da primeira sondagem à prefeitura</h2>
       <ol class="manual-steps">
-        <li><h3>1 · Inicie uma concessão</h3><p>Na cidade, compre tecnologias antes de arrendar e preserve $ 2.400 para operar. O lote municipal custa $ 300 direto; as outras concessões vão a leilão contra os rivais. Você começa cada operação com um veículo.</p></li>
+        <li><h3>1 · Inicie uma concessão</h3><p>Na cidade, compre tecnologias antes de arrendar e preserve $ 2.400 para operar. O lote municipal custa $ 300 direto; as outras concessões vão a leilão contra os rivais. Você começa cada operação com um veículo. Com o terreno arrendado, toque no botão grande <strong>▶ Jogar operação</strong> para entrar na tela do campo; o botão <strong>← Cidade</strong> volta e pausa a operação.</p></li>
         <li><h3>2 · Explore o terreno</h3><p>Pesquise perto da bandeira. O Scanner revela na hora e cobra pela área; o Prospector ($ 70) marca uma posição aproximada; a Sonda ($ 110) revela o trajeto até a reserva. Confirme cada compra na prévia do campo — cancelar é gratuito.</p></li>
         <li><h3>3 · Instale torres</h3><p>Torres ($ 340) ficam na superfície, acima da reserva. Cada uma tem bomba e reservatório próprios; amplie os dois quando a produção apertar.</p></li>
         <li><h3>4 · Construa tubulações</h3><p>Selecione a torre como origem e trace segmentos até a reserva revelada, com curvas se precisar desviar de rocha ou gelo. Ramificações compartilham os trechos anteriores: o gargalo limita toda a rede. Amplie o diâmetro ou feche válvulas para distribuir a vazão.</p></li>
