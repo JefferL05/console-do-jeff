@@ -29,7 +29,8 @@
     "check:android": "node scripts/check-android.mjs",
     "check:android:browser": "node scripts/check-android-browser.mjs",
     "build:playables": "npm run build && node scripts/package-petroleo.mjs",
-    "check:campaign-hud": "node scripts/check-petroleo-campaign-hud.mjs"
+    "check:campaign-hud": "node scripts/check-petroleo-campaign-hud.mjs",
+    "check:biomas": "node scripts/check-petroleo-biomas.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.2.4",
