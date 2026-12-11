@@ -16,6 +16,7 @@
     "check:game": "node scripts/check-petroleo.mjs",
     "check:maps": "node scripts/check-petroleo-maps.mjs",
     "check:perfil": "node scripts/check-petroleo-perfil.mjs",
+    "check:hub": "node scripts/check-petroleo-hub.mjs",
     "check:playables": "node scripts/check-petroleo-platform.mjs",
     "check:balance": "node scripts/balance-petroleo.mjs",
     "check:campaign": "node scripts/check-petroleo-campaign.mjs",

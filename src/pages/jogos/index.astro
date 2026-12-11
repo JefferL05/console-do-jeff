@@ -6,77 +6,49 @@ const blogHome = `${root}/`;
 // pixelcore (luz calculada em WebGL2, sem sprite sheets), tema do próprio
 // jogo — campo ao entardecer, bomba cavalo-de-pau e flare. O pôster é o
 // primeiro frame do loop e serve de fallback sem JavaScript e com
-// movimento reduzido.
+// movimento reduzido. É o cenário de destaque da HUD: preservado como está.
 const loopVideo = `${hub}/ouro-loop.mp4`;
 const loopPoster = `${hub}/ouro-loop-poster.png`;
 
-// Menu principal do Ouro do Subsolo.
-// Cada item precisa ter funcionalidade real (regra do prompt master: nada de
-// botão sem função). As telas das fases da evolução entram nesta lista
-// quando existirem de verdade, sem reescrever a página: Mapas (Fase 6) e
-// Perfil/Conquistas/Configurações (Fase 8) já entraram. Jogar Online
-// (Fase 9) só entra quando o servidor existir.
-const menuItems = [
-  {
-    id: 'jogar',
-    href: `${hub}/petroleo/`,
-    icon: '◎',
-    title: 'Jogar',
-    description: 'Partida rápida: explore, perfure e venda no momento certo.',
-    primary: true,
-    saveBadge: 'quick',
-    saveText: 'Progresso salvo neste aparelho',
-  },
+// HUD mobile da tela inicial (redesign): cabeçalho com status real dos
+// saves, herói sobre o cenário animado, botão principal JOGAR/CONTINUAR,
+// cards secundários com dados reais e rodapé. Os textos dinâmicos nascem
+// com o estado inicial honesto (sem save) e public/jogos/hub.js os
+// atualiza a partir dos saves deste aparelho, somente leitura.
+// Regra do prompt master: nada de botão sem função nem dado falso —
+// Jogar Online/ranking/nuvem não aparecem até existirem de verdade.
+const cards = [
   {
     id: 'campanha',
     href: `${hub}/petroleo/campanha/`,
-    icon: '⚑',
     title: 'Campanha',
-    description: 'Campanha empresarial: dez temporadas (as missões da campanha), cinco regiões e a disputa pela cidade.',
-    saveBadge: 'campaign',
-    saveText: 'Campanha salva neste aparelho',
+    description: 'Dez temporadas, cinco regiões e a disputa pela cidade.',
+    data: 'Dez temporadas · Cinco regiões',
+    icon: '<path d="M5 21V4" /><path d="M5 4h11l-2.5 3.5L16 11H5" />',
   },
   {
     id: 'mapas',
     href: `${hub}/mapas/`,
-    icon: '▦',
     title: 'Mapas',
-    description: 'Os oito terrenos: concessões da partida rápida e regiões da campanha, com prévia e seu progresso.',
+    description: 'Prévia dos terrenos, regiões e o que já está desbloqueado.',
+    data: 'Oito terrenos',
+    icon: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z" /><path d="M9 4v14M15 6v14" />',
   },
   {
     id: 'perfil',
     href: `${hub}/perfil/`,
-    icon: '◈',
     title: 'Perfil',
-    description: 'Seu nome, avatar, nível, XP e estatísticas dos saves deste aparelho.',
+    description: 'Nome, avatar, nível, XP e estatísticas dos seus saves.',
+    data: 'Crie seu nome e avatar e acompanhe nível e XP',
+    icon: '<circle cx="12" cy="8" r="3.6" /><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4" />',
   },
   {
     id: 'conquistas',
     href: `${hub}/conquistas/`,
-    icon: '★',
     title: 'Conquistas',
-    description: 'Feitos verificados a partir dos seus saves: conclusões, barris, medalhas e campanhas.',
-  },
-  {
-    id: 'configuracoes',
-    href: `${hub}/configuracoes/`,
-    icon: '⚙',
-    title: 'Configurações',
-    description: 'Som e música da partida rápida, idioma, movimento reduzido e tela cheia.',
-  },
-  {
-    id: 'creditos',
-    href: '#creditos',
-    icon: '◆',
-    title: 'Créditos',
-    description: 'Quem fez o jogo e com o quê.',
-  },
-  {
-    id: 'sair',
-    href: blogHome,
-    icon: '←',
-    title: 'Sair',
-    description: 'Voltar à página inicial do Console do Jeff.',
+    description: 'Medalhas e desafios verificados a partir dos seus saves.',
+    data: 'Conquistas verificadas nos seus saves',
+    icon: '<circle cx="12" cy="10" r="5.2" /><path d="m12 7.2 1 2 2.2.3-1.6 1.6.4 2.2-2-1-2 1 .4-2.2L8.8 9.5 11 9.2l1-2Z" /><path d="m8.8 14.4-1.6 5.1 4.8-2.4 4.8 2.4-1.6-5.1" />',
   },
 ];
 ---
@@ -95,18 +67,24 @@ const menuItems = [
         color: #f0eee0;
         --gold: #edc17a;
         --gold-soft: #f5d598;
-        --muted: #b0c0b3;
+        --bronze: #aa793d;
+        --muted: #b7c6b4;
         --line: #49605a;
+        --panel: #16281fee;
+        --panel-soft: #1d3428e6;
         background: #0b1c1b;
       }
       * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
       body {
         margin: 0;
         min-height: 100svh;
         min-height: 100dvh;
         background: radial-gradient(ellipse at 50% -10%, #29483c 0, transparent 60%), #0b1c1b;
-        overscroll-behavior: none;
+        overscroll-behavior-y: none;
+        -webkit-tap-highlight-color: transparent;
       }
+      /* Cenário animado existente (Pixelcore): fundo fixo da HUD. */
       .loop-bg {
         position: fixed;
         inset: 0;
@@ -129,93 +107,308 @@ const menuItems = [
         inset: 0;
         background:
           radial-gradient(ellipse at 50% -10%, #29483c99 0, transparent 60%),
-          linear-gradient(180deg, #0b1c1bc4 0, #0b1c1b73 42%, #0b1c1ba6 78%, #0b1c1bc4 100%);
+          linear-gradient(180deg, #0b1c1bd9 0, #0b1c1b66 34%, #0b1c1b8c 72%, #0b1c1bd9 100%);
       }
       .shell {
         position: relative;
         z-index: 1;
         width: 100%;
-        max-width: 560px;
+        max-width: 1120px;
         margin: 0 auto;
-        padding: max(28px, env(safe-area-inset-top)) 18px max(40px, env(safe-area-inset-bottom));
+        padding:
+          max(14px, env(safe-area-inset-top))
+          max(16px, env(safe-area-inset-right))
+          max(34px, env(safe-area-inset-bottom))
+          max(16px, env(safe-area-inset-left));
         display: flex;
         flex-direction: column;
-        gap: 26px;
+        gap: 16px;
       }
-      header { text-align: left; }
+      main { display: flex; flex-direction: column; gap: 16px; }
+      a { color: inherit; }
+      a:focus-visible { outline: 3px solid #ffe3a3; outline-offset: 2px; }
+
+      /* --- Cabeçalho superior --- */
+      .topbar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px 12px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        min-width: 0;
+        flex: 1 1 auto;
+      }
       .brand-mark {
         display: grid;
         place-items: center;
-        width: 52px;
-        height: 52px;
-        border-radius: 13px;
-        font-size: 34px;
+        width: 44px;
+        height: 44px;
+        flex: 0 0 auto;
+        border-radius: 12px;
+        font-size: 27px;
         color: #233d32;
-        background: linear-gradient(145deg, #e9c583, #aa793d);
+        background: linear-gradient(145deg, #e9c583, var(--bronze));
         border: 1px solid #f3d89b;
-        box-shadow: inset 0 0 0 4px #233d3226, 0 3px 12px #0003;
-        margin-bottom: 16px;
+        box-shadow: inset 0 0 0 4px #233d3226, 0 3px 12px #0006;
       }
-      .eyebrow { font-size: 10px; letter-spacing: 2px; color: #d7bc80; font-weight: 750; margin: 0; }
+      .brand-texts { min-width: 0; line-height: 1.15; }
+      .brand-texts strong {
+        display: block;
+        font-size: 15px;
+        letter-spacing: 1.6px;
+        color: #f6e4bc;
+        text-shadow: 0 1px 8px #0b1c1bd9;
+        white-space: nowrap;
+      }
+      .brand-texts small {
+        display: block;
+        margin-top: 2px;
+        font-size: 10px;
+        letter-spacing: 2.4px;
+        color: #d7bc80;
+        font-weight: 700;
+        text-shadow: 0 1px 6px #0b1c1bd9;
+      }
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-left: auto;
+      }
+      .profile-chip, .icon-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 8px 13px;
+        border: 1px solid #c1a76b66;
+        border-radius: 999px;
+        background: var(--panel);
+        backdrop-filter: blur(6px);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 650;
+        box-shadow: inset 0 1px #ffffff10, 0 4px 14px #0005;
+        transition: border-color .16s, background .16s, transform .08s;
+      }
+      .profile-chip .chip-avatar {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        flex: 0 0 auto;
+        border-radius: 50%;
+        font-size: 16px;
+        color: #233d32;
+        background: linear-gradient(145deg, #e9c583, var(--bronze));
+        border: 1px solid #f3d89b;
+      }
+      .profile-chip [data-hub-chip-text] {
+        max-width: 42vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .icon-button { width: 48px; padding: 0; justify-content: center; }
+      .icon-button svg { width: 22px; height: 22px; stroke: var(--gold); }
+      .profile-chip:hover, .icon-button:hover { border-color: #d7b46d; background: #22392ff2; }
+      .profile-chip:active, .icon-button:active { transform: translateY(1px); }
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1 1 100%;
+        min-height: 34px;
+        margin: 0;
+        padding: 6px 13px;
+        border: 1px solid #49605a99;
+        border-radius: 999px;
+        background: #0e201acc;
+        backdrop-filter: blur(6px);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #dfe8d2;
+      }
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        flex: 0 0 auto;
+        border-radius: 50%;
+        background: var(--gold);
+        box-shadow: 0 0 8px #edc17acc;
+      }
+
+      /* --- Herói --- */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid #c1a76b55;
+        border-radius: 22px;
+        background: linear-gradient(180deg, #10231bcc, #132a20b8 55%, #0e201ad9);
+        backdrop-filter: blur(3px);
+        box-shadow: inset 0 1px #ffffff12, inset 0 -28px 44px #0006, 0 14px 34px #0007;
+        padding: clamp(26px, 6vw, 54px) clamp(18px, 5vw, 48px) clamp(22px, 5vw, 40px);
+        text-align: center;
+      }
+      .hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(ellipse at 50% -30%, #f5d5982e 0, transparent 55%);
+      }
+      .hero > * { position: relative; }
+      .eyebrow { font-size: 10px; letter-spacing: 2.4px; color: #d7bc80; font-weight: 750; margin: 0; }
       h1 {
         font-family: Georgia, "Times New Roman", serif;
         font-weight: 400;
-        font-size: clamp(38px, 9vw, 52px);
-        line-height: 1.05;
-        letter-spacing: -1px;
+        font-size: clamp(40px, 10.5vw, 76px);
+        line-height: 1.02;
+        letter-spacing: 1px;
+        text-transform: uppercase;
         color: #f6e4bc;
-        margin: 10px 0 12px;
-        text-shadow: 0 2px 14px #0b1c1bcc, 0 1px 3px #0b1c1bcc;
+        margin: 12px 0 12px;
+        text-shadow: 0 3px 18px #0b1c1bd9, 0 1px 3px #0b1c1bd9;
       }
-      .tagline { font-size: 15px; line-height: 1.6; color: #d3d9c7; margin: 0; max-width: 44ch; text-shadow: 0 1px 8px #0b1c1bd9, 0 1px 2px #0b1c1bd9; }
-      .eyebrow { text-shadow: 0 1px 6px #0b1c1bd9; }
-      nav.menu { display: grid; gap: 10px; }
-      .menu-item {
+      .tagline {
+        font-size: clamp(14.5px, 3.8vw, 17px);
+        line-height: 1.55;
+        color: #e2e8d2;
+        margin: 0 auto;
+        max-width: 46ch;
+        text-shadow: 0 1px 8px #0b1c1bd9;
+      }
+      .play-main {
         display: flex;
         align-items: center;
-        gap: 14px;
-        min-height: 72px;
-        padding: 13px 16px;
-        border: 1px solid var(--line);
-        border-radius: 14px;
-        background: linear-gradient(180deg, #2b463d, #203a33);
-        color: inherit;
-        text-decoration: none;
-        box-shadow: inset 0 1px #ffffff09, 0 2px 3px #0002;
-        transition: background .16s, border-color .16s;
-      }
-      .menu-item:hover { background: #365347; border-color: #9aab83; }
-      .menu-item:focus-visible { outline: 3px solid #ffe3a3; outline-offset: 2px; }
-      .menu-item .icon { font-size: 24px; color: var(--gold); flex: 0 0 auto; width: 30px; text-align: center; }
-      .menu-item .texts { flex: 1; min-width: 0; }
-      .menu-item strong { display: block; font-size: 18px; letter-spacing: -.3px; }
-      .menu-item small { display: block; font-size: 12.5px; line-height: 1.45; color: var(--muted); margin-top: 3px; }
-      .menu-item .arrow { color: var(--gold); font-size: 20px; flex: 0 0 auto; }
-      .menu-item.primary {
-        background: linear-gradient(135deg, #f5d598, #ddb064);
-        border-color: #f6d598;
+        justify-content: center;
+        gap: 12px;
+        width: min(100%, 460px);
+        min-height: 68px;
+        margin: 26px auto 0;
+        padding: 14px 28px;
+        border: 1px solid #f6d598;
+        border-radius: 17px;
+        background: linear-gradient(180deg, #f7dcab, #e3b96e 55%, #cf9c4e);
         color: #20372c;
+        text-decoration: none;
+        font-size: clamp(21px, 5.6vw, 26px);
+        font-weight: 850;
+        letter-spacing: 3px;
+        box-shadow: inset 0 1px #fff8, inset 0 -3px #8a5f2455, 0 10px 26px #0008, 0 0 0 1px #0003;
+        transition: filter .16s, transform .08s, box-shadow .16s;
       }
-      .menu-item.primary .icon, .menu-item.primary .arrow { color: #20372c; }
-      .menu-item.primary small { color: #40513f; }
-      .save-badge {
-        display: inline-block;
-        margin-top: 7px;
-        padding: 3px 9px;
-        border-radius: 20px;
-        border: 1px solid #d7b46d88;
-        background: #102e29;
+      .play-main svg { width: 24px; height: 24px; flex: 0 0 auto; }
+      .play-main:hover { filter: brightness(1.06); box-shadow: inset 0 1px #fff8, inset 0 -3px #8a5f2455, 0 12px 30px #0009, 0 0 22px #edc17a44; }
+      .play-main:active { transform: translateY(2px); }
+      .play-caption {
+        margin: 12px auto 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: #cfdcc4;
+        text-shadow: 0 1px 6px #0b1c1bd9;
+      }
+
+      /* --- Cards secundários --- */
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        min-height: 148px;
+        padding: 17px 16px 15px;
+        border: 1px solid #49605ab3;
+        border-radius: 18px;
+        background: linear-gradient(180deg, var(--panel-soft), var(--panel));
+        backdrop-filter: blur(6px);
+        text-decoration: none;
+        box-shadow: inset 0 1px #ffffff0d, 0 8px 20px #0006;
+        transition: border-color .16s, background .16s, transform .08s;
+      }
+      .card:hover { border-color: #d7b46d99; background: linear-gradient(180deg, #274636f2, #1a3126f2); }
+      .card:active { transform: translateY(1px) scale(.995); }
+      .card-icon {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        border: 1px solid #c1a76b55;
+        background: linear-gradient(160deg, #2c4a3a, #182c22);
+        box-shadow: inset 0 1px #ffffff12;
+      }
+      .card-icon svg {
+        width: 24px;
+        height: 24px;
+        fill: none;
+        stroke: var(--gold);
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .card strong { font-size: 18px; letter-spacing: .4px; text-transform: uppercase; color: #f3e7c8; }
+      .card .card-desc { font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+      .card .card-data {
+        margin-top: auto;
+        padding-top: 9px;
+        border-top: 1px solid #49605a66;
+        font-size: 12.5px;
+        font-weight: 700;
+        line-height: 1.45;
         color: #ffe6b1;
-        font-size: 11px;
-        font-weight: 650;
+        overflow-wrap: anywhere;
       }
-      .menu-item.primary .save-badge { background: #20372c; border-color: #20372c55; color: #f5d598; }
-      [hidden] { display: none !important; }
+
+      /* --- Rodapé --- */
+      .footer-nav {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .footer-nav a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 52px;
+        padding: 10px 8px;
+        border: 1px solid #49605a99;
+        border-radius: 14px;
+        background: #14261ff0;
+        backdrop-filter: blur(6px);
+        text-decoration: none;
+        font-size: 13.5px;
+        font-weight: 650;
+        text-align: center;
+        transition: border-color .16s, background .16s, transform .08s;
+      }
+      .footer-nav a:hover { border-color: #d7b46d99; background: #1e362af2; }
+      .footer-nav a:active { transform: translateY(1px); }
+      .footer-nav svg {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 auto;
+        fill: none;
+        stroke: var(--gold);
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
       section.credits {
         border: 1px solid #c1a76b55;
-        border-radius: 16px;
-        background: #18322c;
-        padding: 20px;
+        border-radius: 18px;
+        background: #18322ce8;
+        backdrop-filter: blur(6px);
+        padding: 22px;
+        scroll-margin-top: 16px;
       }
       section.credits h2 {
         font-family: Georgia, "Times New Roman", serif;
@@ -228,10 +421,60 @@ const menuItems = [
       section.credits p { margin: 8px 0; }
       section.credits ul { margin: 8px 0; padding-left: 20px; }
       section.credits li { padding: 3px 0; }
-      .fine { font-size: 12px; color: #a9bda9; text-align: center; margin: 0; }
+      .fine { font-size: 12px; color: #a9bda9; text-align: center; margin: 0; text-shadow: 0 1px 6px #0b1c1bd9; }
+      [hidden] { display: none !important; }
+
+      /* Entrada progressiva (leve) — só sem movimento reduzido. */
+      @media (prefers-reduced-motion: no-preference) {
+        html:not(.reduced-motion) .rise {
+          animation: hub-rise .55s cubic-bezier(.2, .7, .25, 1) both;
+          animation-delay: var(--delay, 0ms);
+        }
+        html:not(.reduced-motion) .status-dot { animation: hub-pulse 2.6s ease-in-out infinite; }
+      }
+      @keyframes hub-rise {
+        from { opacity: 0; transform: translateY(14px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes hub-pulse {
+        0%, 100% { box-shadow: 0 0 4px #edc17a66; }
+        50% { box-shadow: 0 0 11px #edc17ad9; }
+      }
       @media (prefers-reduced-motion: reduce) {
-        .menu-item { transition: none; }
+        html { scroll-behavior: auto; }
         .loop-bg video { display: none; }
+        .play-main, .card, .profile-chip, .icon-button, .footer-nav a { transition: none; }
+      }
+      html.reduced-motion { scroll-behavior: auto; }
+      html.reduced-motion .play-main,
+      html.reduced-motion .card,
+      html.reduced-motion .profile-chip,
+      html.reduced-motion .icon-button,
+      html.reduced-motion .footer-nav a { transition: none; }
+
+      /* Celulares estreitos: tudo continua tocável e sem corte. */
+      @media (max-width: 420px) {
+        .brand-texts strong { font-size: 13px; letter-spacing: 1.1px; }
+        .profile-chip { padding: 8px 11px; font-size: 12.5px; }
+        .profile-chip [data-hub-chip-text] { max-width: 30vw; }
+        .card { min-height: 140px; padding: 15px 13px 13px; }
+        .card strong { font-size: 16px; }
+        .footer-nav a { font-size: 12.5px; }
+      }
+      /* Paisagem baixa (celular deitado): herói compacto, sem scroll forçado. */
+      @media (max-height: 480px) and (orientation: landscape) {
+        .shell, main { gap: 12px; }
+        .hero { padding-top: 20px; padding-bottom: 18px; }
+        h1 { font-size: clamp(32px, 8vh, 44px); margin: 8px 0; }
+        .play-main { min-height: 58px; margin-top: 16px; }
+        .card { min-height: 124px; }
+      }
+      /* Tablet e desktop: cards em 4 colunas, status ao lado das ações. */
+      @media (min-width: 760px) {
+        .shell, main { gap: 20px; }
+        .status-pill { flex: 0 1 auto; order: 3; }
+        .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+        .card { min-height: 178px; }
       }
     </style>
   </head>
@@ -244,27 +487,75 @@ const menuItems = [
       <div class="loop-shade"></div>
     </div>
     <div class="shell">
-      <header>
-        <span class="brand-mark" aria-hidden="true">◆</span>
-        <p class="eyebrow">CONSOLE DO JEFF · JOGO ORIGINAL</p>
-        <h1>Ouro do Subsolo</h1>
-        <p class="tagline">Descubra reservas, construa sua operação e escolha a hora de vender. Cada terreno, uma nova história.</p>
-      </header>
-      <nav class="menu" aria-label="Menu principal do jogo">
-        {menuItems.map((item) => (
-          <a class:list={['menu-item', { primary: item.primary }]} href={item.href}>
-            <span class="icon" aria-hidden="true">{item.icon}</span>
-            <span class="texts">
-              <strong>{item.title}</strong>
-              <small>{item.description}</small>
-              {item.saveBadge && (
-                <span class="save-badge" data-save-badge={item.saveBadge} hidden>{item.saveText}</span>
-              )}
-            </span>
-            <span class="arrow" aria-hidden="true">→</span>
+      <header class="topbar rise" style="--delay:0ms">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">◆</span>
+          <span class="brand-texts">
+            <strong>OURO DO SUBSOLO</strong>
+            <small>CONSOLE DO JEFF</small>
+          </span>
+        </div>
+        <div class="topbar-actions">
+          <a class="profile-chip" href={`${hub}/perfil/`} data-hub-profile-chip data-hub-tap aria-label="Criar perfil do jogador">
+            <span class="chip-avatar" data-hub-chip-avatar aria-hidden="true">◆</span>
+            <span data-hub-chip-text>Criar perfil</span>
           </a>
-        ))}
-      </nav>
+          <a class="icon-button" href={`${hub}/configuracoes/`} data-hub-tap aria-label="Configurações rápidas">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.2" />
+              <path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" />
+            </svg>
+          </a>
+        </div>
+        <p class="status-pill" role="status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span data-hub-status>Nenhuma partida salva neste aparelho</span>
+        </p>
+      </header>
+
+      <main>
+        <section class="hero rise" style="--delay:70ms" aria-labelledby="game-title">
+          <p class="eyebrow">ESTRATÉGIA · EXPLORAÇÃO · LOGÍSTICA · NEGOCIAÇÃO</p>
+          <h1 id="game-title">Ouro do Subsolo</h1>
+          <p class="tagline">Cada terreno esconde uma oportunidade. Cada decisão constrói seu império.</p>
+          <a class="play-main" href={`${hub}/petroleo/`} data-hub-primary data-hub-tap>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.8v14.4c0 .8.9 1.3 1.6.9l11-7.2c.6-.4.6-1.4 0-1.8l-11-7.2C7.9 3.5 7 4 7 4.8Z" /></svg>
+            <span data-hub-primary-label>JOGAR</span>
+          </a>
+          <p class="play-caption" data-hub-primary-caption>Partida rápida: explore, perfure e venda no momento certo</p>
+        </section>
+
+        <nav class="cards rise" style="--delay:150ms" aria-label="Modos e telas do jogo">
+          {cards.map((card) => (
+            <a class="card" href={card.href} data-hub-tap>
+              <span class="card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" set:html={card.icon} />
+              </span>
+              <strong>{card.title}</strong>
+              <span class="card-desc">{card.description}</span>
+              <span class="card-data" data-hub-card={card.id}>{card.data}</span>
+            </a>
+          ))}
+        </nav>
+      </main>
+
+      <footer class="rise" style="--delay:230ms">
+        <nav class="footer-nav" aria-label="Configurações, créditos e voltar ao blog">
+          <a href={`${hub}/configuracoes/`} data-hub-tap>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" /><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" /></svg>
+            Configurações
+          </a>
+          <a href="#creditos" data-hub-tap>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8L12 3Z" /></svg>
+            Créditos
+          </a>
+          <a href={blogHome} data-hub-tap>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            Voltar ao Console do Jeff
+          </a>
+        </nav>
+      </footer>
+
       <section class="credits" id="creditos" aria-labelledby="creditos-title">
         <p class="eyebrow">CRÉDITOS</p>
         <h2 id="creditos-title">Quem fez o Ouro do Subsolo</h2>
@@ -283,31 +574,20 @@ const menuItems = [
     <script is:inline>
       // Movimento reduzido: se o sistema pede ou se a tela de Configurações
       // forçou a chave ouro-subsolo-reduced-motion-v1 (a mesma que os dois
-      // renderers leem), o fundo fica só no pôster estático, sem autoplay.
+      // renderers leem), o fundo fica só no pôster estático, sem autoplay, e
+      // as animações da HUD desligam via classe .reduced-motion.
       // Leitura apenas: não grava nada.
       try {
         var reduceMotion =
           window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
           localStorage.getItem('ouro-subsolo-reduced-motion-v1') === 'true';
         if (reduceMotion) {
+          document.documentElement.classList.add('reduced-motion');
           var loopVideoEl = document.querySelector('[data-loop-video]');
           if (loopVideoEl) loopVideoEl.remove();
         }
       } catch (e) { /* Sem acesso às preferências: o CSS de movimento reduzido do sistema continua valendo. */ }
-      // Leitura apenas: indica progresso já salvo neste aparelho (saves locais
-      // existentes). Não cria, altera nem apaga nenhum dado.
-      try {
-        var quick = !!localStorage.getItem('ouro-subsolo-save-v2');
-        var campaign = !!(
-          localStorage.getItem('ouro-subsolo-enterprise-v3') ||
-          localStorage.getItem('ouro-subsolo-enterprise-v3-slot-2') ||
-          localStorage.getItem('ouro-subsolo-enterprise-v3-slot-3')
-        );
-        document.querySelectorAll('[data-save-badge]').forEach(function (badge) {
-          var kind = badge.getAttribute('data-save-badge');
-          if ((kind === 'quick' && quick) || (kind === 'campaign' && campaign)) badge.hidden = false;
-        });
-      } catch (e) { /* Sem armazenamento disponível: o menu continua completo. */ }
     </script>
+    <script is:inline type="module" src={`${hub}/hub.js`}></script>
   </body>
 </html>
