@@ -19,6 +19,8 @@ for (const page of pages) {
   const isSettings = page.replaceAll('\\', '/') === 'jogos/configuracoes/index.html';
   if (isHub) {
     assert.ok(html.includes(`href="${base}jogos/petroleo/"`) && html.includes(`href="${base}jogos/petroleo/campanha/"`) && html.includes(`href="${base}jogos/mapas/"`) && html.includes(`href="${base}jogos/perfil/"`) && html.includes(`href="${base}jogos/conquistas/"`) && html.includes(`href="${base}jogos/configuracoes/"`) && html.includes('id="creditos"'), `Menu principal do jogo incompleto: ${page}`);
+    // HUD mobile: herói, botão principal, status real, cards e módulo hub.js.
+    assert.ok(html.includes(`src="${base}jogos/hub.js"`) && html.includes('data-hub-status') && html.includes('data-hub-primary-label') && html.includes('data-hub-profile-chip') && html.includes('Cada terreno esconde uma oportunidade. Cada decisão constrói seu império.') && html.includes('data-hub-card="campanha"') && html.includes('data-hub-card="mapas"') && html.includes('data-hub-card="perfil"') && html.includes('data-hub-card="conquistas"') && html.includes(`href="${base}"`), `HUD da tela inicial incompleta: ${page}`);
   } else if (isProfile) {
     assert.ok(html.includes(`src="${base}jogos/perfil.js"`) && html.includes('id="profile-root"') && html.includes(`href="${base}jogos/"`), `Tela de perfil incompleta: ${page}`);
   } else if (isAchievements) {
