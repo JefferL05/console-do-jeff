@@ -21,13 +21,15 @@ const $ = id => document.getElementById(id);
 const text = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value; };
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const disabled = value => value ? ' disabled' : '';
-const item = (title, detail, actions = '') => `<div class="item"><h3>${escape(title)}</h3><p>${escape(detail)}</p>${actions}</div>`;
+const item = (title, detail, actions = '', attrs = '') => `<div class="item"${attrs}><h3>${escape(title)}</h3><p>${escape(detail)}</p>${actions}</div>`;
+const contextAttrs = (kind, id) => ` data-context="${kind}:${id}" tabindex="0" role="button" aria-label="Ver detalhes"`;
 const action = (label, name, id, isDisabled = false) => `<button data-action="${name}" data-id="${escape(id)}"${disabled(isDisabled)}>${escape(label)}</button>`;
 const sides = { west: 'Oeste', east: 'Leste', store: 'Guardar', idle: 'Parado' };
 const phases = { idle: 'disponível', pickup: 'buscando', loading: 'carregando', delivery: 'em viagem', unloading: 'entregando', returning: 'retornando' };
 let campaign, operation = null, locked = false, storageBlocked = false, lastSave = 0, lastUI = 0, lastPanels = 0, previous = performance.now(), accumulator = 0;
 let townMessage = 'Reserve capital: cada expedição recebe $ 2.400 do patrimônio. Melhorias da oficina valem para novas operações.';
-let view = { tool: 'scan', panel: 'explore', source: null, preview: null, route: [], cursor: { x: 180, y: 210 } };
+let view = { tool: 'scan', panel: 'explore', source: null, preview: null, route: [], cursor: { x: 180, y: 210 }, townModule: 'prefeitura', sheetOpen: true, context: null };
+let auctionSeen = false;
 let activeSlot = 0, pendingImport = null;
 try { const slot = Number(localStorage.getItem(ACTIVE_SLOT)); if (Number.isInteger(slot) && slot >= 0 && slot < SLOTS.length) activeSlot = slot; } catch { /* Main load reports unavailable storage. */ }
 // Entrada pela tela de mapas (Fase 5): ?regiao=<índice> é apenas um pedido de
@@ -94,13 +96,149 @@ function restoreBackup() {
   try {
     restoreSlot(localStorage, activeSlot);
     for (const dialog of document.querySelectorAll('dialog')) dialog.close();
-    load(); showScreen(); text('save-state', `Espaço ${activeSlot + 1}: cópia anterior recuperada. A operação foi pausada.`);
+    $('econ-toggle').addEventListener('click', () => {
+  const body = $('econ-body'), open = body.hidden;
+  body.hidden = !open;
+  $('econ-toggle').setAttribute('aria-expanded', String(open));
+  text('econ-toggle', open ? 'Recolher' : 'Expandir');
+});
+if (innerWidth <= 760) { $('econ-body').hidden = true; $('econ-toggle').setAttribute('aria-expanded', 'false'); text('econ-toggle', 'Expandir'); }
+$('sheet-close').addEventListener('click', () => setSheet(false));
+$('context-close').addEventListener('click', () => selectContext(null));
+document.addEventListener('keydown', event => {
+  const itemNode = event.target.closest?.('[data-context]');
+  if (itemNode && operation && (event.key === 'Enter' || event.key === ' ') && event.target === itemNode) {
+    event.preventDefault();
+    const [kind, id] = itemNode.dataset.context.split(':');
+    selectContext(kind, id);
+  }
+});
+try { if (localStorage.getItem('ouro-subsolo-reduced-motion-v1') === 'true') document.body.classList.add('reduced-motion'); } catch { /* Preferência do sistema continua valendo. */ }
+setTownModule(view.townModule);
+load(); showScreen(); text('save-state', `Espaço ${activeSlot + 1}: cópia anterior recuperada. A operação foi pausada.`);
   } catch (error) { text($('saves-dialog').open ? 'slot-message' : 'save-state', error.message); }
+}
+// --- Central de Operações: camada de apresentação da HUD -----------------
+// Nada aqui altera regras, economia ou saves: só lê o estado existente e
+// reorganiza a tela (módulos da cidade, barra inferior, painel contextual).
+const PANEL_TITLES = { explore: 'Explorar', network: 'Rede', fleet: 'Frota', market: 'Mercado', goals: 'Metas' };
+// A antiga aba Gás virou seção do Mercado; quem pede 'gas' (guia, seleção de
+// bolsa) cai na categoria Mercado sem perder nenhuma ferramenta.
+const panelCategory = panel => panel === 'gas' ? 'market' : panel;
+function setTownModule(name) {
+  view.townModule = name;
+  for (const button of document.querySelectorAll('[data-town-module]')) button.setAttribute('aria-pressed', String(button.dataset.townModule === name));
+  for (const panel of document.querySelectorAll('[data-module-panel]')) panel.hidden = panel.dataset.modulePanel !== name;
+}
+function setSheet(open) {
+  view.sheetOpen = open;
+  document.querySelector('.operation-controls')?.classList.toggle('sheet-closed', !open);
+}
+function hudSeason() {
+  const c = campaign;
+  text('hud-season', c.finished ? 'Campanha encerrada' : `Temporada ${c.season + 1}/${RULES.seasons} · ${REGIONS[c.region].name}`);
+}
+function renderEcon(reservedLabel, reserved, resultLabel, result, resultNegative) {
+  const c = campaign;
+  text('wealth', money(c.cash)); text('debt', money(c.debt)); text('shares', `${c.shares}%`);
+  $('debt-cell').classList.toggle('econ-alert', c.debt > 0);
+  text('econ-reserved-label', reservedLabel); text('econ-reserved', reserved);
+  text('econ-result-label', resultLabel); text('econ-result', result);
+  $('econ-result').parentElement.classList.toggle('econ-negative', !!resultNegative);
+}
+function renderSeasonTrack() {
+  const c = campaign;
+  const goalOf = region => (c.rules ?? 1) >= 2 ? REGIONS[region].goal : 600 + region * 350;
+  $('season-track').innerHTML = Array.from({ length: RULES.seasons }, (_, season) => {
+    const region = Math.floor(season / 2);
+    const state = c.finished || season < c.season ? 'done' : season === c.season ? 'current' : 'locked';
+    const label = state === 'done' ? 'concluída' : state === 'current' ? 'atual' : 'bloqueada';
+    return `<li class="${state}" aria-label="Temporada ${season + 1}, ${REGIONS[region].name}, ${label}"><b>${String(season + 1).padStart(2, '0')}</b><small>${escape(REGIONS[region].name)} · meta ${money(goalOf(region))}</small></li>`;
+  }).join('');
+  text('season-track-note', c.finished
+    ? 'Dez temporadas concluídas. O ranking final está na Bolsa da cidade.'
+    : `Região atual: ${REGIONS[c.region].name} · meta de lucro ${money(goalOf(c.region))} por operação · medalha $ 100 · amostra rara $ 350`);
+}
+function contextData() {
+  const o = operation, ctx = view.context;
+  if (!o || !ctx) return null;
+  const diagnostics = networkDiagnostics(o);
+  if (ctx.kind === 'rig') {
+    const r = o.rigs[ctx.id]; if (!r) return null;
+    return { title: `Torre ${r.id + 1}`, detail: `Reservatório ${Math.floor(r.storage)}/${r.capacity} b · bomba ${RULES.rigRate + r.level * 2} b/s · demanda da rede ${diagnostics.rigDemand[r.id].toFixed(1)} b/s · ${r.fullTime > 0 ? 'atenção: reservatório cheio' : 'reservatório operacional'} · ampliação nível ${r.level}/3.`,
+      actions: action(`Ampliar bomba e reservatório · ${money(180 * (r.level + 1))}`, 'rig-upgrade', r.id, o.ended || r.level >= 3 || o.cash < 180 * (r.level + 1)) };
+  }
+  if (ctx.kind === 'tank') {
+    const t = o.tanks[ctx.id]; if (!t) return null;
+    return { title: `Tanque ${t.id + 1}`, detail: `Armazenado ${Math.floor(t.storage)}/${t.capacity} b · ampliação ${t.level}/3. Veículos em Guardar trazem petróleo das torres para cá.`,
+      actions: action(`+120 b · ${money(180 * (t.level + 1))}`, 'tank-upgrade', t.id, o.ended || t.level >= 3 || o.cash < 180 * (t.level + 1)) };
+  }
+  if (ctx.kind === 'edge') {
+    const e = o.edges[ctx.id]; if (!e) return null;
+    const d = diagnostics.edges[e.id];
+    return { title: `${d.bottleneck ? '⚠ Gargalo · ' : ''}Tubo ${e.id + 1} · junção ${e.from + 1} → ${e.to + 1}`,
+      detail: `${Math.floor(e.progress * 100)}% construído · vazão recente ${(e.flow ?? 0).toFixed(1)} / ${RULES.pipeCapacity * (e.level + 1)} b/s · demanda ${d.demand.toFixed(1)} b/s · válvula ${e.open ? 'aberta' : 'fechada'} · diâmetro nível ${e.level}/2.`,
+      actions: action(e.open ? 'Fechar válvula' : 'Abrir válvula', 'pipe-toggle', e.id, o.ended) + action(e.level >= 2 ? 'Diâmetro máximo' : `Ampliar · ${money(100 * (e.level + 1))}`, 'pipe-upgrade', e.id, o.ended || e.level >= 2 || o.cash < 100 * (e.level + 1)) };
+  }
+  if (ctx.kind === 'node') {
+    const n = o.nodes[ctx.id]; if (!n) return null;
+    const links = o.edges.filter(e => e.from === n.id || e.to === n.id).length;
+    const pocket = n.pocketId !== null ? o.pockets[n.pocketId] : null;
+    return { title: `${n.y === RULES.surface ? 'Torre' : 'Junção'} ${n.id + 1} · origem selecionada`,
+      detail: `${links} segmento(s) conectado(s)${pocket ? ` · ligada à ${pocket.kind === 'gas' ? 'bolsa de gás' : 'reserva'} ${pocket.id + 1} (${Math.ceil(pocket.amount)} restantes)` : ''}. Toque no destino para traçar o próximo segmento.`, actions: '' };
+  }
+  if (ctx.kind === 'truck') {
+    const t = o.trucks[ctx.id]; if (!t) return null;
+    const eta = deliveryEstimate(o, t);
+    return { title: `Veículo ${t.id + 1} · ${phases[t.phase]}`,
+      detail: `Carga ${t.cargo.toFixed(1)}/${t.capacity} b · próxima tarefa: ${sides[t.task]}${t.destination ? ` · destino atual: ${t.destination.kind === 'buyer' ? sides[t.destination.id] : 'tanque ' + (t.destination.id + 1)}` : ''}${eta === null ? '' : eta === Infinity ? ' · aguardando espaço no tanque' : ` · entrega em ≈${eta} s`}.`,
+      actions: `<button data-context-panel="fleet">Gerenciar na Frota</button>` };
+  }
+  if (ctx.kind === 'pocket') {
+    const p = o.pockets[ctx.id]; if (!p || !p.revealed) return null;
+    return { title: `${p.kind === 'oil' ? 'Reserva' : p.kind === 'gas' ? 'Bolsa de gás' : 'Amostra rara'} ${p.id + 1}`,
+      detail: p.kind === 'relic' ? 'Coletada: +$ 350 no balanço da temporada.' : `${Math.ceil(p.amount)} ${p.kind === 'gas' ? 'unidades' : 'barris'} restantes · profundidade ${Math.round(p.y - RULES.surface)}.`,
+      actions: p.kind === 'relic' ? '' : action('Selecionar no campo', 'aim', p.id, o.ended) };
+  }
+  if (ctx.kind === 'contract') {
+    const c = o.contracts[ctx.id]; if (!c) return null;
+    const terms = contractTerms(o.region, o.rules);
+    return { title: `Contrato ${sides[c.side]} · ${c.volume} b · bônus ${money(c.bonus)}`,
+      detail: `${{ offered: 'Disponível', active: 'Ativo', completed: 'Cumprido', expired: 'Expirado' }[c.status]} · ${Math.floor(c.delivered)}/${c.volume} b entregues · prazo restante ${Math.max(0, Math.ceil(c.deadline - o.elapsed))} s${terms.wells ? ` · reservas produtivas ${productiveReserves(o)}/${terms.wells}` : ''}. Sem multa por expiração.`,
+      actions: action('Aceitar contrato', 'contract', c.id, o.ended || c.status !== 'offered' || o.elapsed >= c.deadline - 20 || o.contracts.some(other => other.status === 'active')) };
+  }
+  if (ctx.kind === 'gasline') {
+    const l = o.gasLines[ctx.id]; if (!l) return null;
+    return { title: `Linha de gás ${l.id + 1} → ${sides[l.side]}`,
+      detail: `${Math.floor(l.progress * 100)}% construída · ${Math.ceil(o.pockets[l.pocketId].amount)} unidades restantes na bolsa · válvula ${l.open ? 'aberta' : 'fechada'} · bônus atual +$ ${o.gasBoost[l.side].toFixed(2)}/b.`,
+      actions: action(l.open ? 'Fechar válvula' : 'Abrir válvula', 'gas-toggle', l.id, o.ended || l.progress < 1 || o.pockets[l.pocketId].amount <= 0) };
+  }
+  return null;
+}
+function renderContext() {
+  const data = contextData();
+  $('context-panel').hidden = !data;
+  if (!data) return;
+  text('context-title', data.title);
+  text('context-detail', data.detail);
+  $('context-actions').innerHTML = data.actions;
+  for (const node of document.querySelectorAll('[data-context]'))
+    node.classList.toggle('context-selected', node.dataset.context === `${view.context.kind}:${view.context.id}`);
+}
+function selectContext(kind, id) {
+  view.context = kind === null ? null : { kind, id: Number(id) };
+  renderContext();
 }
 function renderTown() {
   const c = campaign, frozen = c.finished || !!c.auction || c.leased !== null;
   text('season-label', c.finished ? 'CAMPANHA ENCERRADA' : `TEMPORADA ${String(c.season + 1).padStart(2, '0')} / ${RULES.seasons} · ${REGIONS[c.region].name.toUpperCase()}`);
-  text('region-tip', REGIONS[c.region].tip); text('wealth', money(c.cash)); text('debt', money(c.debt)); text('shares', `${c.shares}%`); text('town-message', townMessage);
+  text('region-tip', REGIONS[c.region].tip); text('town-message', townMessage);
+  hudSeason();
+  const lastSeason = c.history.at(-1);
+  renderEcon('CAPITAL RESERVADO P/ OPERAÇÃO', money(RULES.operationBudget), lastSeason ? 'RESULTADO DA ÚLTIMA TEMPORADA' : 'RESULTADO DA TEMPORADA', lastSeason ? money(lastSeason.profit) : '—', lastSeason && lastSeason.profit < 0);
+  renderSeasonTrack();
+  if (c.auction && !auctionSeen) setTownModule('prefeitura');
+  auctionSeen = !!c.auction;
   document.body.dataset.region = String(c.region);
   text('town-growth', `Cidade ${c.season < 3 ? 'pioneira' : c.season < 7 ? 'em expansão' : 'industrial'} · ${c.season} temporada(s) concluída(s)`);
   $('town-skyline').innerHTML = Array.from({ length: 4 + c.season }, (_, i) => {
@@ -140,9 +278,11 @@ function showScreen() {
   else renderTown();
 }
 function setPanel(panel) {
-  view.panel = panel;
-  for (const button of document.querySelectorAll('[data-panel]')) button.setAttribute('aria-pressed', String(button.dataset.panel === panel));
-  for (const key of ['explore', 'network', 'fleet', 'market', 'gas', 'goals']) $(`panel-${key}`).hidden = key !== panel;
+  view.panel = panelCategory(panel);
+  for (const button of document.querySelectorAll('[data-panel]')) button.setAttribute('aria-pressed', String(button.dataset.panel === view.panel));
+  for (const key of ['explore', 'network', 'fleet', 'market', 'goals']) $(`panel-${key}`).hidden = key !== view.panel;
+  text('sheet-title', PANEL_TITLES[view.panel]);
+  setSheet(true);
   renderPanels(true);
 }
 function selectTool(tool) {
@@ -159,7 +299,7 @@ function selectPoint(point) {
   view.cursor = point;
   if (tool === 'pipe') {
     const node = o.nodes.map(n => ({ n, distance: Math.hypot(n.x - x, n.y - y) })).filter(entry => entry.distance <= Math.min(25, 18 / renderer.scale)).sort((a, b) => a.distance - b.distance)[0]?.n;
-    if (node && !view.route.length) { view.source = node.id; view.preview = null; renderPanels(true); tell(`Junção ${node.id + 1} selecionada. Toque no destino.`); updatePreview(); return; }
+    if (node && !view.route.length) { view.source = node.id; selectContext('node', node.id); view.preview = null; renderPanels(true); tell(`Junção ${node.id + 1} selecionada. Toque no destino.`); updatePreview(); return; }
     if ($('route-mode').checked) {
       const points = [...view.route, point], q = routeQuote(o, view.source, points);
       if (!q.ok) { tell(q.message); return; }
@@ -168,7 +308,7 @@ function selectPoint(point) {
     } else { const q = pipeQuote(o, view.source, x, y); view.preview = { ...point, ...q, tool, source: view.source }; }
   } else if (tool === 'gas') {
     const pocket = o.pockets.filter(p => p.revealed && p.kind === 'gas' && Math.hypot(p.x - x, p.y - y) <= p.rx + 15).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
-    const side = $('gas-side').value, q = gasQuote(o, pocket?.id, side); view.preview = { ...point, ...q, tool, side };
+    const side = $('gas-side').value, q = gasQuote(o, pocket?.id, side); if (pocket) selectContext('pocket', pocket.id); view.preview = { ...point, ...q, tool, side };
   } else {
     const radius = Number($('scan-radius').value), cost = tool === 'scan' ? scanCost(radius) : tool === 'prospector' ? RULES.prospectorCost : tool === 'probe' ? RULES.probeCost : tool === 'rig' ? RULES.rigCost : RULES.tankCost;
     const surface = ['rig', 'tank'].includes(tool), within = surface ? x >= 70 && x <= 890 && y < 155 : x >= 20 && x <= 940 && (tool === 'prospector' || y >= 120 && y <= 580);
@@ -209,6 +349,14 @@ function updateHUD() {
   text('operation-region', `${REGIONS[o.region].name.toUpperCase()} · TEMPORADA ${o.season + 1} · ${o.difficulty === 'enterprise' ? 'EMPRESARIAL' : 'TRANQUILA'}`);
   text('operation-cash', money(o.cash)); const time = Math.ceil(o.time); text('operation-time', `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`);
   text('operation-oil', `${Math.floor(o.sold)} / ${Math.floor(o.extracted)} b`); text('operation-loss', `${o.spilled.toFixed(1)} b`);
+  hudSeason();
+  const stateLabel = o.ended ? 'Operação encerrada' : o.paused ? 'Pausada' : 'Em andamento';
+  text('operation-state', stateLabel);
+  $('operation-state').classList.toggle('is-paused', o.paused && !o.ended);
+  const report = operationReport(o);
+  renderEcon('CAPITAL DA OPERAÇÃO', money(o.cash), 'RESULTADO PARCIAL DA TEMPORADA', money(report.profit), report.profit < 0);
+  const context = contextData();
+  if (context) { text('context-title', context.title); text('context-detail', context.detail); }
   text('pause-operation', o.ended ? 'Ver balanço' : o.paused ? '▶ Continuar' : 'Ⅱ Pausar');
   $('end-operation').disabled = o.ended; $('paused-label').hidden = !o.paused || o.ended;
   if (o.notices.length) { tell(o.notices.at(-1)); o.notices = []; }
@@ -220,7 +368,7 @@ function updateHUD() {
   document.querySelectorAll('.guide-target').forEach(node => node.classList.remove('guide-target'));
   if (guide) {
     text('tutorial-title', guide.title); text('tutorial-detail', guide.detail);
-    document.querySelector(guide.target)?.classList.add('guide-target');
+    document.querySelector(guide.target === '[data-panel="gas"]' ? '[data-panel="market"]' : guide.target)?.classList.add('guide-target');
     text('tutorial-action', guide.index === 6 ? 'Acompanhar metas' : 'Mostrar próximo passo');
   }
 }
@@ -229,18 +377,18 @@ function renderPanels(force = false) {
   const panel = $(`panel-${view.panel}`);
   if (!force && panel.contains(document.activeElement)) return;
   if (view.panel === 'explore') {
-    $('discoveries').innerHTML = o.pockets.filter(p => p.revealed).map(p => item(`${p.kind === 'oil' ? 'Reserva' : p.kind === 'gas' ? 'Gás' : 'Amostra'} ${p.id + 1}`, p.kind === 'relic' ? 'Coletada: +$ 350 no balanço.' : `${Math.ceil(p.amount)} ${p.kind === 'gas' ? 'unidades' : 'barris'} · profundidade ${Math.round(p.y - RULES.surface)}`, p.kind === 'relic' ? '' : action('Selecionar no campo', 'aim', p.id, o.ended))).join('') || '<p>Nenhuma reserva descoberta. Comece perto da bandeira.</p>';
+    $('discoveries').innerHTML = o.pockets.filter(p => p.revealed).map(p => item(`${p.kind === 'oil' ? 'Reserva' : p.kind === 'gas' ? 'Gás' : 'Amostra'} ${p.id + 1}`, p.kind === 'relic' ? 'Coletada: +$ 350 no balanço.' : `${Math.ceil(p.amount)} ${p.kind === 'gas' ? 'unidades' : 'barris'} · profundidade ${Math.round(p.y - RULES.surface)}`, p.kind === 'relic' ? '' : action('Selecionar no campo', 'aim', p.id, o.ended), contextAttrs('pocket', p.id))).join('') || '<p>Nenhuma reserva descoberta. Comece perto da bandeira.</p>';
   } else if (view.panel === 'network') {
     const diagnostics = networkDiagnostics(o);
     $('pipe-source').innerHTML = '<option value="">Selecione uma origem</option>' + o.nodes.map(n => `<option value="${n.id}"${view.source === n.id ? ' selected' : ''}>${n.y === RULES.surface ? 'Torre' : 'Junção'} ${n.id + 1} · ${Math.round(n.x)}, ${Math.round(n.y)}</option>`).join('');
-    $('network-list').innerHTML = [...o.rigs.map(r => item(`Torre ${r.id + 1} · ${Math.floor(r.storage)}/${r.capacity} b`, `Bomba: ${RULES.rigRate + r.level * 2} b/s · demanda ${diagnostics.rigDemand[r.id].toFixed(1)} b/s · ${r.fullTime > 0 ? 'Atenção: reservatório cheio' : diagnostics.rigDemand[r.id] > RULES.rigRate + r.level * 2 ? 'Bomba limita produção' : 'reservatório operacional'}`, action(`Ampliar bomba e reservatório · ${money(180 * (r.level + 1))}`, 'rig-upgrade', r.id, o.ended || r.level >= 3 || o.cash < 180 * (r.level + 1)))), ...o.tanks.map(t => item(`Tanque ${t.id + 1} · ${Math.floor(t.storage)}/${t.capacity} b`, `Ampliação ${t.level}/3`, action(`+120 b · ${money(180 * (t.level + 1))}`, 'tank-upgrade', t.id, o.ended || t.level >= 3 || o.cash < 180 * (t.level + 1)))), ...o.edges.map(e => item(`${diagnostics.edges[e.id].bottleneck ? '⚠ Gargalo · ' : ''}Tubo ${e.id + 1} · junção ${e.from + 1} → ${e.to + 1}`, `${Math.floor(e.progress * 100)}% construído · vazão recente ${(e.flow ?? 0).toFixed(1)} / ${RULES.pipeCapacity * (e.level + 1)} b/s · demanda ${diagnostics.edges[e.id].demand.toFixed(1)} b/s · válvula ${e.open ? 'aberta' : 'fechada'}`, `<div class="button-row">${action(e.open ? 'Fechar' : 'Abrir', 'pipe-toggle', e.id, o.ended)}${action(e.level >= 2 ? 'Diâmetro máximo' : `Ampliar · ${money(100 * (e.level + 1))}`, 'pipe-upgrade', e.id, o.ended || e.level >= 2 || o.cash < 100 * (e.level + 1))}</div>`))].join('') || '<p>Instale sua primeira torre na superfície.</p>';
+    $('network-list').innerHTML = [...o.rigs.map(r => item(`Torre ${r.id + 1} · ${Math.floor(r.storage)}/${r.capacity} b`, `Bomba: ${RULES.rigRate + r.level * 2} b/s · demanda ${diagnostics.rigDemand[r.id].toFixed(1)} b/s · ${r.fullTime > 0 ? 'Atenção: reservatório cheio' : diagnostics.rigDemand[r.id] > RULES.rigRate + r.level * 2 ? 'Bomba limita produção' : 'reservatório operacional'}`, action(`Ampliar bomba e reservatório · ${money(180 * (r.level + 1))}`, 'rig-upgrade', r.id, o.ended || r.level >= 3 || o.cash < 180 * (r.level + 1)), contextAttrs('rig', r.id))), ...o.tanks.map(t => item(`Tanque ${t.id + 1} · ${Math.floor(t.storage)}/${t.capacity} b`, `Ampliação ${t.level}/3`, action(`+120 b · ${money(180 * (t.level + 1))}`, 'tank-upgrade', t.id, o.ended || t.level >= 3 || o.cash < 180 * (t.level + 1)), contextAttrs('tank', t.id))), ...o.edges.map(e => item(`${diagnostics.edges[e.id].bottleneck ? '⚠ Gargalo · ' : ''}Tubo ${e.id + 1} · junção ${e.from + 1} → ${e.to + 1}`, `${Math.floor(e.progress * 100)}% construído · vazão recente ${(e.flow ?? 0).toFixed(1)} / ${RULES.pipeCapacity * (e.level + 1)} b/s · demanda ${diagnostics.edges[e.id].demand.toFixed(1)} b/s · válvula ${e.open ? 'aberta' : 'fechada'}`, `<div class="button-row">${action(e.open ? 'Fechar' : 'Abrir', 'pipe-toggle', e.id, o.ended)}${action(e.level >= 2 ? 'Diâmetro máximo' : `Ampliar · ${money(100 * (e.level + 1))}`, 'pipe-upgrade', e.id, o.ended || e.level >= 2 || o.cash < 100 * (e.level + 1))}</div>`, contextAttrs('edge', e.id)))].join('') || '<p>Instale sua primeira torre na superfície.</p>';
   } else if (view.panel === 'fleet') {
     const cost = RULES.truckCost + o.trucks.length * 50;
     text('buy-truck', `Comprar veículo ${o.trucks.length}/${RULES.maxTrucks} · ${money(cost)}`); $('buy-truck').disabled = o.ended || o.trucks.length >= RULES.maxTrucks || o.cash < cost;
     $('fleet-list').innerHTML = o.trucks.map(t => {
       const eta = deliveryEstimate(o, t);
       const estimate = eta === null ? t.phase === 'idle' ? ' · aguardando tarefa ou petróleo disponível' : '' : eta === Infinity ? ' · aguardando espaço no tanque' : ` · entrega ≈${eta} s${eta > o.time ? ' (após o prazo!)' : ''}`;
-      return item(`Veículo ${t.id + 1} · ${phases[t.phase]}`, `${t.cargo.toFixed(1)}/${t.capacity} b${t.destination ? ` · destino: ${t.destination.kind === 'buyer' ? sides[t.destination.id] : 'tanque ' + (t.destination.id + 1)}` : ''}${estimate}`, `<label>Próxima tarefa<select data-truck="${t.id}"${disabled(o.ended)}>${Object.entries(sides).map(([key, name]) => `<option value="${key}"${t.task === key ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`);
+      return item(`Veículo ${t.id + 1} · ${phases[t.phase]}`, `${t.cargo.toFixed(1)}/${t.capacity} b${t.destination ? ` · destino: ${t.destination.kind === 'buyer' ? sides[t.destination.id] : 'tanque ' + (t.destination.id + 1)}` : ''}${estimate}`, `<label>Próxima tarefa<select data-truck="${t.id}"${disabled(o.ended)}>${Object.entries(sides).map(([key, name]) => `<option value="${key}"${t.task === key ? ' selected' : ''}>${name}</option>`).join('')}</select></label>`, contextAttrs('truck', t.id));
     }).join('');
   } else if (view.panel === 'market') {
     $('market-list').innerHTML = ['west', 'east'].map(side => {
@@ -249,13 +397,15 @@ function renderPanels(force = false) {
       return item(`${sides[side]} · $ ${o.prices[side].toFixed(2)}/b`, `${delta > .15 ? '↗ Subindo' : delta < -.15 ? '↘ Caindo' : 'Estável'} · gás +$ ${o.gasBoost[side].toFixed(2)}/b`, `<div class="sparkline" aria-label="Histórico recente de preços">${spark}</div>`);
     }).join('');
     const terms = contractTerms(o.region, o.rules);
-    $('contract-list').innerHTML = o.contracts.map(c => item(`${sides[c.side]} · ${c.volume} b · bônus ${money(c.bonus)}`, `${({ offered: 'Disponível', active: 'Ativo', completed: 'Cumprido', expired: 'Expirado' })[c.status]} · ${Math.floor(c.delivered)} b entregues · prazo: ${Math.max(0, Math.ceil(c.deadline - o.elapsed))} s${terms.wells ? ` · reservas produtivas: ${productiveReserves(o)}/${terms.wells} (mín. 1 b extraído em cada)` : ''}`, action('Aceitar contrato', 'contract', c.id, o.ended || c.status !== 'offered' || o.elapsed >= c.deadline - 20 || o.contracts.some(contract => contract.status === 'active')))).join('');
-  } else if (view.panel === 'gas') {
-    $('gas-list').innerHTML = !o.tech.gas ? '<p>Pesquise Válvulas de gás na cidade para usar este sistema. Bolsas aparecem nas duas últimas regiões.</p>' : o.gasLines.map(l => item(`Linha ${l.id + 1} → ${sides[l.side]}`, `${Math.floor(l.progress * 100)}% construída · ${Math.ceil(o.pockets[l.pocketId].amount)} unidades restantes · ${l.open ? 'aberta' : 'fechada'}`, action(l.open ? 'Fechar válvula' : 'Abrir válvula', 'gas-toggle', l.id, o.ended || l.progress < 1 || o.pockets[l.pocketId].amount <= 0))).join('') || '<p>Descubra uma bolsa de gás e conecte-a a um comprador.</p>';
+    $('contract-list').innerHTML = o.contracts.map(c => item(`${sides[c.side]} · ${c.volume} b · bônus ${money(c.bonus)}`, `${({ offered: 'Disponível', active: 'Ativo', completed: 'Cumprido', expired: 'Expirado' })[c.status]} · ${Math.floor(c.delivered)} b entregues · prazo: ${Math.max(0, Math.ceil(c.deadline - o.elapsed))} s${terms.wells ? ` · reservas produtivas: ${productiveReserves(o)}/${terms.wells} (mín. 1 b extraído em cada)` : ''}`, action('Aceitar contrato', 'contract', c.id, o.ended || c.status !== 'offered' || o.elapsed >= c.deadline - 20 || o.contracts.some(contract => contract.status === 'active')), contextAttrs('contract', c.id))).join('');
+  }
+  if (view.panel === 'market') {
+    $('gas-list').innerHTML = !o.tech.gas ? '<p>Pesquise Válvulas de gás na cidade para usar este sistema. Bolsas aparecem nas duas últimas regiões.</p>' : o.gasLines.map(l => item(`Linha ${l.id + 1} → ${sides[l.side]}`, `${Math.floor(l.progress * 100)}% construída · ${Math.ceil(o.pockets[l.pocketId].amount)} unidades restantes · ${l.open ? 'aberta' : 'fechada'}`, action(l.open ? 'Fechar válvula' : 'Abrir válvula', 'gas-toggle', l.id, o.ended || l.progress < 1 || o.pockets[l.pocketId].amount <= 0), contextAttrs('gasline', l.id))).join('') || '<p>Descubra uma bolsa de gás e conecte-a a um comprador.</p>';
   } else {
     const r = operationReport(o), goals = [ ['Lucro da operação', r.profit, r.goal, money], ['Venda eficiente', o.sold, Math.max(50, o.extracted * .85), value => `${Math.ceil(value)} b`], ['Extração do terreno', o.extracted, o.totalOil * .4, value => `${Math.ceil(value)} b`] ];
     $('goals-list').innerHTML = goals.map(([label, current, target, format], i) => item(`${r.medals[i] ? '★' : '☆'} ${label}`, `${format(current)} / ${format(target)}`, `<progress aria-label="${label}" max="${target}" value="${Math.max(0, current)}"></progress>`)).join('') + item('Logística e perdas', `Armazenado: ${storedOil(o).toFixed(1)} b · em trânsito: ${transitOil(o).toFixed(1)} b · multas: ${money(o.fines)} · contratos: ${money(o.bonuses)}`);
   }
+  renderContext();
 }
 function renderReport() {
   if (!operation?.ended) return;
@@ -268,8 +418,22 @@ function renderReport() {
   if (!$('report').open) $('report').showModal(); save();
 }
 document.addEventListener('click', event => {
+  const moduleButton = event.target.closest('[data-town-module]');
+  if (moduleButton && !locked) { setTownModule(moduleButton.dataset.townModule); return; }
+  const contextPanelButton = event.target.closest('[data-context-panel]');
+  if (contextPanelButton && operation) { setPanel(contextPanelButton.dataset.contextPanel); return; }
+  const contextItem = event.target.closest('[data-context]');
+  if (contextItem && operation && !event.target.closest('button, select, input, label')) {
+    const [kind, id] = contextItem.dataset.context.split(':');
+    selectContext(kind, id);
+    return;
+  }
   const button = event.target.closest('button'); if (!button || button.disabled || locked && !['retry-save', 'reset-invalid', 'confirm-new', 'cancel-new'].includes(button.id)) return;
-  if (button.dataset.panel) { setPanel(button.dataset.panel); return; }
+  if (button.dataset.panel) {
+    // Barra inferior: tocar na categoria ativa recolhe a folha e libera o mapa.
+    if (panelCategory(button.dataset.panel) === view.panel && view.sheetOpen && innerWidth <= 860) { setSheet(false); return; }
+    setPanel(button.dataset.panel); return;
+  }
   if (button.dataset.tool) { selectTool(button.dataset.tool); return; }
   const name = button.dataset.action, id = button.dataset.id;
   if (!name) return;
@@ -283,7 +447,7 @@ document.addEventListener('click', event => {
   }
   const o = operation; if (o.ended) return;
   let ok = false;
-  if (name === 'aim') { const p = o.pockets[Number(id)]; if (p?.revealed) { setPanel(p.kind === 'gas' ? 'gas' : 'network'); selectTool(p.kind === 'gas' ? 'gas' : 'pipe'); selectPoint({ x: p.x, y: p.y }); focusField(p); } return; }
+  if (name === 'aim') { const p = o.pockets[Number(id)]; if (p?.revealed) { selectContext('pocket', p.id); setPanel(p.kind === 'gas' ? 'gas' : 'network'); selectTool(p.kind === 'gas' ? 'gas' : 'pipe'); selectPoint({ x: p.x, y: p.y }); focusField(p); } return; }
   if (name === 'pipe-upgrade') ok = upgradePipe(o, Number(id));
   if (name === 'pipe-toggle') ok = togglePipe(o, Number(id));
   if (name === 'rig-upgrade' || name === 'tank-upgrade') ok = upgradeStorage(o, name.split('-')[0], Number(id));
@@ -309,7 +473,7 @@ for (const [id, callback] of Object.entries({
 $('launch').addEventListener('click', () => {
   if (operation || locked) return;
   operation = launchOperation(campaign); if (!operation) return;
-  view = { tool: 'scan', panel: 'explore', source: null, preview: null, route: [], cursor: { x: 180, y: 210 } }; reportShown = false;
+  view = { tool: 'scan', panel: 'explore', source: null, preview: null, route: [], cursor: { x: 180, y: 210 }, townModule: view.townModule, sheetOpen: true, context: null }; reportShown = false;
   renderer.setZoom(1); renderer.pan = { x: 0, y: 0 }; previous = performance.now(); accumulator = 0; setPanel('explore'); selectTool('scan'); showScreen(); save();
 });
 $('confirm-action').addEventListener('click', confirmAction);

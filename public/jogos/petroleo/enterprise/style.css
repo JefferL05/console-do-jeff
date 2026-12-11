@@ -5,3 +5,116 @@
 .town-hero{padding-bottom:100px}.town-skyline{position:absolute;right:10px;bottom:0;width:min(600px,100%);height:100px;opacity:.42;pointer-events:none}.town-hero small{position:relative;z-index:1}.rival-card{display:flex;align-items:flex-start;gap:12px}.rival-portrait{width:55px;height:64px;flex:0 0 55px}.rival-quote{font-style:italic;color:#d5cda9!important}.check-label{display:flex;align-items:center;gap:8px;min-height:48px;margin:8px 0}.check-label input{width:22px;height:22px;accent-color:var(--gold);flex:0 0 22px}.tutorial-card{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;border:1px solid #d7b67c;border-radius:12px;background:#344c31;margin:12px 0}.tutorial-card strong{color:#ffe2a5}.tutorial-card p{margin:4px 0;font-size:12px}.tutorial-card .button-row{flex-shrink:0}.guide-target{outline:3px solid #f2d17e!important;outline-offset:3px!important;box-shadow:0 0 0 5px #ecd38725}.network-alert{font-size:12px;color:#ead4aa;min-height:20px}.import-label{margin-top:18px}.import-label input{display:block;max-width:100%;min-height:48px;margin-top:7px}#save-slots button{text-align:left}#save-slots small{display:block;margin-top:5px}body[data-region="4"]{background:radial-gradient(ellipse at top,#3e5961,transparent 70%),#142e33}body[data-region="3"]{background:radial-gradient(ellipse at top,#665137,transparent 70%),#222f23}body[data-region="2"]{background:radial-gradient(ellipse at top,#594d40,transparent 70%),#1d2d25}
 @media(max-width:760px){.tutorial-card{display:block}.tutorial-card .button-row{margin-top:9px}.tutorial-card button{font-size:12px;flex:1}.preview-bar{position:sticky;bottom:0;z-index:5;background:#112c25f5;border-top:1px solid #c7ab6e77;padding:10px;box-shadow:0 -5px 15px #0002;border-radius:10px}.town-hero{padding-bottom:95px}.rival-portrait{width:45px;flex-basis:45px}}
 astro-dev-toolbar{display:none}
+/* Central de Operações Petrolíferas — HUD da campanha (redesign).
+   Camada de apresentação sobre as regras acima: mesmos ids/classes de
+   comportamento, novos componentes (HUD fixa, painel econômico, progressão,
+   módulos da cidade, barra inferior da operação e painel contextual). */
+:root{--panel:#183328;--panel-2:#122a21;--bronze:#b98a58;--alert:#ffb08a;--bar-h:62px}
+body{padding-bottom:env(safe-area-inset-bottom,0px)}
+button,.header-link{transition:background .18s ease,border-color .18s ease,transform .08s ease}
+button:active,.header-link:active{transform:translateY(1px)}
+/* HUD superior fixa */
+.masthead.hud-top{position:sticky;top:0;z-index:30;max-width:none;flex-wrap:wrap;background:linear-gradient(180deg,#10281fe8,#0e2420d9);backdrop-filter:blur(10px);padding-top:max(10px,env(safe-area-inset-top,0px));padding-bottom:8px;box-shadow:0 10px 30px #0006}
+.hud-brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap;min-width:0}
+.hud-season{border:1px solid #d8b77988;background:#2a4433;color:#f3d89b;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:750;letter-spacing:.6px;white-space:nowrap}
+.hud-save{flex-basis:100%;max-width:none;margin:0;padding:0;font-size:11px;color:var(--muted);min-height:15px}
+.header-actions{margin-left:auto}
+/* Painel econômico */
+.econ-panel{margin:14px 0 4px;border:1px solid #aaae724d;border-radius:16px;background:linear-gradient(140deg,#1d3a2c,#142c22);padding:12px 14px 14px;box-shadow:inset 0 1px 0 #f3d89b1f,0 14px 34px #0004}
+.econ-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.econ-toggle{min-height:48px;padding:6px 14px;font-size:12px;border-radius:999px}
+.econ-ledger{grid-template-columns:repeat(5,1fr);margin:10px 0 0}
+.econ-ledger>div{background:#0d261ccc;border:1px solid #66806440;border-left:2px solid #d8b77988;border-radius:10px}
+.econ-ledger .econ-alert{border-left-color:var(--alert);background:#3a2a1dcc}
+.econ-ledger .econ-alert strong{color:var(--alert)}
+.econ-ledger .econ-negative strong{color:var(--alert)}
+/* Progressão das temporadas */
+.season-progress{margin:16px 0 4px;border:1px solid #aaae7240;border-radius:16px;background:#152e24;padding:14px}
+.season-progress-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.season-track{list-style:none;display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin:12px 0 2px;padding:0;position:relative}
+.season-track li{position:relative;text-align:center;padding:10px 2px 8px;border:1px solid #66806440;border-radius:10px;background:#0d261c99;font-size:11px;color:var(--muted);min-width:0}
+.season-track li b{display:block;font-size:15px;color:#e9e2c8;font-variant-numeric:tabular-nums}
+.season-track li small{display:block;font-size:8.5px;letter-spacing:.4px;margin-top:3px;line-height:1.25;overflow-wrap:anywhere}
+.season-track li.done{border-color:#d8b77988;background:#274434;color:#d9e4cd}
+.season-track li.done b{color:var(--gold)}
+.season-track li.current{border-color:var(--gold);background:linear-gradient(160deg,#3a5638,#24402f);color:#f3e5c2;box-shadow:0 0 0 2px #edc17a55,0 8px 20px #0005}
+.season-track li.current b{color:#ffe2a5}
+.season-track li.locked{opacity:.55}
+/* Módulos da cidade */
+.town-modules{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0 0}
+.town-modules button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;font-size:13px;border-radius:12px;background:#162f25}
+.town-modules button svg{flex:none;color:var(--gold)}
+.town-modules button[aria-pressed="true"] svg{color:#243a2c}
+.town-grid{grid-template-columns:1fr;margin-top:12px}
+.town-grid .card{animation:module-in .22s ease}
+@keyframes module-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* Operação: estado, painel contextual e barra inferior */
+.operation-state{border:1px solid #d8b77988;background:#2a4433;color:#f3d89b;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:750;white-space:nowrap}
+.operation-state.is-paused{border-color:var(--alert);color:var(--alert);background:#3a2a1d}
+.context-panel{margin:12px 0 0;border:1px solid #d8b77999;border-radius:14px;background:linear-gradient(150deg,#24402f,#162f25);padding:12px 14px;box-shadow:0 14px 34px #0006;animation:module-in .2s ease}
+.context-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.context-head strong{color:#ffe2a5;font-size:15px}
+.context-head button{min-height:48px;padding:6px 12px;font-size:12px;border-radius:999px;flex:none}
+.context-panel p{margin:6px 0 0}
+.context-panel .button-row{margin-top:10px}
+.context-panel .button-row:empty{display:none}
+.operation-controls{display:flex;flex-direction:column}
+.sheet-head{display:none}
+.operation-bar{order:-1;grid-template-columns:repeat(5,1fr)}
+.operation-bar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;font-size:11px;padding:6px 2px}
+.operation-bar button svg{color:var(--gold)}
+.operation-bar button[aria-pressed="true"] svg{color:#243a2c}
+.panel h3{margin:16px 0 6px;color:#f3d89b}
+.item[data-context]{cursor:pointer}
+.item[data-context]:hover{border-color:#d8b77988}
+.item.context-selected{border-color:var(--gold);box-shadow:0 0 0 2px #edc17a44}
+/* Manual em passos */
+.manual-steps{padding-left:20px;margin:10px 0}
+.manual-steps li{padding:8px 0;border-bottom:1px solid #66806433}
+.manual-steps h3{color:#ffe2a5;margin-bottom:2px}
+.manual-steps p{margin:2px 0}
+/* Movimento reduzido: sistema ou chave das Configurações (body.reduced-motion) */
+body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+@media(max-width:1000px){.econ-ledger{grid-template-columns:repeat(3,1fr)}.season-track{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:860px){
+  .masthead.hud-top{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+  .header-actions{margin-left:0}
+  .econ-ledger{grid-template-columns:repeat(2,1fr)}
+  .econ-ledger>div:first-child{grid-column:1/-1}
+  .town-modules{grid-template-columns:repeat(2,1fr)}
+  .town-modules button{font-size:12.5px;padding:8px 6px}
+  .field-layout{display:block}
+  .field{height:min(52dvh,430px)}
+  .operation-controls{position:sticky;bottom:0;z-index:15;margin:12px calc(-1 * max(12px,env(safe-area-inset-left,0px))) 0;border-radius:16px 16px 0 0;box-shadow:0 -16px 40px #0009;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;order:0;padding:8px 12px 0}
+  .sheet-head strong{color:#ffe2a5;font-size:14px;letter-spacing:.4px}
+  .sheet-head button{min-height:48px;padding:6px 12px;font-size:12px;border-radius:999px}
+  .operation-controls .panel{order:1;max-height:42dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .operation-bar{order:2;background:#0c2118;border-top:1px solid #d8b77955;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+  .operation-controls.sheet-closed .panel,.operation-controls.sheet-closed .sheet-head{display:none}
+  .preview-bar{position:sticky;bottom:calc(var(--bar-h) + env(safe-area-inset-bottom,0px));z-index:14;background:#112c25f5;border:1px solid #c7ab6e55;border-radius:12px;padding:10px;box-shadow:0 -8px 24px #0005}
+  .operation-header{flex-wrap:wrap}
+  .operation-header .button-row{max-width:none}
+}
+@media(max-width:760px){
+  .header-actions{grid-template-columns:repeat(3,1fr)}
+  .header-actions .primary{grid-column:auto}
+  .brand{font-size:19px}
+  .season-track{gap:4px}
+  .season-track li{padding:8px 1px 6px}
+  .season-track li small{display:none}
+  .season-track li.current small,.season-track li.done small{display:block}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .masthead.hud-top{padding-top:6px;padding-bottom:6px}
+  .hud-save{display:none}
+  .field-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px}
+  .field{height:300px}
+  .operation-controls{position:static;margin:0;border-radius:14px;box-shadow:none;max-height:calc(100dvh - 90px)}
+  .operation-controls .panel{max-height:none;overflow:auto}
+  .sheet-head{display:none}
+  .operation-bar{order:-1}
+  .preview-bar{position:static}
+  .econ-ledger{grid-template-columns:repeat(5,1fr)}
+}
+body.android-app .mobile-controls-open .operation-bar{position:static}
