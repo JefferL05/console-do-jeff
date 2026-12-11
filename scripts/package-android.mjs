@@ -20,6 +20,9 @@ for (const mode of ['classic', 'campaign']) {
   // Capacitor treats extensionless URLs as SPA routes. Explicit HTML paths are
   // required for this multi-page application to reach each game entry.
   html = html.replace(/href="(\/jogos\/petroleo\/(?:campanha\/)?)"/g, 'href="$1index.html"');
+  // Telas do hub (menu, mapas, configurações) não são empacotadas no APK:
+  // links marcados data-web-only saem do HTML offline, como no Playables.
+  html = html.replace(/<a\s+data-web-only(?:="[^"]*")?[^>]*>[\s\S]*?<\/a>/g, '');
   if (!html.includes('data-ouro-entry=') || html.includes('youtube.com/game_api')) throw new Error('Entrada offline inválida.');
   await writeFile(join(output, path), html);
 }

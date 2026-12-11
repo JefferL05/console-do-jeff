@@ -31,6 +31,11 @@ for (const page of pages) {
     assert.ok(html.includes(`src="${base}jogos/mapas.js"`) && html.includes('id="quick-maps"') && html.includes('id="campaign-maps"') && html.includes(`href="${base}jogos/"`), `Tela de mapas incompleta: ${page}`);
   } else if (isCampaign) {
     assert.ok(html.includes('id="enterprise-canvas"') && html.includes(`${base}jogos/petroleo/enterprise/app.js`), `Entrada da campanha ausente: ${page}`);
+    // HUD da campanha: barra fixa, painel econômico, progressão, módulos da
+    // cidade e barra inferior da operação com as 5 categorias (Gás no Mercado).
+    assert.ok(html.includes('id="hud-season"') && html.includes('id="save-state"') && html.includes(`href="${base}jogos/configuracoes/"`) && html.includes('id="econ-body"') && html.includes('id="econ-reserved"') && html.includes('id="econ-result"') && html.includes('id="season-track"'), `HUD superior/painel econômico da campanha incompletos: ${page}`);
+    assert.ok(['prefeitura', 'oficina', 'bolsa', 'banco'].every(m => html.includes(`data-town-module="${m}"`) && html.includes(`data-module-panel="${m}"`)), `Módulos da cidade incompletos: ${page}`);
+    assert.ok(['explore', 'network', 'fleet', 'market', 'goals'].every(m => html.includes(`data-panel="${m}"`)) && !html.includes('data-panel="gas"') && html.includes('id="gas-list"') && html.includes('id="context-panel"') && html.includes('id="operation-state"'), `Barra inferior/contexto da operação incompletos: ${page}`);
   } else if (isGame) {
     assert.ok(html.includes('id="game"') && html.includes(`${base}jogos/petroleo/boot.js`), `Entrada do jogo ausente: ${page}`);
   } else {
