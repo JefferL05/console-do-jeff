@@ -132,12 +132,12 @@ test('region progress reads a real encoded v3 save through readCampaign (Phase 7
   assert.ok(campaignMaps(null).every(card => card.progress.played === 0), 'no save keeps the Phase 6 behavior');
 });
 
-test('card links carry the Phase 5 entry parameter; blocked cards have no link', () => {
+test('card links carry the Phase 5 entry parameter plus direct play; blocked cards have no link', () => {
   const quick = quickMaps({ ...createProgress(), unlocked: 1, completed: [true, false, false] });
-  assert.equal(cardHref('/', quick[0]), '/jogos/petroleo/?perfil=0');
-  assert.equal(cardHref('/', quick[1]), '/jogos/petroleo/?perfil=1');
+  assert.equal(cardHref('/', quick[0]), '/jogos/petroleo/?perfil=0&jogar=1');
+  assert.equal(cardHref('/', quick[1]), '/jogos/petroleo/?perfil=1&jogar=1');
   assert.equal(cardHref('/', quick[2]), null);
-  assert.equal(cardHref('/console-do-jeff/', quick[1]), '/console-do-jeff/jogos/petroleo/?perfil=1');
+  assert.equal(cardHref('/console-do-jeff/', quick[1]), '/console-do-jeff/jogos/petroleo/?perfil=1&jogar=1');
   const campaign = campaignMaps({ season: 4, region: 2, finished: false });
   assert.equal(cardHref('/', campaign[2]), '/jogos/petroleo/campanha/?regiao=2');
   assert.equal(cardHref('/', campaign[4]), null);
@@ -146,7 +146,10 @@ test('card links carry the Phase 5 entry parameter; blocked cards have no link',
 
 test('game pages read the entry parameter with the documented guards', () => {
   const quick = readFileSync('public/jogos/petroleo/game.js', 'utf8');
-  assert.ok(quick.includes("get('perfil')") && quick.includes('requested <= progress.unlocked'), 'quick ?perfil= must be clamped to unlocked progress');
+  assert.ok(quick.includes('parseEntryParams(location.search)') && quick.includes('entryParams.profile <= progress.unlocked'), 'quick ?perfil= must be clamped to unlocked progress');
+  assert.ok(quick.includes("decideEntry({ search: location.search, game })"), 'quick ?jogar=1 entry decision must run at boot');
+  const entry = readFileSync('public/jogos/petroleo/modules/entry.js', 'utf8');
+  assert.ok(entry.includes("params.get('perfil')") && entry.includes("params.get('jogar')"), 'entry module must read ?perfil= and ?jogar=');
   const campaign = readFileSync('public/jogos/petroleo/enterprise/app.js', 'utf8');
   assert.ok(campaign.includes("get('regiao')") && campaign.includes('requestedRegion'), 'campaign ?regiao= must be read at startup');
   const hub = readFileSync('src/pages/jogos/index.astro', 'utf8');

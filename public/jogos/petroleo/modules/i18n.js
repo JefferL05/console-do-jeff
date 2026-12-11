@@ -47,7 +47,7 @@ export const EN_MESSAGES = {
   'O tempo está parado. Sua expedição é salva na nuvem do YouTube.': 'Time is paused. Your expedition is saved to YouTube cloud storage.',
   'Continuar →': 'Continue →', 'Efeitos sonoros: ligados': 'Sound effects: on', 'Efeitos sonoros: desligados': 'Sound effects: off',
   'Música: ligada': 'Music: on', 'Música: desligada': 'Music: off',
-  'Recomeçar este terreno': 'Restart this field', 'Concessões e oficina': 'Concessions and workshop',
+  'Recomeçar este terreno': 'Restart this field', 'Concessões e oficina': 'Concessions and workshop', 'Nova expedição, concessões e oficina': 'New expedition, concessions and workshop',
   'MANUAL DO PROSPECTOR': 'PROSPECTOR HANDBOOK', 'Poucos toques.': 'A few taps.', 'Boas decisões.': 'Smart decisions.',
   'Explore:': 'Explore:', 'Perfure:': 'Drill:', 'Ramifique:': 'Branch:', 'Negocie:': 'Trade:', 'Expanda:': 'Expand:',
   'selecione uma área do subsolo, veja a prévia e confirme a sondagem por $ 80.': 'select an underground area, check the preview and confirm the $ 80 scan.',

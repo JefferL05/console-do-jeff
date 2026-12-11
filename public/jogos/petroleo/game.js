@@ -1,5 +1,6 @@
 import { CONFIG, PROFILES, clamp } from './modules/config.js';
 import { normalizeGamepad } from './modules/gamepad.js';
+import { parseEntryParams, decideEntry } from './modules/entry.js';
 import { createGame, scanQuote, drillQuote, commit, step, buyUpgrade, settle, buyResearch } from './modules/simulation.js';
 import { Renderer } from './modules/renderer.js';
 import { bindInput } from './modules/input.js';
@@ -13,14 +14,12 @@ import { bindFieldGestures } from './mobile/gestures.js';
 export function startApp(platform, saved) {
 const progress = saved.progress, settings = saved.settings;
 let game = saved.game, selected = progress.unlocked, mode = game?.mode || 'quick';
-// Entrada pela tela de mapas (Fase 5): ?perfil=<índice> pré-seleciona a
-// concessão no menu inicial, sem passar do progresso já desbloqueado.
-// Parâmetro ausente ou inválido mantém a seleção padrão (progress.unlocked).
-try {
-  const raw = new URLSearchParams(location.search).get('perfil');
-  const requested = raw === null || raw.trim() === '' ? NaN : Number(raw);
-  if (Number.isInteger(requested) && requested >= 0 && requested < PROFILES.length && requested <= progress.unlocked) selected = requested;
-} catch { /* URL indisponível: seleção padrão. */ }
+// Entrada pela URL: ?perfil=<índice> (mapas) pré-seleciona a concessão,
+// sem passar do progresso já desbloqueado; ?jogar=1 (botão JOGAR/CONTINUAR
+// do hub) entra direto no campo, sem a tela inicial — a decisão completa
+// está em modules/entry.js. Parâmetro ausente ou inválido mantém o padrão.
+const entryParams = parseEntryParams(location.search);
+if (entryParams.profile !== null && entryParams.profile < PROFILES.length && entryParams.profile <= progress.unlocked) selected = entryParams.profile;
 const view = { tool: 'scan', preview: null, selectedPocket: null, parentId: null, keyboardCursor: null, effects: [] };
 const renderer = new Renderer($('game'));
 let experience = null, lastRender = 0;
@@ -262,7 +261,19 @@ function frame(now) {
 text('sound', `Efeitos sonoros: ${settings.sound ? 'ligados' : 'desligados'}`); $('sound').setAttribute('aria-pressed', String(settings.sound));
 text('music', `Música: ${settings.music ? 'ligada' : 'desligada'}`); $('music').setAttribute('aria-pressed', String(settings.music));
 syncGamepadButton();
-renderHome(progress, selected, mode, game); showDialog('home');
+renderHome(progress, selected, mode, game);
+// JOGAR do hub (?jogar=1) entra direto na gameplay: continua a expedição
+// salva em andamento ou inicia uma nova padrão (concessão selecionada,
+// duração rápida). Sem o parâmetro, abre a tela inicial de opções como
+// sempre — e ela continua acessível de dentro do jogo pelo menu de pausa
+// (Ⅱ → "Nova expedição, concessões e oficina").
+const entry = decideEntry({ search: location.search, game });
+if (entry.action === 'continue') {
+  platform.setAudio(settings.sound); platform.setMusic(settings.music); resume();
+  message('Expedição retomada. Suas cargas e reservas foram preservadas.');
+} else if (entry.action === 'start') {
+  mode = 'quick'; start({ roundMode: 'quick' });
+} else showDialog('home');
 text('save-status', saved.invalid ? 'Um salvamento inválido ou antigo foi ignorado. O progresso válido foi preservado quando possível.' : !platform.storageAvailable ? 'Armazenamento indisponível neste navegador.' : platform.hosted ? 'Progresso sincronizado com o YouTube.' : 'Progresso salvo automaticamente neste navegador.');
 text('save-description', platform.hosted ? 'O tempo está parado. Sua expedição é salva na nuvem do YouTube.' : 'O tempo está parado. Sua expedição é salva automaticamente quando o armazenamento está disponível.');
 document.title = t('Ouro do Subsolo — Console do Jeff');

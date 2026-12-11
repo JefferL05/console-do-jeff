@@ -5,6 +5,7 @@ import { createGame, createProgress, scanQuote, drillQuote, commit, step, inTran
 import { encodeSave, decodeSave, validateGame } from '../public/jogos/petroleo/modules/persistence.js';
 import { createCamera, toWorld, toScreen } from '../public/jogos/petroleo/modules/renderer.js';
 import { normalizeGamepad } from '../public/jogos/petroleo/modules/gamepad.js';
+import { decideEntry } from '../public/jogos/petroleo/modules/entry.js';
 
 let count = 0;
 function test(name, callback) { callback(); count++; console.log(`PASS ${name}`); }
@@ -212,5 +213,27 @@ test('Xbox standard gamepad normalizes stick deadzone and action buttons', () =>
   const state = normalizeGamepad(pad);
   assert.equal(state.x, 0); assert.equal(state.y, -0.7);
   assert.equal(state.buttons[0], true); assert.equal(state.buttons[9], true);
+});
+test('direct-play entry (?jogar=1) skips options without ever overwriting a save', () => {
+  const inProgress = { ended: false, profile: 1 };
+  const ended = { ended: true, profile: 1 };
+  // Sem o parâmetro: tela inicial de opções, com ou sem save.
+  assert.equal(decideEntry({ search: '', game: null }).action, 'home');
+  assert.equal(decideEntry({ search: '', game: inProgress }).action, 'home');
+  assert.equal(decideEntry({ search: '?perfil=2', game: null }).action, 'home');
+  // JOGAR do hub com expedição em andamento: continua exatamente ela.
+  assert.deepEqual(decideEntry({ search: '?jogar=1', game: inProgress }), { action: 'continue', profile: 1 });
+  assert.equal(decideEntry({ search: '?jogar=1&perfil=1', game: inProgress }).action, 'continue');
+  // Pedir outra concessão com save em andamento nunca apaga o save:
+  // abre a tela inicial com ela pré-selecionada para o jogador confirmar.
+  assert.deepEqual(decideEntry({ search: '?jogar=1&perfil=2', game: inProgress }), { action: 'home', profile: 2 });
+  // Sem save (ou save encerrado): nova expedição padrão direto no campo.
+  assert.deepEqual(decideEntry({ search: '?jogar=1', game: null }), { action: 'start', profile: null });
+  assert.equal(decideEntry({ search: '?jogar=1', game: ended }).action, 'start');
+  assert.deepEqual(decideEntry({ search: '?perfil=2&jogar=1', game: null }), { action: 'start', profile: 2 });
+  // Parâmetros inválidos não quebram nem forçam entrada.
+  assert.equal(decideEntry({ search: '?jogar=talvez', game: null }).action, 'home');
+  assert.deepEqual(decideEntry({ search: '?jogar=1&perfil=abc', game: null }), { action: 'start', profile: null });
+  assert.equal(decideEntry({}).action, 'home');
 });
 console.log(`\n${count} suites passed.`);
