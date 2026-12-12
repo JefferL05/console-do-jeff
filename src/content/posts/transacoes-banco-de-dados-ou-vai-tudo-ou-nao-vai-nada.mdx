@@ -1,0 +1,95 @@
+---
+title: "Transações no Banco de Dados: Ou Vai Tudo, ou Não Vai Nada"
+description: "Transações e ACID explicados para iniciantes com o exemplo da transferência: por que o banco desfaz tudo se algo falhar no meio do caminho."
+pubDate: 2026-12-12
+sameDayOrder: 1
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["banco-de-dados", "transacoes", "acid", "sql", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1200"
+  alt: "Cliente pagando com o celular por aproximação no balcão de uma loja, enquanto o atendente sorri atrás do caixa"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Imagina fazer um Pix de R$ 200 para um amigo e acontecer o seguinte: o dinheiro sai da sua conta, a tela trava, o aplicativo fecha — e o valor nunca chega do outro lado. Você ficou R$ 200 mais pobre, seu amigo continua esperando, e ninguém sabe dizer para onde o dinheiro foi. Se isso acontecesse de verdade, ninguém confiaria em banco digital. A boa notícia é que existe um mecanismo justamente para impedir esse pesadelo, e ele tem um nome simples: transação.
+
+Eu só fui entender a importância disso estudando banco de dados à noite, nos meus 30 minutos diários de estudo depois do trabalho. No começo, eu achava que banco de dados era só guardar informação em tabelas e buscar depois. Mas guardar é a parte fácil. O difícil — e o mais interessante — é garantir que, quando várias coisas precisam acontecer juntas, ou acontecem todas, ou não acontece nenhuma. É sobre isso que eu quero conversar hoje, do jeito que eu gostaria que tivessem me explicado.
+
+## O problema: operações que vêm em pacote
+
+Quase nenhuma operação importante na vida real é uma ação única. Pensa na transferência de novo. Por trás daquele toque no botão “confirmar”, o sistema precisa fazer pelo menos duas coisas: tirar R$ 200 da conta de quem envia e colocar R$ 200 na conta de quem recebe. São dois passos separados. Se o primeiro acontece e o segundo falha — caiu a energia, o servidor reiniciou, a conexão quebrou —, o resultado é um dinheiro que sumiu no ar. E dinheiro não pode sumir no ar.
+
+Outro exemplo, mais perto da minha realidade de quem já trabalhou com estoque e logística: uma venda numa loja. Quando um produto é vendido, o sistema precisa dar baixa no estoque e registrar a venda no histórico. Se a baixa acontece mas o registro falha, no fim do mês o estoque físico não bate com o sistema, e ninguém sabe o porquê. Se o registro acontece mas a baixa falha, o sistema acha que ainda tem produto na prateleira que já foi embora — e vende o que não existe. Nos dois casos, o problema é o mesmo: metade da operação aconteceu.
+
+É aqui que entra a transação. Uma transação é um conjunto de operações que o banco de dados trata como uma coisa só. Você diz ao banco: “esses passos aqui formam um pacote”. A partir daí, ele garante uma regra de ouro: ou o pacote inteiro é concluído e gravado, ou nada dele é gravado, como se nunca tivesse começado. Não existe meio-termo. Ou vai tudo, ou não vai nada — daí o título deste post.
+
+<Callout type="info" title="A ideia em uma frase">
+Transação é o banco prometendo: “se algo der errado no meio do caminho, eu desfaço tudo e deixo as coisas exatamente como estavam antes”.
+</Callout>
+
+## Como isso aparece no SQL
+
+Na prática, usando SQL, a transação tem começo, meio e fim bem marcados. Olha o exemplo da transferência entre duas contas:
+
+```sql
+BEGIN;
+
+UPDATE contas SET saldo = saldo - 200 WHERE id = 1;
+UPDATE contas SET saldo = saldo + 200 WHERE id = 2;
+
+COMMIT;
+```
+
+O `BEGIN` avisa ao banco: “a partir daqui, tudo faz parte do mesmo pacote”. Os dois `UPDATE` fazem o trabalho: um tira 200 da conta 1, o outro coloca 200 na conta 2. E o `COMMIT` é o carimbo final: “deu tudo certo, pode gravar de verdade”.
+
+E se algo der errado no meio? Aí entra o parceiro do `COMMIT`, chamado `ROLLBACK`:
+
+```sql
+BEGIN;
+
+UPDATE contas SET saldo = saldo - 200 WHERE id = 1;
+-- algo falhou aqui: a conta 2 não existe, a conexão caiu...
+
+ROLLBACK;
+```
+
+O `ROLLBACK` desfaz tudo o que foi feito desde o `BEGIN`. O saldo da conta 1 volta a ser o que era, como se o primeiro `UPDATE` nunca tivesse existido. É como um “desfazer” gigante, que volta a fita inteira até o ponto de partida.
+
+Um detalhe que me chamou a atenção quando estudei isso: enquanto a transação não recebe o `COMMIT`, as mudanças ainda não são definitivas. É como escrever a lápis antes de passar a caneta. Só depois do `COMMIT` é que o banco grava para valer. Se o sistema cair antes disso, ao voltar ele percebe que havia um pacote incompleto e simplesmente descarta o rascunho. Ninguém fica com metade da transferência.
+
+## ACID: as quatro promessas da transação
+
+Nos materiais de estudo, você vai esbarrar numa sigla famosa: ACID. Ela resume as quatro garantias que uma transação bem feita oferece. Confesso que, quando vi pela primeira vez, pareceu coisa de prova decorada. Mas, ligando cada letra ao exemplo da transferência, tudo fez sentido. Vamos uma por uma, sem decoreba.
+
+A primeira é a **Atomicidade**. Átomo, na ideia original, é aquilo que não se divide. A transação é atômica porque não pode ser fatiada: ou os dois `UPDATE` valem, ou nenhum vale. É exatamente a regra do “tudo ou nada” que a gente viu. Se o dinheiro saiu de uma conta, ele tem que ter entrado na outra — não existe estado intermediário aceitável.
+
+A segunda é a **Consistência**. Antes e depois da transação, os dados precisam continuar fazendo sentido segundo as regras do sistema. Se a regra diz que saldo não pode ficar negativo, uma transferência que deixaria a conta no vermelho deve ser barrada, e o banco volta ao estado anterior. A transação não pode transformar um banco “certo” em um banco “errado”; ela só pode levar de um estado válido para outro estado válido.
+
+A terceira é o **Isolamento**. Imagina duas pessoas transferindo dinheiro da mesma conta ao mesmo tempo, ou centenas de clientes comprando o último item do estoque no mesmo segundo. O isolamento garante que uma transação não enxergue a bagunça da outra no meio do caminho. Cada uma trabalha como se estivesse sozinha, e o banco organiza a fila nos bastidores para que o resultado final seja como se elas tivessem acontecido uma depois da outra, em ordem. Sem isso, duas compras poderiam “enxergar” o mesmo último produto e as duas seriam aprovadas.
+
+A quarta é a **Durabilidade**. Depois que o `COMMIT` é confirmado, a mudança está gravada de verdade e sobrevive a queda de energia, reinício do servidor e outros acidentes. Quando o aplicativo mostra “Pix realizado com sucesso”, aquela informação não pode evaporar porque o servidor tropeçou um segundo depois. Confirmou, está confirmado.
+
+<Callout type="info" title="Um jeito de lembrar">
+Atomicidade: tudo ou nada. Consistência: as regras continuam valendo. Isolamento: uma transação não atrapalha a outra. Durabilidade: confirmou, não volta atrás.
+</Callout>
+
+Repara que nenhuma dessas garantias é luxo. Cada uma responde a um medo real: dinheiro sumindo, saldo negativo impossível, duas pessoas comprando o mesmo item, confirmação que desaparece. O ACID é, no fundo, a lista de promessas que um sistema precisa cumprir para a gente confiar nele com coisas importantes.
+
+## Onde eu já vi isso sem saber o nome
+
+Uma coisa que tem acontecido muito nos meus estudos: eu descubro o nome técnico de algo que eu já tinha visto na prática, em outras áreas da vida. No Exército, onde servi de 2014 a 2022, e depois gerenciando operações de telecom, entre 2022 e 2025, eu lidei com controle de material, inventário e conferência de equipes. A lógica era sempre a mesma: uma movimentação só estava “fechada” quando a saída de um lugar e a entrada no outro estavam registradas e conferidas. Se faltava uma assinatura, a movimentação inteira ficava pendente — ninguém aceitava “metade feita”. Sem saber, a gente aplicava a ideia da transação no papel.
+
+Hoje, estudando Ciência da Computação e desenvolvimento, percebo que o banco de dados faz esse mesmo papel de conferente rigoroso, só que em milissegundos e milhares de vezes por segundo. Quando eu pratico com projetos pessoais e exercícios em Python e SQL, tento sempre me perguntar: “se isso aqui falhar no meio, o que fica quebrado?”. Se a resposta for “fica um dado pela metade”, é sinal de que aqueles passos deveriam estar dentro de uma transação.
+
+Também aprendi que nem tudo precisa de transação. Consultar um saldo, listar produtos, buscar um usuário: são leituras, não mudam nada, então não há pacote para proteger. A transação entra quando há escrita em mais de um lugar que precisa andar junto — ou quando uma única escrita é tão importante que não pode ficar pela metade. Saber onde usar é tão importante quanto saber como usar, porque transação também tem custo: enquanto ela está aberta, o banco segura recursos e pode deixar outras operações esperando. Abrir uma transação e esquecer de fechar com `COMMIT` ou `ROLLBACK` é como travar a porta do estoque e ir almoçar: ninguém mais consegue trabalhar.
+
+## A lição que fica
+
+Se eu tivesse que resumir o que aprendi estudando transações, seria isto: sistemas confiáveis não são os que nunca falham — são os que falham sem deixar bagunça. Falha vai acontecer: a rede cai, o servidor reinicia, o usuário fecha o aplicativo na pior hora. A pergunta certa não é “como impeço qualquer falha?”, e sim “quando a falha acontecer, meus dados continuam íntegros?”. A transação é a resposta mais elegante que encontrei até agora para essa pergunta.
+
+Para quem está começando como eu, meu conselho prático é simples: na próxima vez que você escrever um código que altera duas tabelas, ou a mesma tabela duas vezes, pare e pergunte se aqueles passos formam um pacote. Se formarem, envolva tudo entre `BEGIN` e `COMMIT`, e deixe o `ROLLBACK` pronto para o caso de erro. É um hábito pequeno, de poucas linhas, que separa um sistema que “funciona quando dá tudo certo” de um sistema em que as pessoas podem confiar quando algo dá errado.
+
+E é isso que eu busco nessa transição para a tecnologia: não só fazer funcionar, mas fazer funcionar direito. Um passo de cada vez, 30 minutos por noite — ou, como o banco de dados me ensinou, tudo junto, ou nada feito.

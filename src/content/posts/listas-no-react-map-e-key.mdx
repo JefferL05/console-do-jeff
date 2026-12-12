@@ -1,0 +1,138 @@
+---
+title: "Listas no React: map, key e o Aviso Amarelo Que Todo Iniciante Vê no Console"
+description: "Como renderizar listas no React com map, por que a prop key existe e por que usar o índice como chave pode trocar os itens de lugar."
+pubDate: 2026-12-12
+sameDayOrder: 2
+author: "Jeff"
+category: "React"
+tags: ["react", "listas", "map", "key", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1484480974693-6ca0a78fb36b?w=1200"
+  alt: "Mão segurando uma caneta sobre um caderno quadriculado aberto com uma lista de tarefas e caixinhas para marcar"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+A primeira vez que renderizei uma lista no React, a tela funcionou. Os itens apareceram, bonitinhos, um embaixo do outro. Eu já ia comemorar quando abri o console e vi aquele aviso amarelo me encarando: cada filho de uma lista deveria ter uma prop `key` única.
+
+Minha reação foi a de quase todo iniciante: "mas está funcionando, por que ele está reclamando?" Demorei um pouco para entender que o aviso não era implicância do React. Era ele me pedindo uma coisa muito simples e muito antiga, que eu já conhecia da vida fora do código: identificar cada item pelo nome, e não pela posição na fila.
+
+Hoje, estudando desenvolvimento à noite, depois do trabalho, eu percebo que esse é um daqueles conceitos pequenos que destravam muita coisa. Quase toda tela que a gente usa é uma lista disfarçada: tarefas, produtos, mensagens, pedidos, contatos. Se você entende `map` e `key`, você entende boa parte do dia a dia com React.
+
+## A analogia que fez sentido para mim: a lista de chamada
+
+No Exército, onde servi de 2014 a 2022, e depois gerenciando equipes de campo em telecom, de 2022 a 2025, eu vivi cercado de listas: escala de serviço, lista de chamada, relação de material, ordem de atendimento do dia.
+
+Numa escala, ninguém é identificado só como "o terceiro da fila". Cada pessoa tem nome, matrícula, função. Se alguém falta, troca de turno ou entra um reforço no meio da lista, a escala continua fazendo sentido porque cada linha pertence a uma pessoa específica. O nome acompanha a pessoa, não a posição.
+
+Agora imagina o contrário: identificar todo mundo só pelo número da posição. "O número 1 faz a ronda, o número 2 fica no portão." Se o número 1 sai e todo mundo anda uma casa para frente, de repente o antigo número 2 vira número 1 e herda uma tarefa que não era dele. A confusão não é da pessoa. É do sistema de identificação.
+
+É exatamente isso que acontece no React quando a gente usa o índice do array como `key`. Mas antes de chegar lá, vamos pelo começo: como a lista nasce na tela.
+
+## O map: transformar dados em tela
+
+No React, a gente não escreve um HTML para cada item na mão. A gente guarda os dados num array e pede para o JavaScript transformar cada item em um elemento da tela. A ferramenta para isso é o `map`, um método de array que percorre cada item e devolve um array novo com o resultado da transformação.
+
+Pensa numa lista de tarefas simples:
+
+```jsx
+const tarefas = [
+  { id: 1, titulo: "Estudar React por 30 minutos", feita: true },
+  { id: 2, titulo: "Revisar o código de ontem", feita: false },
+  { id: 3, titulo: "Anotar o que aprendi no caderno", feita: false },
+];
+
+function ListaDeTarefas() {
+  return (
+    <ul>
+      {tarefas.map((tarefa) => (
+        <li key={tarefa.id}>
+          {tarefa.feita ? "✓ " : "○ "}
+          {tarefa.titulo}
+        </li>
+      ))}
+    </ul>
+  );
+}
+```
+
+Repara no que está acontecendo. O `map` recebe uma função. Para cada tarefa do array, essa função devolve um `<li>`. No final, o React recebe uma lista de elementos e desenha todos na tela. Se amanhã o array tiver dez tarefas em vez de três, o código continua o mesmo. É essa a graça: a tela passa a ser um reflexo dos dados.
+
+Isso mudou meu jeito de pensar. Antes eu imaginava a interface como algo que eu montava peça por peça. Com o `map`, eu passei a enxergar a interface como uma fotografia dos dados naquele momento. Mudou o dado, muda a fotografia.
+
+<Callout type="info" title="O map não é do React">
+O `map` é JavaScript puro, um método de array que existe fora do React. O React só aproveita o fato de que ele devolve um array novo — e um array de elementos é exatamente o que ele sabe desenhar na tela. Aprender `map`, `filter` e `find` no JavaScript rende em qualquer framework.
+</Callout>
+
+## E onde entra a key?
+
+Quando o React desenha uma lista, ele precisa acompanhar cada item ao longo do tempo. A lista muda: um item é removido, outro é adicionado, a ordem muda, um texto é editado. Para atualizar a tela sem redesenhar tudo do zero, o React compara a lista antiga com a lista nova e tenta descobrir o que mudou.
+
+A `key` é a etiqueta que ajuda nessa comparação. É como a matrícula na escala de serviço: um identificador estável, único entre os irmãos daquela lista, que diz "este item aqui é o mesmo de antes, só mudou de lugar" ou "este item é novo" ou "aquele item sumiu".
+
+Sem a `key`, o React só tem a posição para se guiar, e ele avisa no console justamente por isso. O aviso amarelo não é um erro que quebra a tela. É um pedido de ajuda: "me dá um jeito confiável de reconhecer cada item".
+
+Alguns detalhes práticos que aprendi estudando:
+
+- A `key` vai no elemento mais externo que o `map` devolve, não num elemento filho lá dentro.
+- Ela precisa ser única entre os itens daquela lista, não no aplicativo inteiro.
+- Ela não é uma prop comum: você não consegue lê-la dentro do componente filho. Ela existe para o React, não para o seu código.
+- O ideal é que ela venha dos próprios dados, como um `id` que já existe no banco ou na API.
+
+## O erro clássico: usar o índice como chave
+
+Quando o aviso aparece, a tentação é resolver do jeito mais rápido. O `map` também entrega a posição de cada item, o famoso `index`, e muita gente faz isto:
+
+```jsx
+{tarefas.map((tarefa, index) => (
+  <li key={index}>{tarefa.titulo}</li>
+))}
+```
+
+O aviso some. A tela continua igual. E é aí que mora o perigo: o problema não aparece na hora, aparece quando a lista muda.
+
+Volta para a escala de serviço. Usar o `index` como `key` é identificar cada pessoa pela posição na fila. Se a primeira tarefa da lista for removida, a segunda passa a ocupar a posição zero e herda a `key` zero. Para o React, aquele item é "o mesmo de antes", mesmo sendo outra tarefa. Se cada linha tiver algum estado próprio — uma caixinha marcada, um campo de texto digitado, um item expandido — esse estado pode ficar grudado na posição, e não na tarefa certa. O resultado é o tipo de bug que faz você coçar a cabeça: você apaga um item e outro aparece marcado sem motivo.
+
+O mesmo acontece quando a lista é reordenada, filtrada ou recebe um item novo no começo. A posição muda, a identidade se embaralha.
+
+<Callout type="info" title="Quando o índice até passa">
+Usar o `index` como `key` só é aceitável numa lista totalmente estática: itens que nunca mudam de ordem, nunca são removidos nem filtrados, e sem estado próprio em cada linha — uma lista fixa de links no rodapé, por exemplo. Na dúvida, prefira um `id` estável. É um hábito que custa pouco e evita um bug chato de caçar.
+</Callout>
+
+## De onde vem um bom id?
+
+Na prática, quase sempre os dados já trazem um identificador. Produtos de uma loja têm código, tarefas salvas têm `id`, usuários têm matrícula. Quando os dados vêm de uma API ou de um banco, esse `id` é a `key` perfeita:
+
+```jsx
+const produtos = [
+  { id: "sku-101", nome: "Ração para gatos 3kg", preco: 89.9 },
+  { id: "sku-102", nome: "Arranhador de sisal", preco: 64.5 },
+  { id: "sku-103", nome: "Fonte de água elétrica", preco: 119.0 },
+];
+
+function ListaDeProdutos() {
+  return (
+    <div>
+      {produtos.map((produto) => (
+        <article key={produto.id}>
+          <h3>{produto.nome}</h3>
+          <p>R$ {produto.preco.toFixed(2)}</p>
+        </article>
+      ))}
+    </div>
+  );
+}
+```
+
+E quando você cria um item novo na tela, antes de ele existir no banco? Aí vale gerar um identificador no momento da criação e guardá-lo junto do item, por exemplo com `crypto.randomUUID()`, que os navegadores modernos já trazem. O que não funciona é gerar um número aleatório na hora de renderizar, tipo `key={Math.random()}`: a cada desenho da tela a chave muda, o React entende que é um item novo e joga fora o anterior. É como trocar a matrícula de todo mundo a cada chamada. Ninguém se reconhece, e o trabalho de acompanhar a lista vai por água abaixo.
+
+Resumindo a regra que eu guardo: a `key` precisa ser estável (a mesma para o mesmo item, sempre), única entre os irmãos e, de preferência, nascida junto com o dado.
+
+## O que eu levo disso para os meus estudos
+
+Eu não sou um desenvolvedor experiente falando de cima de anos de profissão. Estou em transição de carreira, estudando Ciência da Computação e desenvolvimento, aprendendo Python e React aos poucos, nos meus 30 minutos por noite. E justamente por isso esse tema me marcou: ele mostra que programar bem não é decorar sintaxe, é dar identidade certa para as coisas.
+
+A lição prática que ficou para mim é simples. Toda vez que eu escrever um `map`, eu paro dois segundos e pergunto: "qual é a matrícula de cada item desta lista?" Se a resposta for um `id` dos dados, ótimo. Se a resposta for "a posição", eu sei que estou adiando um problema.
+
+O aviso amarelo no console, que no começo parecia implicância, virou um professor paciente. Ele estava me ensinando, sem eu perceber, a mesma lição da escala de serviço: quem é identificado só pela posição some na primeira mudança da fila. Quem tem nome e matrícula continua sendo reconhecido, não importa onde esteja na lista.
