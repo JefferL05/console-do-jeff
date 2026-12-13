@@ -1,0 +1,124 @@
+---
+title: "Formulários no React: O Input Que Obedece ao Estado"
+description: "Formulários no React explicados para iniciantes: componentes controlados, value e onChange, validação simples e envio sem recarregar a página."
+pubDate: 2026-12-13
+sameDayOrder: 2
+author: "Jeff"
+category: "React"
+tags: ["react", "formularios", "javascript", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=1200"
+  alt: "Pessoas trabalhando numa mesa com laptops e papéis, uma delas escrevendo com lápis sobre uma folha de anotações"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Todo aplicativo, cedo ou tarde, precisa perguntar alguma coisa para o usuário: nome, e-mail, uma busca, um comentário. E foi exatamente aí, no meu primeiro formulário em React, que eu travei de um jeito que parecia absurdo: eu digitava no campo e... nada acontecia. As letras simplesmente não apareciam. O campo estava lá, eu clicava, digitava, e ele continuava vazio, como se estivesse me ignorando de propósito.
+
+Se isso já aconteceu com você, respira: não é bug do seu teclado. É o React funcionando do jeito que ele foi projetado — e entender esse comportamento é entender uma das ideias centrais da biblioteca. Este post é a explicação que eu gostaria de ter encontrado naquela noite.
+
+## O campo que não aceita digitação
+
+Numa página HTML comum, um campo de texto guarda sozinho o que você digita. O navegador cuida disso: você tecla, a letra aparece, e o valor fica guardado dentro do próprio campo, esperando alguém perguntar. É como um papel em branco na mesa: quem escreve nele é você, e o papel guarda a escrita.
+
+No React, a filosofia é outra. A tela é um reflexo do estado — os dados que o seu componente guarda. Se o campo mostra o valor que está no estado, e o estado nunca muda, o campo nunca muda, por mais que você digite. Foi isso que aconteceu comigo: eu tinha ligado o campo ao estado, mas esquecido de atualizar o estado quando a pessoa digita. O React, obediente, continuava mostrando o valor antigo: vazio.
+
+Esse padrão tem nome: **componente controlado**. O campo é "controlado" porque quem manda no que ele exibe é o estado do React, não o navegador. E, uma vez que você entende o ciclo, ele deixa de ser armadilha e vira ferramenta.
+
+## O ciclo: value mostra, onChange avisa
+
+Um input controlado precisa de duas ligações trabalhando juntas:
+
+- **`value`**: o que o campo mostra, vindo do estado.
+- **`onChange`**: a função chamada a cada tecla, que atualiza o estado com o novo texto.
+
+Com as duas, o ciclo fecha: você digita uma letra, o `onChange` avisa, o estado muda, o React redesenha o campo com o novo valor, e a letra aparece. Tudo isso acontece tão rápido que parece digitação normal — mas por baixo, cada tecla deu uma volta completa pelo estado.
+
+```jsx
+import { useState } from 'react';
+
+function FormularioNome() {
+  const [nome, setNome] = useState('');
+
+  return (
+    <div>
+      <label>
+        Seu nome:
+        <input
+          type="text"
+          value={nome}
+          onChange={(evento) => setNome(evento.target.value)}
+        />
+      </label>
+      <p>Olá, {nome || 'visitante'}!</p>
+    </div>
+  );
+}
+```
+
+Repara no `evento.target.value`: é ali que mora o texto atual do campo, já com a letra nova incluída. O `onChange` recebe esse evento, a gente pega o valor e guarda no estado com `setNome`. E o parágrafo embaixo mostra o nome em tempo real, porque ele lê do mesmo estado. Essa é a parte que me fez gostar do padrão: como o dado mora num lugar só, qualquer parte da tela pode usá-lo ao mesmo tempo, sempre sincronizada.
+
+<Callout type="info" title="A analogia que me ajudou">
+Pensa num quadro de avisos com um responsável. Ninguém escreve direto no quadro: você entrega o recado para o responsável (o onChange), ele atualiza o registro oficial (o estado) e aí o quadro (a tela) mostra o conteúdo novo. Dá um passo a mais, mas garante que quadro e registro nunca discordem.
+</Callout>
+
+## Por que controlar vale o esforço
+
+Na primeira vez, controlar o campo parece burocracia: para que tanto vai-e-vem só para digitar um nome? A resposta aparece quando o formulário cresce um pouco. Como cada tecla passa pelo seu código, você pode reagir na hora:
+
+- **Validar enquanto digita**: mostrar "e-mail inválido" antes mesmo do envio, em vez de esperar o clique no botão.
+- **Formatar o texto**: transformar o que foi digitado em maiúsculas, ou aplicar máscara de telefone enquanto a pessoa digita.
+- **Limitar e filtrar**: impedir caracteres que não fazem sentido naquele campo.
+- **Habilitar o botão só quando estiver tudo certo**: o botão de enviar acende apenas quando os campos obrigatórios estão preenchidos.
+
+Nada disso seria simples se o valor ficasse escondido dentro do campo, fora do seu alcance. O componente controlado coloca o dado na sua mão o tempo todo. É o mesmo princípio que eu conhecia da gestão de operações: quem acompanha o processo em tempo real corrige o rumo cedo; quem só confere no final descobre o problema quando ele já virou retrabalho.
+
+## Enviando sem recarregar a página
+
+A outra metade do formulário é o envio. Por padrão, um formulário HTML enviado recarrega a página inteira — comportamento herdado de uma época em que cada envio era uma nova página vinda do servidor. Num aplicativo React, isso destruiria o estado e a experiência. A solução é interceptar o envio com `onSubmit` e cancelar o comportamento padrão:
+
+```jsx
+function FormularioCadastro() {
+  const [nome, setNome] = useState('');
+  const [email, setEmail] = useState('');
+
+  function aoEnviar(evento) {
+    evento.preventDefault(); // não recarrega a página
+    console.log('Enviando:', { nome, email });
+    // aqui entraria a chamada para a API
+  }
+
+  return (
+    <form onSubmit={aoEnviar}>
+      <input
+        value={nome}
+        onChange={(e) => setNome(e.target.value)}
+        placeholder="Nome"
+      />
+      <input
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        placeholder="E-mail"
+      />
+      <button type="submit" disabled={!nome || !email}>
+        Cadastrar
+      </button>
+    </form>
+  );
+}
+```
+
+O `evento.preventDefault()` é a linha mais importante aí: ele diz ao navegador "deixa comigo". A partir daí, os dados já estão no estado, prontos para serem validados, enviados para uma API ou guardados onde for preciso. E repara no botão: ele fica desabilitado enquanto nome ou e-mail estiverem vazios — aquela validação em tempo real de que falei, com uma linha de código.
+
+<Callout type="warning" title="Os dois erros que eu mais cometi">
+Primeiro: ligar o value e esquecer o onChange — o campo congela e não aceita digitação. Segundo: esquecer o preventDefault no envio — a página recarrega, o estado some e você fica se perguntando para onde foram os dados. Se um formulário seu se comportar de forma estranha, confira esses dois pontos antes de qualquer outra coisa.
+</Callout>
+
+## E quando são muitos campos?
+
+Com dois campos, um estado para cada um funciona bem. Com dez, a repetição começa a incomodar, e aí muita gente guarda todos os valores num único objeto de estado, atualizando pelo nome do campo. Também existem bibliotecas especializadas em formulários que cuidam de validação, erros e envio de forma organizada. Eu ainda estou na fase de fazer na mão, de propósito: enquanto estudo, quero entender o mecanismo antes de delegar para uma biblioteca. Quando o formulário dos meus projetos pessoais crescer a ponto de doer, aí sim vou atrás da ferramenta — sabendo exatamente qual problema ela resolve.
+
+## Para guardar
+
+Formulário no React é um ciclo: o estado mostra no campo, a digitação avisa pelo `onChange`, o estado atualiza, a tela acompanha. No começo parece volta desnecessária; depois você percebe que é esse ciclo que permite validar, formatar e reagir em tempo real, com o dado sempre num lugar só. Da próxima vez que um campo seu se recusar a aceitar digitação, você já sabe: provavelmente falta o `onChange` fechando o ciclo.
