@@ -1,0 +1,133 @@
+---
+title: "Normalização de Banco de Dados: Cada Informação no Seu Lugar"
+description: "Normalização de banco de dados sem decoreba: por que repetir dado gera problema, as três primeiras formas normais com exemplo prático e quando parar."
+pubDate: 2026-12-14
+sameDayOrder: 1
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["banco-de-dados", "normalizacao", "sql", "modelagem"]
+image:
+  url: "https://images.unsplash.com/photo-1544383835-bda2bc66a55d?w=1200"
+  alt: "Parede de gavetas de madeira de um fichário antigo, cada uma com etiqueta e puxador"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Imagina que o telefone de uma cliente muda. Simples, né? Você abre o cadastro, troca o número e pronto. Agora imagina que esse mesmo telefone está copiado em quarenta pedidos antigos, em três planilhas e na ficha de entrega. Você troca em trinta e nove lugares, esquece um, e a partir daí o seu sistema passa a ter duas verdades sobre a mesma pessoa. Qual número está certo? Ninguém sabe. E o pior: o banco de dados também não sabe.
+
+Foi assim que "normalização" deixou de ser termo de prova para mim. No Exército, entre 2014 e 2022, trabalhei com logística e estoque; depois, de 2022 a 2025, gerenciei operações de telecom, com muito registro repetido. Quem já viu o mesmo dado em cinco lugares, cada um com uma versão, entende o problema antes do nome. Hoje, estudando Ciência da Computação nos meus 30 minutos por noite, estou aprendendo a solução.
+
+Normalização, no fundo, é uma regra de arrumação: cada informação mora em um lugar só, e as tabelas se relacionam por referências, não por cópias. É a foto da capa deste post: um fichário de gavetas etiquetadas. Você não guarda a mesma ficha em dez gavetas; você guarda uma vez, na gaveta certa, e nas outras gavetas coloca só uma referência de onde ela está.
+
+## O problema tem nome: anomalias
+
+Quando um dado se repete em muitos lugares, três tipos de problema aparecem. Os livros chamam de anomalias, e vale conhecer cada uma porque elas são o motivo de tudo o resto existir.
+
+A **anomalia de atualização** é a do telefone que abriu este texto. Se o mesmo fato está gravado em várias linhas, atualizar exige caçar todas as cópias. Esqueceu uma, o banco fica inconsistente: duas respostas diferentes para a mesma pergunta.
+
+A **anomalia de inserção** é mais sutil. Suponha uma tabela de pedidos em que cada linha carrega também os dados do cliente e do produto. Como você cadastra um produto novo que ainda não foi vendido por ninguém? Não tem pedido para pendurar o produto, então ou você inventa um pedido falso, ou o produto simplesmente não existe no sistema. O cadastro de uma coisa ficou refém do cadastro de outra.
+
+A **anomalia de exclusão** é a irmã dela. Se o único pedido de uma cliente for apagado, junto com ele vão o nome, o telefone e o endereço dela, porque essas informações só existiam dentro daquela linha. Você queria apagar um pedido e apagou um cliente inteiro sem perceber.
+
+<Callout type="info" title="A pergunta que guia tudo">
+Antes de decorar qualquer forma normal, eu tento guardar esta pergunta: "este fato está gravado em um lugar só?" Se a resposta for não, provavelmente existe uma tabela esperando para nascer.
+</Callout>
+
+## A tabela bagunçada
+
+Vamos ao exemplo clássico, porque é nele que a ficha cai. Uma lojinha registra pedidos numa tabela única, do jeito que muita gente começa numa planilha:
+
+| pedido_id | cliente_nome | cliente_telefone | produtos | total |
+| --- | --- | --- | --- | --- |
+| 1 | Ana | 67999990001 | shampoo, condicionador | 89,90 |
+| 2 | Bruno | 67999990002 | sabonete | 12,50 |
+| 3 | Ana | 67999990001 | máscara capilar | 45,00 |
+
+Olhando de longe, parece organizado. Olhando de perto, tem problema em quase toda célula. O telefone da Ana aparece duas vezes. A célula de produtos do pedido 1 guarda dois itens separados por vírgula, o que significa que perguntar "quantos shampoos vendi no mês?" vira uma caça dentro de texto. E se a Ana trocar de telefone, voltamos ao problema da abertura.
+
+Agora vamos arrumar essa bagunça em etapas. Cada etapa tem um nome: primeira, segunda e terceira formas normais. Prometo que, com o exemplo na mão, os nomes param de assustar.
+
+## Primeira forma normal: um valor por célula
+
+A **1FN** pede duas coisas: cada célula guarda um valor só (valor atômico) e não existe lista escondida dentro de uma coluna. "shampoo, condicionador" numa célula só quebra a regra. A correção é dar a cada item do pedido a sua própria linha:
+
+| pedido_id | cliente_nome | cliente_telefone | produto | quantidade |
+| --- | --- | --- | --- | --- |
+| 1 | Ana | 67999990001 | shampoo | 1 |
+| 1 | Ana | 67999990001 | condicionador | 1 |
+| 2 | Bruno | 67999990002 | sabonete | 2 |
+| 3 | Ana | 67999990001 | máscara capilar | 1 |
+
+Melhorou: agora dá para contar, somar e filtrar por produto sem malabarismo com texto. Mas repara no efeito colateral: o nome e o telefone da Ana agora se repetem ainda mais. A 1FN arruma a célula, mas não resolve a repetição. É aí que entram as próximas.
+
+No estoque que eu controlava era igual: se eu escrevesse "10 parafusos, 5 porcas" num campo só, a contagem viraria adivinhação. Um campo, um fato.
+
+## Segunda forma normal: depende da chave inteira?
+
+Na tabela acima, o que identifica uma linha de forma única? A combinação de pedido e produto: o pedido 1 tem shampoo e condicionador, então sozinho o `pedido_id` não basta. A chave é composta.
+
+A **2FN** diz o seguinte: todo campo que não é chave precisa depender da chave inteira, e não só de um pedaço dela. O nome da Ana depende só do pedido (na verdade, depende da cliente, nem do pedido é). Ele não tem nada a ver com qual produto está na linha. Então ele está no lugar errado.
+
+A correção é separar: uma tabela para pedidos, uma para clientes e uma para os itens. Algo assim:
+
+```sql
+CREATE TABLE clientes (
+  id SERIAL PRIMARY KEY,
+  nome TEXT NOT NULL,
+  telefone TEXT NOT NULL
+);
+
+CREATE TABLE produtos (
+  id SERIAL PRIMARY KEY,
+  nome TEXT NOT NULL,
+  preco NUMERIC(10, 2) NOT NULL
+);
+
+CREATE TABLE pedidos (
+  id SERIAL PRIMARY KEY,
+  cliente_id INTEGER NOT NULL REFERENCES clientes (id),
+  criado_em TIMESTAMP NOT NULL DEFAULT now()
+);
+
+CREATE TABLE itens_pedido (
+  pedido_id INTEGER NOT NULL REFERENCES pedidos (id),
+  produto_id INTEGER NOT NULL REFERENCES produtos (id),
+  quantidade INTEGER NOT NULL,
+  PRIMARY KEY (pedido_id, produto_id)
+);
+```
+
+Repara no desenho: o telefone da Ana mora só em `clientes`. O pedido guarda apenas o `cliente_id`, que é a referência, a etiqueta da gaveta. Os itens ligam pedido e produto, e a quantidade, essa sim, depende da combinação dos dois, porque é a quantidade daquele produto naquele pedido. Cada fato no seu lugar.
+
+Com isso, as três anomalias do começo somem. Telefone mudou? Atualiza uma linha em `clientes`. Produto novo sem venda? Cadastra em `produtos` e pronto. Apagou um pedido? A cliente continua existindo na tabela dela.
+
+## Terceira forma normal: sem atalho escondido
+
+A **3FN** cuida de um problema mais discreto: a dependência transitiva. Ela acontece quando um campo depende de outro campo que não é a chave, em vez de depender direto da chave.
+
+Exemplo: imagine que na tabela `clientes` eu guarde `cidade` e também `estado`, e que o estado seja sempre deduzido da cidade. Se um dia eu corrigir a cidade de alguém e esquecer o estado, nasce uma contradição: a cliente mora numa cidade do Mato Grosso do Sul, mas o campo diz Paraná. O estado não depende da cliente; depende da cidade. Pela 3FN, cidade e estado deveriam morar numa tabela própria de cidades, e o cliente guardaria só a referência.
+
+Guardar o nome do cliente na tabela de pedidos "para facilitar" é a mesma armadilha: o nome depende do cliente, não do pedido.
+
+A frase que me ajuda a lembrar a 3FN é simples: cada campo deve falar da chave da tabela, da chave inteira e de nada além da chave. As três formas normais cabem nessa frase, aliás. A 1FN garante que os valores são atômicos, a 2FN garante que dependem da chave inteira e a 3FN garante que dependem só da chave, sem intermediários.
+
+<Callout type="info" title="Teste rápido de bolso">
+Olhando para uma coluna, pergunte: "se isto mudar, quantas linhas eu preciso tocar?" Se a resposta for "várias", desconfie. Numa tabela bem normalizada, mudar um fato costuma tocar uma linha só.
+</Callout>
+
+## Normalizar não é separar tudo até o infinito
+
+Aqui vai o freio que eu precisei aprender junto, porque empolgação de estudante também gera problema. Normalização não é um concurso para ver quem cria mais tabelas. Existem formas normais além da terceira, e na prática do dia a dia, chegar bem à 3FN resolve a imensa maioria dos casos de sistemas comuns, como os que eu estudo e monto nos meus projetos pessoais.
+
+Separar demais tem custo: cada tabela nova é mais um `JOIN` para montar o pedido completo na tela. Consultas ficam mais longas e, em leitura pesada, podem ficar mais lentas. Por isso sistemas grandes às vezes desnormalizam de propósito, duplicando um dado de forma controlada para ganhar velocidade.
+
+A diferença é a intenção: duplicar por descuido gera anomalia; duplicar por decisão, com fonte da verdade definida, é engenharia. Minha regra de estudante: começar normalizado até a 3FN e só desnormalizar se medir um problema real de desempenho.
+
+## A lição que fica
+
+Quando eu trabalhava com estoque, a regra de ouro era simples: cada material tem um endereço, e o endereço está registrado num lugar só. Se o material mudava de prateleira, atualizava-se o registro, e todo mundo que consultava encontrava o lugar novo. Ninguém mantinha uma lista particular paralela, porque lista paralela é onde nasce a divergência.
+
+Banco de dados pede a mesma disciplina. Normalizar é dar endereço único para cada informação: o telefone mora no cliente, o preço mora no produto, a quantidade mora no item do pedido, e as tabelas conversam por referências. As três primeiras formas normais são só o caminho passo a passo para chegar lá: valor atômico na célula, dependência da chave inteira e nada de dependência por atalho.
+
+Se você também está estudando isso e os nomes parecem decoreba de prova, troca a pergunta. Em vez de "qual forma normal é esta?", pergunta "onde este fato mora, e quantas cópias dele existem?". Quando a resposta for "um lugar só", você provavelmente já normalizou, mesmo sem lembrar o número da forma. E quando o telefone da Ana mudar, você vai trocar em uma linha, fechar a gaveta certa do fichário e seguir o dia sem medo.

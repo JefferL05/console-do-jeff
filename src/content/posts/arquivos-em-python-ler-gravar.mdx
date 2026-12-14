@@ -1,0 +1,108 @@
+---
+title: "Arquivos em Python: Ler e Gravar Sem Perder o Que Importa"
+description: "Arquivos em Python para iniciantes: abrir, ler e gravar texto com open e with, os modos r, w e a, caminhos, encoding e os cuidados para não apagar nada."
+pubDate: 2026-12-14
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "arquivos", "iniciantes", "programacao"]
+image:
+  url: "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=1200"
+  alt: "Tela de computador com código Python colorido em fundo escuro, incluindo abertura e escrita de arquivo"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu já perdi anotação importante por confiar só na memória. Não na memória do computador, na minha mesmo. No Exército, entre 2014 e 2022, eu aprendi cedo que o que não está registrado vira discussão depois. Quem entregou, quem recebeu, quanto tinha no estoque, qual viatura saiu e a que horas voltou. Se estava só na cabeça de alguém, na troca de turno aquilo evaporava. Por isso existia o caderno, a ficha, o livro de registro. Não era burocracia por gosto. Era a diferença entre saber e achar que sabe.
+
+Quando comecei a estudar Python, nos meus 30 minutos por noite, percebi que programa sem arquivo tem o mesmo problema. Ele pode ser esperto, calcular tudo certinho, guardar nomes numa lista, somar gastos, organizar tarefas. Mas fechou o programa, acabou. A memória do computador é como a minha depois de um dia cansativo: útil enquanto estou acordado, péssima como arquivo permanente. Se eu quero que um dado sobreviva ao fechamento do programa, preciso gravar esse dado em algum lugar. Para quem está começando, esse lugar costuma ser um arquivo de texto simples.
+
+## Por que guardar em arquivo?
+
+Imagine que eu faço um programinha para anotar meus estudos da noite. Hoje eu estudei Python por 30 minutos. Amanhã quero saber quantos dias seguidos eu mantive o ritmo. Se o programa guarda isso só numa variável, no dia seguinte ele acorda sem saber de nada. É como um caderno que se apaga sozinho quando eu fecho a capa.
+
+Um arquivo resolve isso de um jeito simples e honesto. O programa grava uma linha num arquivo de texto, por exemplo estudos.txt. Na próxima vez que ele abrir, ele lê esse arquivo e continua de onde parou. Não é banco de dados, não é nuvem, não é nada sofisticado. É o caderno de anotações do programa. Para aprender, isso é perfeito, porque eu consigo abrir o arquivo depois, olhar com os próprios olhos e conferir se o programa fez o que eu mandei.
+
+## Abrir um arquivo com open
+
+Em Python, a porta de entrada é a função open. Ela recebe o caminho do arquivo e o modo de abertura. O modo é uma letrinha que muda tudo, então vale decorar os três principais logo no começo.
+
+O modo r é de leitura, do inglês read. Ele abre um arquivo que já existe para eu ler o conteúdo. Se o arquivo não existir, o Python reclama, e isso é bom, porque ele está me avisando que eu apontei para o lugar errado.
+
+O modo w é de escrita, do inglês write. Ele cria o arquivo se ele não existir. Mas atenção, porque aqui mora o perigo: se o arquivo já existir, o modo w apaga todo o conteúdo dele antes de escrever qualquer coisa. É como pegar o caderno de registros e arrancar as páginas antigas para começar do zero. Às vezes é exatamente isso que eu quero. Na maioria das vezes, não é.
+
+O modo a é de acrescentar, do inglês append. Ele também cria o arquivo se não existir, mas, se já existir, ele escreve no final, preservando o que já estava lá. Para um registro de estudos, de gastos ou de qualquer histórico, esse costuma ser o modo certo. É continuar a ficha na próxima linha, sem rasgar as anteriores.
+
+<Callout type="warning" title="A letrinha que apaga tudo">
+Antes de rodar qualquer código com modo w, pare e pergunte: eu quero mesmo apagar o conteúdo atual deste arquivo? Se a resposta for não, ou se você nem sabe o que tem lá dentro, troque para o modo a ou faça uma cópia do arquivo antes de testar.
+</Callout>
+
+## O with fecha a porta para você
+
+Nos exemplos antigos que eu via por aí, o pessoal abria o arquivo, usava e depois fechava com close. Funciona, mas tem um problema humano: se der um erro no meio do caminho, o fechamento pode nunca acontecer, e o arquivo fica aberto, com dados talvez não gravados direito. É sair do almoxarifado e deixar a porta aberta porque alguém te chamou no meio.
+
+A forma recomendada hoje é usar o with. Ele abre o arquivo, entrega para eu usar dentro do bloco indentado e fecha sozinho quando o bloco termina, mesmo se der erro no meio. Eu passei a usar sempre assim, sem exceção, justamente porque tira uma preocupação da minha cabeça.
+
+```python
+with open("estudos.txt", "a", encoding="utf-8") as arquivo:
+    arquivo.write("2026-12-14 - Python: arquivos - 30 min\n")
+```
+
+Repare em três detalhes desse exemplo pequeno. Primeiro, o nome arquivo é a variável que representa o arquivo aberto dentro do bloco. Segundo, o write grava o texto, e eu incluí a quebra de linha no final com o símbolo de barra invertida seguida da letra n, porque o write não pula de linha sozinho. Sem isso, a próxima anotação grudaria na mesma linha, virando uma bagunça. Terceiro, eu declarei encoding igual a utf-8. Já já eu explico o porquê, mas adianto que isso salva os acentos.
+
+## Ler de volta: read, readlines e linha a linha
+
+Gravar é metade do trabalho. A outra metade é ler de volta e fazer algo útil com aquilo. Para ler, abro no modo r e tenho algumas opções, cada uma boa para uma situação.
+
+O método read lê o arquivo inteiro de uma vez e devolve tudo como um texto só. É prático para arquivos pequenos, como uma anotação curta ou um texto que eu quero mostrar na tela de uma vez. O cuidado é que, se o arquivo for gigante, ele inteiro vai para a memória. Para o meu caderno de estudos, sem problema. Para um arquivo com milhões de linhas, seria outro papo.
+
+O método readlines devolve uma lista, onde cada item é uma linha do arquivo. Isso é útil quando eu quero contar quantas linhas existem ou pegar uma linha específica pela posição. Cada linha costuma vir com a quebra de linha no final, então muitas vezes eu uso strip para limpar as pontas antes de mostrar ou comparar.
+
+A terceira forma, e a que eu mais uso, é iterar o arquivo linha a linha com um for. Ela é simples, econômica e combina com a ideia de ler uma ficha de cada vez, em vez de despejar a gaveta inteira na mesa.
+
+```python
+with open("estudos.txt", "r", encoding="utf-8") as arquivo:
+    for linha in arquivo:
+        print(linha.strip())
+```
+
+Esse código abre o arquivo para leitura, passa por cada linha, limpa os espaços e a quebra do final com strip e mostra na tela. Se eu quisesse contar os dias de estudo, bastaria somar um contador a cada volta do laço. Simples assim. E é justamente essa simplicidade que me anima: com poucas linhas, meu programinha já tem memória de longo prazo.
+
+## Encoding: o assunto dos acentos
+
+Quem escreve em português cedo ou tarde esbarra num texto todo quebrado, com símbolos estranhos no lugar de á, ç e ã. Na minha experiência de iniciante, quase sempre o problema é encoding, ou seja, a forma como os caracteres são transformados em bytes dentro do arquivo.
+
+O padrão que eu adotei é declarar encoding igual a utf-8 tanto ao gravar quanto ao ler. O utf-8 entende acentos, cedilha e praticamente qualquer caractere que eu vá usar. Quando eu gravo com utf-8 e leio com utf-8, o texto volta igualzinho. Quando cada lado usa uma regra diferente, aí nascem aqueles símbolos esquisitos que parecem erro de digitação, mas são só desencontro de combinação.
+
+<Callout type="info" title="Regra que eu sigo sem pensar">
+Toda vez que abro um arquivo de texto, escrevo encoding igual a utf-8 no open, tanto para ler quanto para gravar. É um hábito pequeno que evita um problema chato e difícil de rastrear depois.
+</Callout>
+
+## Caminho relativo, caminho absoluto e o erro famoso
+
+Outro tropeço clássico meu foi o caminho do arquivo. Quando eu escrevo só o nome, como estudos.txt, isso é um caminho relativo. Significa que o Python procura esse arquivo na pasta onde o programa está sendo executado, que nem sempre é a pasta onde eu acho que ele está. Já o caminho absoluto é o endereço completo, desde a raiz do sistema, como uma pasta específica dentro do meu computador. Ele não depende de onde eu rodei o programa.
+
+Quando o Python não encontra o arquivo no modo de leitura, ele levanta um erro chamado FileNotFoundError. Na primeira vez eu achei que tinha quebrado algo. Hoje eu leio esse erro com calma, porque ele costuma me dizer exatamente o caminho que ele tentou abrir. Na maioria das vezes, o problema é um de três: o arquivo ainda não foi criado, o nome está digitado diferente ou eu estou rodando o programa de outra pasta.
+
+## Um exemplo completo, do meu caderno de estudos
+
+Juntando tudo, um registro de estudos bem simples ficaria assim. Primeiro eu acrescento a anotação do dia, usando o modo a para não apagar o histórico. Depois eu leio o arquivo linha a linha e mostro tudo, para conferir se gravou certo.
+
+```python
+with open("estudos.txt", "a", encoding="utf-8") as arquivo:
+    arquivo.write("2026-12-14 - Python: arquivos - 30 min\n")
+
+print("Meu histórico de estudos:")
+with open("estudos.txt", "r", encoding="utf-8") as arquivo:
+    for linha in arquivo:
+        print("-", linha.strip())
+```
+
+Não tem nada de avançado aqui, e é exatamente esse o ponto. Eu ainda estou estudando Ciência da Computação e aprendendo Python passo a passo, depois de gerir operações de telecom entre 2022 e 2025, sem fingir que já sou um desenvolvedor experiente. Mas esse código pequeno já resolve um problema real meu: registrar minha constância. E constância, para quem estuda 30 minutos por noite depois de um dia de trabalho, vale mais do que qualquer truque sofisticado.
+
+## A lição prática que fica
+
+Se eu tivesse que resumir o que aprendi sobre arquivos em Python numa frase, seria esta: arquivo é o caderno do programa, e caderno a gente trata com respeito. Eu abro com open e with, para fechar sozinho. Eu escolho o modo com intenção: r para ler, a para acrescentar sem apagar e w só quando eu quero mesmo começar do zero. Eu declaro utf-8 para os acentos sobreviverem. Eu presto atenção no caminho e leio o FileNotFoundError sem pânico, porque ele geralmente está me apontando o lugar certo do problema.
+
+No fundo, é a mesma lição do livro de registro lá atrás. Memória, seja a minha ou a do computador, é ótima para o momento e péssima como arquivo. Quem quer construir algo que dura, seja um histórico de estudos, um controle de gastos ou um sistema de verdade no futuro, precisa aprender a registrar direito. Hoje foi um arquivo de texto com algumas linhas. Amanhã pode ser algo maior. Mas a base é essa, e base bem feita eu não pulo.
