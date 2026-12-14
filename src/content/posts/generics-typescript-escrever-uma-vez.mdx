@@ -1,0 +1,179 @@
+---
+title: "Generics no TypeScript: Escrever Uma Vez Sem Abrir Mão do Tipo"
+description: "Generics no TypeScript para quem está estudando: o problema que eles resolvem, como ler o T entre sinais de menor e maior e exemplos práticos simples."
+pubDate: 2026-12-14
+sameDayOrder: 0
+author: "Jeff"
+category: "TypeScript"
+tags: ["typescript", "generics", "tipos", "programacao"]
+image:
+  url: "https://images.unsplash.com/photo-1587620962725-abab7fe55159?w=1200"
+  alt: "Notebook sobre mesa com código colorido na tela e uma pequena planta ao lado, perto de uma janela"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+A primeira vez que eu vi um `funcao<T>` em um código TypeScript, eu travei. Não foi no algoritmo, não foi na lógica: foi naquele `T` sozinho, entre sinais de menor e maior, parecendo um erro de digitação que alguém tinha esquecido de apagar. Eu estava estudando à noite, naqueles meus 30 minutos depois do expediente — rotina que mantenho desde que decidi fazer a transição de carreira. Passei pelo Exército de 2014 a 2022, depois trabalhei com gestão de operações de telecom de 2022 a 2025, e hoje estudo Ciência da Computação e desenvolvimento. Ou seja: sou estudante, não um desenvolvedor sênior disfarçado de blogueiro. E, como estudante, aquele `T` me parecia um daqueles conceitos que os tutoriais jogam na sua cara sem explicar o problema que ele resolve.
+
+A virada foi trocar a pergunta "o que é esse `T`?" por "que problema ele resolve?". A resposta: generics permitem escrever uma função, uma interface ou um tipo **uma única vez**, funcionando para vários tipos diferentes, sem abrir mão da segurança do TypeScript.
+
+## O problema: repetir a função ou usar `any` e perder a segurança
+
+Imagine que eu preciso de uma função que pega o primeiro item de uma lista. Se a lista é de números, escrevo uma versão. Se é de textos, escrevo outra. Se é de objetos, mais outra. A lógica é idêntica — pegar o item da posição zero — mas eu fico repetindo código só porque o tipo muda:
+
+```ts
+function primeiroNumero(lista: number[]): number {
+  return lista[0];
+}
+
+function primeiroTexto(lista: string[]): string {
+  return lista[0];
+}
+```
+
+Isso funciona, mas escala mal: cada tipo novo pede uma função nova, e cada correção precisa ser feita em vários lugares — até as versões divergirem e ninguém saber qual é a certa.
+
+A alternativa preguiçosa é usar `any`:
+
+```ts
+function primeiro(lista: any[]): any {
+  return lista[0];
+}
+```
+
+Agora a função aceita qualquer coisa — e aí mora o problema. Com `any`, o TypeScript desliga a fiscalização: se eu usar o primeiro item de uma lista de números como texto, ninguém avisa, e o erro só aparece com o programa rodando. Troquei repetição por insegurança, como tirar a etiqueta de todas as caixas do depósito para não escrever etiquetas novas.
+
+Generics são a terceira via: uma função só, mas com a etiqueta preservada.
+
+## A analogia que destravou tudo: a caixa etiquetada
+
+No Exército e depois na operação de telecom, eu aprendi que caixa sem etiqueta é caixa perdida. Mas também aprendi que você não precisa de um modelo de caixa diferente para cada conteúdo: você precisa de **uma caixa boa e uma etiqueta preenchida na hora de usar**. A caixa é a mesma; o que muda é o que está escrito na etiqueta — "cabos", "ferramentas", "documentos". Quem pega a caixa sabe o que esperar dentro dela porque a etiqueta diz.
+
+Generic é isso. A função ou a interface é a caixa. O `T` é o espaço em branco da etiqueta. Quando eu uso a caixa, eu preencho a etiqueta com o tipo concreto: número, texto, um objeto qualquer. A partir daí, o TypeScript confere tudo como se aquela caixa tivesse sido feita sob medida para aquele conteúdo.
+
+Outra imagem: a forma de bolo. O molde define o formato, não o sabor — chocolate, cenoura ou fubá saem iguais no formato. O generic é o molde; o tipo que você passa é a massa.
+
+<Callout type="info" title="A leitura que importa">
+Quando você vir `funcao<T>`, leia assim: "esta função funciona para um tipo qualquer, que vou chamar de T por enquanto; quem usar a função decide qual é esse tipo". O `T` é só um nome temporário — um espaço reservado que será preenchido no momento do uso.
+</Callout>
+
+## Como ler o `T`: um espaço reservado preenchido no uso
+
+Vamos ao exemplo mais simples possível, a função identidade: ela recebe um valor e devolve o mesmo valor.
+
+```ts
+function identidade<T>(valor: T): T {
+  return valor;
+}
+
+const numero = identidade<number>(42); // numero é number
+const nome = identidade<string>("Jeff"); // nome é string
+```
+
+Ao declarar `identidade<T>`, digo "existe um tipo aqui, vou chamá-lo de `T`". Parâmetro e retorno são `T`, o que cria uma **relação**: o que entra é o mesmo tipo do que sai, e o TypeScript garante isso.
+
+E na maioria das vezes nem preciso escrever o tipo na chamada: o TypeScript **infere** a partir do valor passado:
+
+```ts
+const numero = identidade(42); // TypeScript infere T = number
+const nome = identidade("Jeff"); // TypeScript infere T = string
+```
+
+Isso é a inferência de tipos: você escreve o `T` uma vez, na definição, e o compilador preenche a etiqueta sozinho em cada uso.
+
+Voltando ao problema inicial, o primeiro item da lista vira uma função só:
+
+```ts
+function primeiro<T>(lista: T[]): T {
+  return lista[0];
+}
+
+const n = primeiro([10, 20, 30]); // n é number
+const s = primeiro(["a", "b", "c"]); // s é string
+```
+
+Uma função, qualquer lista, retorno sempre correto: se eu tratar `n` como texto, o editor reclama antes de rodar qualquer coisa.
+
+## Generics em interfaces: a caixa genérica
+
+Generics não servem só para funções. Eles brilham em interfaces e tipos que representam uma "caixa" de conteúdo variável. Pense numa caixa literal:
+
+```ts
+interface Caixa<T> {
+  conteudo: T;
+  etiqueta: string;
+}
+
+const caixaDeCabos: Caixa<string> = {
+  conteudo: "cabo de rede",
+  etiqueta: "estoque",
+};
+
+const caixaDeNumeros: Caixa<number> = {
+  conteudo: 42,
+  etiqueta: "contagem",
+};
+```
+
+A estrutura é sempre a mesma, mas o tipo do conteúdo muda conforme o uso — sem precisar criar `CaixaDeTexto`, `CaixaDeNumero` e por aí vai, nem cair no `any`.
+
+Você já usa isso sem perceber: `Array<T>` é genérico, e `Array<string>` é só a escrita explícita do `string[]` que usamos no dia a dia. A lista é a caixa; o tipo é a etiqueta.
+
+## Um uso real: a resposta de uma API
+
+Onde generics pagam o investimento é em padrões repetidos com conteúdos diferentes. Um clássico: a resposta de uma API, cujo envelope (dados, status, mensagem) é sempre igual — o que muda são os dados.
+
+```ts
+interface RespostaApi<T> {
+  dados: T;
+  status: number;
+  mensagem: string;
+}
+
+interface Usuario {
+  id: number;
+  nome: string;
+}
+
+const resposta: RespostaApi<Usuario> = {
+  dados: { id: 1, nome: "Jeff" },
+  status: 200,
+  mensagem: "ok",
+};
+```
+
+Com isso, `resposta.dados.nome` é conferido no editor, e para uma lista de produtos uso `RespostaApi<Produto[]>` — mesmo envelope, outra etiqueta. Nos meus projetos de estudo esse padrão aparece o tempo todo, e foi ele que me convenceu de que generics são ferramenta de trabalho, não enfeite acadêmico.
+
+## Restringindo o `T` com `extends`
+
+Às vezes, "qualquer tipo" é liberdade demais. Eu posso querer uma função que aceite qualquer coisa, **desde que** essa coisa tenha um nome, por exemplo. Para isso existe a restrição com `extends`:
+
+```ts
+function apresentar<T extends { nome: string }>(item: T): string {
+  return `Olá, ${item.nome}!`;
+}
+
+apresentar({ nome: "Jeff", idade: 31 }); // funciona
+apresentar({ idade: 31 }); // erro: falta a propriedade nome
+```
+
+Leia assim: "`T` pode ser qualquer tipo, contanto que tenha uma propriedade `nome` do tipo texto". É a etiqueta com regra — flexibilidade com um mínimo de garantia.
+
+## O cuidado: não complicar cedo demais
+
+Preciso ser honesto: já caí na armadilha de querer colocar `T` em tudo, inclusive em funções de um tipo só. Generic demais, cedo demais, vira código que ninguém lê — nem eu, uma semana depois. Isso não é reutilização; é complicação disfarçada de sofisticação.
+
+A regra que adotei para mim é simples: **generic entra quando existe uma relação real entre tipos** — o que entra é o que sai, o conteúdo da caixa é o que a etiqueta diz — **e quando a mesma estrutura vai ser usada com mais de um tipo**. Se a função só trabalha com texto, escrevo `string` e pronto. Se eu percebo que estou copiando a mesma função trocando só o tipo, ou usando `any` para fugir da repetição, aí sim é hora do `T`.
+
+<Callout type="info" title="Regra prática de estudante">
+Repetiu a função só mudando o tipo? Ou usou `any` para não repetir? Esses são os dois sinais de que um generic resolve. Fora isso, tipo concreto e direto costuma ser a melhor escolha.
+</Callout>
+
+O nome `T` é só convenção (vem de "Type", como `K` para chave e `V` para valor). Quando a coisa cresce, nomes descritivos ajudam: `Caixa<Conteudo>` se lê melhor que um alfabeto de letras soltas.
+
+## A lição que fica
+
+Generics me ensinaram uma lição que vai além do TypeScript: **reutilizar não precisa significar afrouxar**. Na operação, eu via esse dilema sempre — molde rígido que não servia para metade dos casos, ou cada equipe do seu jeito e sem controle. A saída boa era a terceira: padrão com espaço para o conteúdo específico e etiqueta clara.
+
+É isso que o `T` faz: não é símbolo misterioso, é uma etiqueta em branco preenchida no uso. Da próxima vez que travar num `funcao<T>` como eu travei, leia em voz alta: "funciona para um tipo qualquer, e o TypeScript confere tudo quando eu disser qual é". A outra metade vem da prática: pegue uma função repetida do seu código de estudo e transforme em generic. Foi assim que o conceito virou ferramenta para mim — uma caixa de cada vez, sempre com etiqueta.
