@@ -1,0 +1,164 @@
+---
+title: "Renderização Condicional no React: Mostrar, Esconder e Não Quebrar a Tela"
+description: "Operador ternário, && e retorno antecipado no React: como decidir o que aparece na tela conforme o estado, e a armadilha do zero que vaza para o HTML."
+pubDate: 2026-12-15
+sameDayOrder: 2
+author: "Jeff"
+category: "React"
+tags: ["react", "javascript", "front-end"]
+image:
+  url: "https://images.unsplash.com/photo-1607799279861-4dd421887fb3?w=1200"
+  alt: "Notebook com editor de código JavaScript aberto em ambiente com luz azul e roxa"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Toda tela que eu já montei nos meus estudos chegou, mais cedo ou mais tarde, na mesma pergunta: o que aparece aqui quando a situação muda? Se o usuário está logado, mostra o nome dele. Se não está, mostra o botão de entrar. Se a lista está vazia, avisa que não há nada. Se está carregando, mostra um aviso de espera em vez de uma tela em branco que parece quebrada.
+
+No começo, eu tentava resolver isso escondendo coisas com CSS, como quem empurra a bagunça para debaixo do tapete. O código virava um emaranhado e eu tinha medo de mexer em um canto e quebrar outro.
+
+Foi estudando React, nas minhas sessões de 30 minutos por noite, que entendi a ideia central: em vez de montar tudo e esconder o que não serve, descrevo o que a tela deve ser em cada situação, e o React mostra a versão certa. É uma mudança de mentalidade que lembra o trabalho que eu já conheço.
+
+## A tela é um painel de atendimento
+
+Entre 2014 e 2022, no Exército, e depois, de 2022 a 2025, gerenciando operações de telecom, eu passei muito tempo olhando para painéis, escalas e quadros de status. Um bom painel de atendimento não mostra tudo o tempo todo. Ele mostra o que importa naquele momento: se a equipe está em campo, aparece o status da ocorrência; se está tudo tranquilo, aparece a escala do dia; se caiu um sistema, aparece o alerta em vermelho, bem grande, para ninguém ignorar.
+
+Uma interface bem feita é um semáforo de status: verde, amarelo ou vermelho, cada cor com uma mensagem clara. O problema é que muita tela de tutorial só tem o estado verde, o caminho feliz. Na vida real, o dado atrasa, a lista vem vazia, a conexão cai. Se eu só desenho o caminho feliz, o usuário fica olhando para um buraco.
+
+Renderização condicional é a ferramenta para desenhar todos os estados da tela. No React, uso principalmente três formas: o operador ternário, o operador lógico de "e" e o retorno antecipado.
+
+## Operador ternário: quando é uma coisa ou outra
+
+O ternário é a forma mais direta de dizer "se isso, mostra aquilo; senão, mostra outra coisa". Ele cabe dentro do JSX, que é aquela sintaxe que mistura marcação com JavaScript dentro do componente.
+
+Imagine um cabeçalho simples, daqueles que aparecem em qualquer sistema. Se a pessoa fez login, mostro uma saudação com o nome dela. Se não fez, mostro o botão para entrar. São dois caminhos que se excluem, e o ternário expressa exatamente isso:
+
+```jsx
+function Cabecalho({ usuario }) {
+  return (
+    <header>
+      <h1>Console do Jeff</h1>
+      {usuario ? (
+        <p>Olá, {usuario.nome}</p>
+      ) : (
+        <button>Entrar</button>
+      )}
+    </header>
+  );
+}
+```
+
+Repare na estrutura: condição, ponto de interrogação, o que aparece se for verdade, dois pontos e o que aparece se for falso. Lendo em voz alta, quase vira português: "usuário existe? então cumprimenta; senão, mostra o botão".
+
+Gosto do ternário porque ele obriga a pensar nos dois lados. Em compensação, ternário dentro de ternário vira um nó: já fiz isso e, no dia seguinte, nem eu entendia. Minha regra prática: ternário serve para escolher entre duas coisas pequenas e claras. Se preciso rolar a tela para enxergar os dois lados, passou do ponto.
+
+## O operador &&: quando é mostrar ou não mostrar
+
+Nem toda decisão tem dois lados. Às vezes é só mostrar um aviso quando algo acontece, e não mostrar nada quando está tudo normal. Para isso existe o operador de "e" lógico, escrito com dois símbolos de e comercial seguidos.
+
+Um exemplo clássico é o selo de notificações. Se há mensagens novas, aparece um contador. Se não há, não aparece nada, nem um espaço vazio estranho:
+
+```jsx
+function Sino({ notificacoes }) {
+  return (
+    <div>
+      <span>Notificações</span>
+      {notificacoes.length > 0 && (
+        <span className="selo">{notificacoes.length}</span>
+      )}
+    </div>
+  );
+}
+```
+
+O funcionamento é elegante: se a condição da esquerda for falsa, o JavaScript nem olha para a direita e devolve o próprio valor falso. O React ignora falso, nulo e indefinido ao desenhar a tela, então nada aparece. Se for verdadeira, devolve o elemento da direita.
+
+É como o quadro de avisos da operação: o alerta de atraso só entra no painel quando existe atraso. Informação que não existe não precisa ocupar espaço. Esse padrão é ótimo para erros de formulário, avisos de sucesso, selos e qualquer elemento opcional. Só que ele esconde uma armadilha famosa, que já me pegou.
+
+## A armadilha do zero que vaza para a tela
+
+A armadilha é a seguinte: o React ignora falso, nulo e indefinido, mas não ignora o número zero. E zero é um valor que o JavaScript considera falso quando avalia uma condição. Então, se a condição da esquerda for um número que vale zero, o operador devolve esse zero, e o React desenha o zero na tela, bem visível, no meio da interface.
+
+Olha o que acontece se eu escrever o exemplo anterior de um jeito mais preguiçoso, usando direto a quantidade de notificações como condição:
+
+```jsx
+function Sino({ notificacoes }) {
+  return (
+    <div>
+      <span>Notificações</span>
+      {notificacoes.length && (
+        <span className="selo">{notificacoes.length}</span>
+      )}
+    </div>
+  );
+}
+```
+
+Com três notificações, funciona. Com nenhuma, a condição vale zero, o operador devolve zero e aparece um "0" solto na tela. Na primeira vez, achei que era resquício de teste. Não era: era o zero vazando para o HTML.
+
+<Callout type="warning" title="O zero não é invisível">
+  Falso, nulo e indefinido somem da tela no React, mas o número zero aparece. Sempre que a condição puder ser um número, transforme-a em uma comparação de verdade antes de usar o operador de "e".
+</Callout>
+
+A correção é simples e virou hábito para mim: nunca uso um número puro como condição. Comparo o número com zero, gerando um verdadeiro ou falso de verdade, como fiz no exemplo anterior ao escrever a quantidade maior que zero. Outra saída é usar o ternário, devolvendo nulo no caminho do "senão", porque nulo o React ignora com segurança:
+
+```jsx
+{notificacoes.length > 0 ? (
+  <span className="selo">{notificacoes.length}</span>
+) : null}
+```
+
+As duas formas resolvem. Prefiro a comparação maior que zero, porque a intenção fica explícita: "só mostra o selo se houver pelo menos uma notificação". O importante é nunca deixar um número decidir sozinho se algo aparece. A pergunta que faço é: "se isso for falso, o que exatamente vai parar na tela?".
+
+## Retorno antecipado: carregando, erro e vazio
+
+O ternário e o operador de "e" resolvem decisões dentro de um pedaço da tela. Mas existe um nível acima: às vezes a tela inteira muda conforme a situação. É o caso clássico de uma página que busca dados: enquanto carrega, mostra um aviso de espera; se der erro, mostra a mensagem de erro; se voltar vazia, mostra um estado vazio amigável; só se estiver tudo certo é que mostra o conteúdo de verdade.
+
+Para isso, uso o retorno antecipado, o early return: verifico as situações especiais logo no começo do componente e devolvo a tela correspondente na hora. Só quem passa por todas as verificações chega ao conteúdo principal:
+
+```jsx
+function ListaDeTarefas({ carregando, erro, tarefas }) {
+  if (carregando) {
+    return <p>Carregando suas tarefas...</p>;
+  }
+
+  if (erro) {
+    return <p>Algo deu errado. Tente novamente em instantes.</p>;
+  }
+
+  if (tarefas.length === 0) {
+    return <p>Nenhuma tarefa por aqui. Que tal criar a primeira?</p>;
+  }
+
+  return (
+    <ul>
+      {tarefas.map((tarefa) => (
+        <li key={tarefa.id}>{tarefa.titulo}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+Adoro esse padrão porque ele lê como um procedimento operacional da telecom: confere se o sistema respondeu, se houve falha, se há demanda, e só então executa o serviço. Cada verificação é curta e separada, e o caminho feliz fica no final, sem estar enterrado em condições aninhadas.
+
+A ordem também importa: carregando vem antes de erro, e erro antes de vazio. Se ainda está carregando, não adianta falar de lista vazia. E o estado vazio merece o mesmo carinho que o conteúdo cheio: uma lista vazia sem explicação parece defeito, enquanto uma mensagem clara sugerindo o próximo passo transforma um beco sem saída em convite.
+
+<Callout type="success" title="Os quatro estados de toda tela">
+  Antes de considerar uma tela pronta, eu confiro quatro estados: carregando, erro, vazio e conteúdo. Se um deles não tem uma resposta clara na interface, a tela ainda não terminou.
+</Callout>
+
+## Como eu escolho entre as três formas
+
+Com o tempo, montei um critério simples para não travar na hora de decidir. Se a escolha é entre duas coisas pequenas e opostas, uso o ternário. Se é mostrar algo opcional ou não mostrar nada, uso o operador de "e", sempre com a condição convertida para verdadeiro ou falso de verdade. Se a tela inteira muda de cara conforme a situação, uso o retorno antecipado, com as verificações em ordem.
+
+Também desconfio de condição complicada dentro do JSX. Quando ela fica longa, guardo numa variável com nome claro, como "podeEditar" ou "mostrarAviso". Quem lê depois, geralmente eu mesmo na noite seguinte, agradece.
+
+Parece detalhe, mas é o que separa uma tela que funciona no tutorial de uma que funciona na mão de uma pessoa de verdade, com internet lenta e lista vazia. Ainda estou no começo dessa transição, estudando um pouco por noite, e esse tema aparece em absolutamente tudo que faço.
+
+## A lição que ficou
+
+Se eu tivesse que resumir este post em uma frase, seria esta: desenhe todos os estados da tela, não só o estado bonito. O ternário decide entre dois caminhos, o operador de "e" mostra o que é opcional sem deixar zero vazando, e o retorno antecipado organiza carregando, erro e vazio antes do conteúdo principal.
+
+Na operação, um painel que só mostra o cenário bom é um painel que mente. Na interface, é a mesma coisa: a tela que só sabe mostrar o sucesso deixa o usuário sozinho justamente nos momentos em que ele mais precisa de orientação. Mostrar, esconder e não quebrar a tela é, no fundo, respeitar quem está do outro lado.

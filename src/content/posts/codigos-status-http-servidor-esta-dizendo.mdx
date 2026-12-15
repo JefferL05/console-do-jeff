@@ -1,0 +1,107 @@
+---
+title: "Códigos de Status HTTP: O Que o Servidor Está Tentando Te Dizer"
+description: "200, 404, 500 e companhia: entenda as famílias dos códigos de status HTTP, o que cada um significa na prática e como usar isso para depurar sem chute."
+pubDate: 2026-12-15
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["http", "fundamentos", "api", "web"]
+image:
+  url: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=1200"
+  alt: "Racks de servidores com cabos coloridos e luzes de rede acesas em sala escura"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+A primeira vez que vi um **404** numa tela, tratei aquilo como se fosse um defeito misterioso da internet. Cliquei de novo, atualizei a página, conferi se o Wi-Fi tinha caído e, por alguns minutos, culpei tudo, menos o endereço que eu mesmo tinha digitado errado. Anos depois, estudando desenvolvimento à noite, percebi que aquele número não era um enfeite técnico. Era uma resposta curta, padronizada e surpreendentemente honesta: “procurei aqui e não encontrei o que você pediu”.
+
+Hoje eu enxergo os códigos de status HTTP como o protocolo de uma ocorrência bem registrada. No Exército, entre 2014 e 2022, aprendi que uma informação útil precisa dizer o que aconteceu e qual é o próximo passo. Depois, de 2022 a 2025, na gestão de operações de telecom, vi o mesmo princípio no atendimento: não basta dizer “deu problema”; é preciso classificar o problema para saber quem age e por onde começar. O servidor faz algo parecido: a cada requisição, devolve um número de três dígitos que resume o resultado da conversa.
+
+Entender esses números mudou minha forma de estudar. Em vez de olhar para uma tela quebrada e sair alterando código no escuro, eu pergunto primeiro: o que o servidor está tentando me dizer?
+
+## O servidor quase sempre responde alguma coisa
+
+Quando abro um site ou quando um aplicativo consulta uma API, acontece uma troca de mensagens. O cliente, que pode ser o navegador, um app no celular ou um programa que eu escrevi, envia uma requisição: quero esta página, quero cadastrar este usuário, quero apagar este registro. O servidor processa o pedido e devolve uma resposta. Junto com o conteúdo, quando ele existe, vem o código de status.
+
+Esse código não é a explicação completa, mas é o título da ocorrência. Ele me diz se deu certo, se fui redirecionado, se errei no pedido ou se a falha aconteceu do lado de lá. A explicação detalhada pode estar no corpo da resposta ou nos registros do servidor, mas o número já corta metade do caminho.
+
+É como um retorno de atendimento bem feito: “solicitação concluída” é diferente de “faltou um documento”, que é diferente de “o sistema interno caiu”. Se separo por tipo, começo a depurar com método.
+
+<Callout type="info" title="A ideia central">
+O código de status não resolve o problema sozinho, mas indica onde procurar primeiro: no endereço, nos dados enviados, na autenticação, na permissão ou no servidor.
+</Callout>
+
+## As cinco famílias, sem decorar a tabela inteira
+
+A boa notícia é que eu não preciso decorar dezenas de códigos para começar. O primeiro dígito já entrega a família, e isso resolve a maior parte da leitura inicial.
+
+| Família | Significado geral | Como eu interpreto |
+| --- | --- | --- |
+| **1xx** | Informação | “Recebi, continua aí.” São respostas provisórias, raras no meu estudo diário. |
+| **2xx** | Sucesso | “Deu certo.” O pedido foi aceito e processado. |
+| **3xx** | Redirecionamento | “Não é bem aqui; tenta neste outro endereço.” |
+| **4xx** | Erro do cliente | “O pedido chegou com algum problema.” Pode ser endereço, dado, login ou permissão. |
+| **5xx** | Erro do servidor | “O problema foi do meu lado.” O pedido pode até estar certo, mas algo quebrou lá dentro. |
+
+Só essa divisão já evita um erro clássico de iniciante, que eu mesmo cometi: tratar um **401** como queda do servidor ou mexer no back-end quando o front-end chamava a rota errada. Antes de abrir dez arquivos, eu olho o número.
+
+## Sucesso também tem nuances: 200 e 201
+
+O código mais famoso do sucesso é o **200 OK**. Ele quer dizer que a requisição funcionou. Pedi uma página, ela veio. Consultei uma lista, ela foi entregue. Atualizei um cadastro e o servidor confirmou. É o carimbo de “concluído” no protocolo.
+
+Já o **201 Created** aparece quando algo novo foi criado. Cadastrei um produto, registrei um usuário, abri um chamado: o servidor não só aceitou, como gerou um recurso novo. Para quem está construindo uma API, essa diferença importa porque comunica intenção. Não é só “ok”; é “ok, e nasceu um registro aqui”.
+
+## Quando o endereço muda de lugar: 301 e 302
+
+Os códigos **301** e **302** tratam de redirecionamento. O **301** indica mudança permanente: aquela página morava num endereço e agora mora em outro, de forma definitiva. O **302** indica mudança temporária: por enquanto, vá por ali, mas o endereço original continua valendo.
+
+A analogia que funciona para mim é a de um setor que troca de sala. Se a mudança é definitiva, atualizo o cadastro, a placa da porta e aviso todo mundo. Se é só uma reforma temporária, coloco um aviso na entrada e direciono as pessoas, sem apagar o endereço oficial dos documentos.
+
+Se eu vejo um 301 ou 302 inesperado durante um teste, a pergunta muda: não é “por que quebrou?”, e sim “para onde ele está me mandando, e por quê?”.
+
+## A família 4xx: o pedido precisa de ajuste
+
+É aqui que mora a maior parte das minhas depurações de estudo. Os códigos 4xx apontam para o lado do cliente, mas isso não significa “culpa do usuário” em todos os casos. Significa que algo no pedido não pôde ser aceito daquele jeito: endereço inexistente, dado inválido, falta de login, falta de permissão ou excesso de requisições.
+
+O **400 Bad Request** é o genérico dessa família: o servidor não entendeu ou não aceitou o que foi enviado. Pode ser um campo obrigatório faltando, um formato de data errado ou um dado fora do padrão esperado. Quando recebo um 400, minha primeira reação hoje é reler o que eu mandei, campo por campo, em vez de culpar a API.
+
+O **401 Unauthorized** fala de autenticação. Apesar do nome, ele quer dizer, na prática: “não sei quem você é” ou “suas credenciais não valeram”. Token vencido, senha errada ou ausência de login costumam cair aqui. Já o **403 Forbidden** é diferente: o servidor sabe quem eu sou, mas não me deixa fazer aquilo. É a diferença entre chegar a uma portaria sem documento e chegar com documento, mas sem autorização para entrar naquele setor. Confundir 401 com 403 já me fez perder tempo procurando erro de permissão quando o problema era só a sessão expirada.
+
+O **404 Not Found** dispensa apresentações: o recurso não foi encontrado naquele endereço. Pode ser uma página apagada, uma rota digitada errada ou um registro que não existe no banco. Quando uma API devolve 404 para um produto específico, por exemplo, talvez o produto tenha sido excluído ou o identificador enviado esteja errado.
+
+O **409 Conflict** aparece quando o pedido entra em choque com o estado atual dos dados. Tentar cadastrar um e-mail que já existe é o exemplo mais claro. Não é que o formato esteja errado; é que aquilo conflita com algo que já está lá. E o **429 Too Many Requests** é o servidor pedindo calma: fiz requisições demais num intervalo curto e bati no limite. Em testes automatizados ou laços mal escritos, esse código é um sinal para reduzir o ritmo, não para insistir com mais força.
+
+<Callout type="warning" title="401 não é 403">
+Se o retorno é 401, eu reviso login, token e sessão. Se é 403, eu reviso permissão e papel do usuário. Trocar essa ordem é depurar no escuro.
+</Callout>
+
+## A família 5xx: quando o problema é do outro lado
+
+Se o 4xx me manda revisar o pedido, o 5xx me manda olhar para dentro do servidor. O **500 Internal Server Error** é o mais conhecido: algo quebrou no processamento e o servidor não conseguiu concluir. Pode ser uma exceção não tratada, uma consulta ao banco que falhou ou uma configuração errada. Para quem consome a API, o 500 é frustrante porque diz pouco. Para quem mantém o servidor, ele é um convite para abrir os registros e encontrar a causa real.
+
+O **502 Bad Gateway** e o **503 Service Unavailable** aparecem muito quando há mais de uma peça na arquitetura. No 502, um servidor que faz o papel de intermediário recebeu uma resposta inválida de outro serviço. No 503, o serviço está temporariamente indisponível, seja por manutenção, sobrecarga ou porque ainda está acordando. Quem já usou hospedagem gratuita conhece bem o 503 dos primeiros segundos, enquanto a aplicação sobe.
+
+Quando o problema é da infraestrutura, insistir no mesmo clique não resolve. O certo é registrar horário, endereço chamado e código recebido, e escalar para quem mantém o serviço.
+
+## Como eu depuro sem chute
+
+Estudando 30 minutos por noite, eu não tenho tempo sobrando para depurar na base da tentativa e erro. Por isso criei um ritual simples quando algo falha. Primeiro, anoto o código de status e o endereço que foi chamado. Depois, classifico pela família: sucesso, redirecionamento, erro do pedido ou erro do servidor. Só então abro o código, já sabendo em que lado procurar.
+
+Também aprendi a olhar a aba de rede do navegador. No começo ela parecia um painel de avião; hoje é minha ficha de ocorrência: método, endereço, código devolvido e a mensagem da resposta. Um teste rápido no terminal ajuda do mesmo jeito:
+
+```bash
+curl -I https://exemplo.com/pagina
+```
+
+Esse comando pede só os cabeçalhos da resposta, e a primeira linha já traz o código de status. É uma forma simples de confirmar se uma página responde, redireciona ou sumiu, sem abrir o navegador e sem achismo.
+
+Quando construo um exercício de API, tento devolver o status certo para cada situação: criou, 201; não encontrou, 404; dado inválido, 400; sem login, 401. Quem consome a API, mesmo que seja eu na semana seguinte, agradece.
+
+## O que levo disso para a minha transição
+
+Eu ainda estou em transição de carreira, estudando desenvolvimento depois de anos de Exército e de gestão de operações. Não finjo que domino tudo, e justamente por isso valorizo fundamentos que me dão método. Os códigos HTTP são um desses fundamentos: pequenos, antigos e presentes em praticamente tudo que roda na web.
+
+Eles me ensinaram que depurar não é adivinhar: é ler os sinais que o sistema já emite, classificar o problema e agir no lugar certo.
+
+Da próxima vez que um número estranho aparecer na sua tela, não trate aquilo como ruído. Pergunte o que o servidor está tentando te dizer. Na maioria das vezes, ele já respondeu. Só faltava a gente aprender a escutar.
