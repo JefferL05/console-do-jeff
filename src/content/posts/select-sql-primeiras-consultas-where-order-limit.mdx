@@ -1,0 +1,161 @@
+---
+title: "SELECT Sem Medo: Minhas Primeiras Consultas SQL com WHERE, ORDER BY e LIMIT"
+description: "Aprenda SELECT em SQL para iniciantes: como usar WHERE, ORDER BY e LIMIT para filtrar, ordenar e limitar consultas sem medo de alterar os dados."
+pubDate: 2026-12-16
+sameDayOrder: 0
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["sql", "banco-de-dados", "select", "where", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1504868584819-f8e8b4b6d7e3?w=1200"
+  alt: "Notebook sobre mesa exibindo tabelas e gráficos de dados em fundo claro"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+A primeira vez que encarei uma consulta SQL, tive a sensação de estar olhando para uma ordem de serviço escrita em outro idioma. `SELECT`, `FROM`, `WHERE`, `ORDER BY`, `LIMIT`. As palavras eram curtas, mas eu não sabia o que aconteceria se apertasse executar. Ia apagar alguma coisa? Ia bagunçar o banco inteiro? Ia travar o sistema de alguém?
+
+Hoje eu sei que boa parte desse medo vinha de não entender a diferença entre consultar e alterar. O `SELECT` é, antes de tudo, uma pergunta. Ele pede para o banco mostrar informações que já existem. Ele não cria, não atualiza e não apaga registros. Quando entendi isso, a tensão diminuiu e consegui finalmente estudar a parte interessante: como fazer perguntas cada vez melhores.
+
+Eu não sou DBA nem desenvolvedor sênior. Minha trajetória passou pelo Exército entre 2014 e 2022, com muita logística, controle de estoque e administração, e depois pela gestão de operações de telecom entre 2022 e 2025, acompanhando equipes de campo, indicadores e metas. Hoje estudo Ciência da Computação e desenvolvimento, geralmente em blocos de 30 minutos por noite. É desse lugar — de quem está aprendendo e praticando — que escrevo este texto.
+
+## Banco de dados como um arquivo bem organizado
+
+A analogia que mais me ajudou foi pensar no banco como um arquivo ou um almoxarifado muito bem organizado. No Exército, controlar estoque não era só saber que um item existia. Era saber onde estava, em que quantidade, para quem foi entregue, o que estava vencendo e o que precisava ser reposto. Uma pergunta mal feita gerava uma resposta inútil: "tem material?" quase sempre tem. A pergunta certa era mais específica: "quais itens estão abaixo do estoque mínimo e vencem neste mês?"
+
+Com SQL acontece o mesmo. Uma tabela é como uma planilha organizada em linhas e colunas. Cada linha é um registro: um produto, um aluno, um pedido, uma sessão de estudo. Cada coluna é uma informação sobre esse registro: nome, categoria, preço, data, quantidade. Consultar é pedir ao banco que abra esse arquivo e me mostre apenas o que eu preciso ver, na ordem que faz sentido para mim.
+
+Para praticar, vou usar uma tabela fictícia chamada `estudos`, com sessões de estudo que eu poderia registrar no meu caderno:
+
+```sql
+-- Tabela fictícia apenas para os exemplos
+-- estudos(id, tema, categoria, minutos, concluido, data_estudo)
+```
+
+Não importa se a tabela é de estudos, produtos ou pedidos. A lógica da pergunta é a mesma.
+
+## SELECT: pedir as colunas certas
+
+A consulta mais simples pede todas as colunas de todas as linhas:
+
+```sql
+SELECT * FROM estudos;
+```
+
+O asterisco significa "tudo". É útil para uma primeira olhada, como abrir a gaveta inteira do arquivo para ver o que tem dentro. Mas, no dia a dia, trazer tudo costuma ser desperdício: mais dados para ler, mais ruído na tela e, em tabelas grandes, mais trabalho para o banco.
+
+Por isso, o passo seguinte é pedir só as colunas que interessam:
+
+```sql
+SELECT tema, minutos, data_estudo
+FROM estudos;
+```
+
+Agora a pergunta ficou clara: quero ver o tema, quanto tempo estudei e em que data. É como pedir ao almoxarife só a lista de itens e quantidades, sem trazer a ficha completa de cada material. Quem lê o resultado entende mais rápido, e quem mantém o código depois também agradece, porque a intenção está explícita.
+
+<Callout type="info" title="SELECT é uma pergunta, não uma alteração">
+Executar um SELECT não cria, não atualiza e não apaga dados. Ele só lê. O cuidado maior é com comandos de escrita, como INSERT, UPDATE e DELETE, que mudam o conteúdo do banco.
+</Callout>
+
+## WHERE: filtrar em vez de olhar tudo
+
+Mostrar todas as linhas resolve pouco quando a tabela cresce. Depois de alguns meses de estudo, eu não quero ver todas as sessões; quero ver, por exemplo, só as de Python:
+
+```sql
+SELECT tema, minutos, data_estudo
+FROM estudos
+WHERE categoria = 'Python';
+```
+
+O `WHERE` é o filtro. Ele diz ao banco: "só me traga as linhas em que esta condição for verdadeira". Na vida real, é a diferença entre pedir "me mostra o estoque" e "me mostra só os itens de informática". A segunda pergunta economiza tempo de todo mundo.
+
+O filtro pode ser numérico também. Se quero sessões em que estudei pelo menos 30 minutos:
+
+```sql
+SELECT tema, minutos
+FROM estudos
+WHERE minutos >= 30;
+```
+
+E posso combinar condições. Com `AND`, todas precisam ser verdadeiras ao mesmo tempo. Com `OR`, basta uma ser verdadeira:
+
+```sql
+-- Python E pelo menos 30 minutos
+SELECT tema, minutos, data_estudo
+FROM estudos
+WHERE categoria = 'Python'
+  AND minutos >= 30;
+
+-- Python OU banco de dados
+SELECT tema, categoria, minutos
+FROM estudos
+WHERE categoria = 'Python'
+   OR categoria = 'Banco de Dados';
+```
+
+Aqui mora uma armadilha clássica de iniciante, que eu já cometi nos exercícios: misturar `AND` e `OR` sem parênteses e depois não entender o resultado. A regra prática que adotei é simples: quando misturo os dois, uso parênteses para deixar claro o que eu quis dizer, do mesmo jeito que, numa ordem de serviço, eu separava as instruções para ninguém interpretar errado.
+
+```sql
+SELECT tema, categoria, minutos
+FROM estudos
+WHERE (categoria = 'Python' OR categoria = 'Banco de Dados')
+  AND concluido = true;
+```
+
+Na gestão de telecom, eu vivia fazendo esse tipo de pergunta em planilhas e sistemas: quais equipes estavam abaixo da meta, quais atendimentos atrasaram, quais regiões concentravam os problemas. Na época eu não escrevia SQL, mas a lógica era idêntica. Filtrar bem é metade do trabalho de entender qualquer operação.
+
+## ORDER BY: colocar o resultado em ordem útil
+
+Filtrar resolve o "o que", mas não o "em que ordem". Sem ordenação, o banco devolve as linhas na ordem que for mais conveniente para ele, que raramente é a que faz sentido para mim. É aí que entra o `ORDER BY`:
+
+```sql
+SELECT tema, minutos, data_estudo
+FROM estudos
+WHERE categoria = 'Python'
+ORDER BY data_estudo DESC;
+```
+
+`DESC` significa decrescente: da data mais recente para a mais antiga. O contrário é `ASC`, crescente, que também é o padrão quando não escrevo nada. Posso ordenar por mais de uma coluna, por exemplo primeiro pela categoria e depois pelos minutos, do maior para o menor:
+
+```sql
+SELECT tema, categoria, minutos
+FROM estudos
+ORDER BY categoria ASC, minutos DESC;
+```
+
+Penso nisso como organizar uma prateleira: primeiro separo por tipo de material, depois coloco os itens mais usados na frente. A informação é a mesma; a ordem é que transforma uma pilha de dados em algo que dá para decidir.
+
+## LIMIT: trazer só o topo da lista
+
+Às vezes eu não quero a lista inteira, só o começo dela. Quais foram minhas cinco sessões de estudo mais longas? Junto filtro, ordenação e limite:
+
+```sql
+SELECT tema, categoria, minutos, data_estudo
+FROM estudos
+WHERE concluido = true
+ORDER BY minutos DESC
+LIMIT 5;
+```
+
+O `LIMIT 5` corta o resultado nas cinco primeiras linhas depois da ordenação. Sem o `ORDER BY`, o limite sozinho não garante nada: ele traria cinco linhas quaisquer. A combinação dos dois é que responde "os cinco maiores", "os dez mais recentes", "o último registro".
+
+Isso aparece em todo lugar: os produtos mais vendidos, os pedidos mais recentes, os alunos com maior nota. Na minha rotina de estudos, uso a mesma ideia fora do código: em vez de olhar a lista inteira de assuntos pendentes e travar, escolho os próximos três e começo. Limitar também é uma forma de decidir.
+
+## A ordem em que a consulta é lida
+
+Um detalhe que me confundiu no começo: a ordem em que escrevo a consulta não é exatamente a ordem em que o banco a entende. Eu escrevo `SELECT` primeiro, mas, conceitualmente, o banco primeiro vai até a tabela indicada no `FROM`, depois aplica o filtro do `WHERE`, depois ordena com `ORDER BY`, depois corta com `LIMIT` e só então monta as colunas pedidas no `SELECT`.
+
+Entender isso explica erros comuns. Por exemplo, tentar filtrar no `WHERE` usando um apelido criado no `SELECT` costuma não funcionar, porque, na hora do filtro, esse apelido ainda não existe. Não é o banco sendo teimoso; é a sequência lógica da pergunta.
+
+<Callout type="warning" title="Cuidado de verdade: comandos de escrita">
+SELECT lê. INSERT, UPDATE e DELETE alteram. Antes de rodar qualquer comando de escrita, principalmente UPDATE e DELETE, confira o WHERE duas vezes: sem filtro, a alteração pode atingir a tabela inteira.
+</Callout>
+
+## O que eu pratico nos meus 30 minutos
+
+Meu método atual é modesto e funciona para a minha rotina: pego uma tabela de exemplo, escrevo uma pergunta em português primeiro — "quais temas de Python estudei por pelo menos 30 minutos, do mais recente para o mais antigo, só os cinco primeiros?" — e depois traduzo para SQL peça por peça. Colunas no `SELECT`, tabela no `FROM`, condição no `WHERE`, ordem no `ORDER BY`, corte no `LIMIT`.
+
+Quando o resultado vem diferente do esperado, quase nunca é "o banco errou". É a minha pergunta que estava ambígua: faltou um filtro, sobrou um `OR`, a ordenação estava invertida. Corrigir a pergunta é o aprendizado. É o mesmo que acontecia no estoque e nas operações: relatório ruim, na maioria das vezes, era pergunta ruim.
+
+Se você também está começando, minha sugestão prática é não tentar decorar SQL inteiro de uma vez. Domine estas quatro peças — `SELECT`, `WHERE`, `ORDER BY` e `LIMIT` — até conseguir montar perguntas reais sem olhar cola. Com elas, você já lê a maior parte das consultas do dia a dia e perde o medo de executar a primeira. O resto vem depois, uma noite de estudo de cada vez.

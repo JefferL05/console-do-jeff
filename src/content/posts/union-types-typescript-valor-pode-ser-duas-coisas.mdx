@@ -1,0 +1,134 @@
+---
+title: "Union Types no TypeScript: Quando um Valor Pode Ser Duas Coisas"
+description: "Union types no TypeScript explicados com exemplos: literais de status, narrowing com typeof e switch e discriminated unions para código mais seguro."
+pubDate: 2026-12-16
+sameDayOrder: 1
+author: "Jeff"
+category: "TypeScript"
+tags: ["typescript", "union types", "narrowing", "tipagem", "fundamentos"]
+image:
+  url: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=1200"
+  alt: "Notebook com editor de código aberto em ambiente escuro, linhas coloridas na tela"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Tem uma situação que eu já vivi muitas vezes trabalhando com atendimento e operação: alguém pergunta o status de uma ocorrência e a resposta nunca é um número solto nem um texto qualquer. A ocorrência está aberta, em deslocamento, em atendimento, aguardando material ou encerrada. Só essas opções. Se alguém digita "quase pronto" ou "mais ou menos resolvido", aquilo não ajuda ninguém, porque o sistema, a equipe e o cliente precisam falar a mesma língua. Foi lembrando disso que eu finalmente entendi, estudando TypeScript, para que servem os union types. Eles são a forma de dizer, no código: este valor pode ser uma destas coisas, e somente uma destas coisas.
+
+Eu estou em transição de carreira. Passei pelo Exército de 2014 a 2022, depois trabalhei com gestão de operações de telecom de 2022 a 2025, e hoje estudo Ciência da Computação e desenvolvimento, muitas vezes em blocos de 30 minutos por noite. Não sou um desenvolvedor sênior contando guerra de produção. Sou um estudante que tenta conectar cada conceito novo com algo que já viu na vida real. E union type conectou na hora, porque status de atendimento eu conheço bem. O que eu não conhecia era como obrigar o código a respeitar essas opções.
+
+## O problema: nem todo valor cabe em um tipo só
+
+Quando comecei a estudar tipagem, a ideia parecia simples: uma variável é texto, outra é número, outra é verdadeiro ou falso. Só que a vida real não é tão arrumada. Pense no identificador de um chamado. Em um sistema antigo, ele pode vir como número, por exemplo 1042. Em um sistema novo, pode vir como texto, por exemplo "CH-1042". Se a minha função recebe esse identificador, ela precisa aceitar os dois formatos sem abrir a porta para qualquer coisa. Aceitar "qualquer coisa" seria o famoso tipo genérico demais, que resolve o erro na hora e cria dez problemas depois.
+
+É aqui que entra o union type. A sintaxe usa a barra vertical, que pode ser lida como "ou". Quando escrevo `string | number`, estou dizendo: este valor é texto ou número. Nada além disso. Não é uma lista bagunçada de possibilidades, é um contrato. Quem chama a função sabe o que pode enviar, e quem escreve a função sabe o que pode receber. Para quem já trabalhou com escala, ordem de serviço e relatório, esse tipo de contrato faz sentido: regra clara antes, confusão menor depois.
+
+```ts
+function formatarId(id: string | number): string {
+  return `Chamado ${id}`;
+}
+
+formatarId(1042);      // "Chamado 1042"
+formatarId("CH-1042"); // "Chamado CH-1042"
+// formatarId(true);   // erro: boolean não faz parte da união
+```
+
+Repare no último exemplo comentado. Se eu tentar passar um valor verdadeiro ou falso, o TypeScript reclama antes mesmo de o programa rodar. Isso é o que mais me chamou atenção estudando: o erro aparece no editor, enquanto eu ainda estou escrevendo, e não na tela do usuário final. Na operação de campo, descobrir um erro de cadastro no momento do preenchimento é infinitamente melhor do que descobrir quando a equipe já está na rua. No código, a lógica é a mesma.
+
+<Callout type="info" title="Leia a barra como 'ou'">
+Sempre que você vir uma barra vertical entre tipos, leia em voz alta como "ou". Um valor do tipo texto ou número é um ou outro, nunca os dois ao mesmo tempo e nunca um terceiro tipo escondido.
+</Callout>
+
+## Union de literais: o status só pode ser um destes
+
+O uso que mais me convenceu foi a união de literais. Em vez de dizer apenas que o status é um texto, eu listo exatamente quais textos são permitidos. Isso muda tudo, porque texto livre aceita qualquer digitação, inclusive erro de ortografia, abreviação inventada e aquela criatividade que aparece quando alguém está com pressa. Já a união de literais transforma o status em um conjunto fechado de opções, igual ao quadro de ocorrências que eu acompanhava na operação.
+
+```ts
+type StatusAtendimento =
+  | "aberto"
+  | "em-deslocamento"
+  | "em-atendimento"
+  | "aguardando-material"
+  | "encerrado";
+
+let status: StatusAtendimento = "aberto";
+status = "em-deslocamento";
+// status = "quase pronto"; // erro: não é um status válido
+```
+
+Quando vi isso pela primeira vez, pensei nas planilhas e sistemas que já usei, onde cada pessoa escrevia o status de um jeito: "finalizado", "Finalizado", "concluído", "ok", "feito". Na hora de gerar um relatório, alguém precisava limpar aquela bagunça na mão. Com union de literais, essa bagunça nem nasce, porque o editor sugere as opções certas e o compilador barra as erradas. É como um formulário com caixa de seleção em vez de campo livre: a pessoa escolhe, não inventa.
+
+## Narrowing: descobrir qual dos tipos chegou
+
+Aceitar dois tipos é só metade do trabalho. A outra metade é, dentro da função, descobrir qual deles realmente chegou, para tratar cada caso do jeito certo. Esse processo se chama narrowing, que eu traduzo mentalmente como "estreitar": começo sabendo que o valor é uma de algumas opções e vou estreitando até saber exatamente qual é. A ferramenta mais simples para isso é o `typeof`, que pergunta o tipo do valor em tempo de execução.
+
+```ts
+function descreverId(id: string | number): string {
+  if (typeof id === "number") {
+    // Aqui dentro, o TypeScript sabe que id é number
+    return `ID numérico: ${id.toFixed(0)}`;
+  }
+  // Aqui fora, só sobrou a opção string
+  return `ID em texto: ${id.toUpperCase()}`;
+}
+```
+
+O detalhe bonito é que o TypeScript acompanha esse raciocínio. Dentro do bloco do `if`, ele sabe que o valor é número, então permite usar métodos de número. Fora do bloco, ele sabe que só restou o texto, então permite usar métodos de texto. Se eu tentasse inverter, o editor reclamaria na hora. É parecido com o atendimento por telefone: primeiro você identifica se o cliente está falando de uma instalação nova ou de um reparo, e só depois segue o roteiro certo. Sem identificar, qualquer roteiro vira chute.
+
+Para a união de literais, o `switch` costuma ser ainda mais legível, porque cada caso ganha o seu espaço e fica fácil enxergar se faltou algum status no tratamento. Quando estudo à noite, com pouco tempo, legibilidade não é luxo: é o que me permite reler o código uma semana depois e entender o que eu mesmo escrevi.
+
+```ts
+function mensagemStatus(status: StatusAtendimento): string {
+  switch (status) {
+    case "aberto":
+      return "Chamado registrado, aguardando equipe.";
+    case "em-deslocamento":
+      return "Equipe a caminho do local.";
+    case "em-atendimento":
+      return "Técnico no local executando o serviço.";
+    case "aguardando-material":
+      return "Serviço pausado por falta de material.";
+    case "encerrado":
+      return "Atendimento concluído.";
+  }
+}
+```
+
+Se amanhã surgir um status novo, por exemplo "reagendado", eu adiciono esse literal ao tipo e o TypeScript passa a me cobrar o tratamento dele nos lugares certos. Isso me lembra uma boa passagem de serviço no Exército: quando uma informação nova entra, ela precisa ser repassada para todos os postos envolvidos, não ficar só na cabeça de quem a recebeu. O compilador faz esse papel de conferir se todo mundo foi avisado.
+
+<Callout type="warning" title="Union não é desculpa para aceitar tudo">
+Se a sua união começa a crescer sem critério, com texto, número, booleano, objeto e qualquer outra coisa, provavelmente o problema não é o tipo: é o desenho dos dados. Union boa descreve opções reais e limitadas do problema.
+</Callout>
+
+## Discriminated union: quando cada opção carrega dados diferentes
+
+O passo seguinte, que eu ainda estou praticando, é a discriminated union. A ideia é simples de explicar com o exemplo do atendimento. Um chamado encerrado tem uma informação que um chamado aberto não tem: a data de encerramento e talvez a assinatura do cliente. Um chamado aguardando material tem outra: qual material está faltando. Se eu coloco todos esses campos como opcionais em um único objeto, crio um monstro onde tudo pode estar vazio e nada é garantido. A discriminated union resolve separando cada estado em um formato próprio, identificado por um campo comum, geralmente chamado de tipo ou status.
+
+```ts
+type Chamado =
+  | { status: "aberto"; cliente: string }
+  | { status: "aguardando-material"; cliente: string; material: string }
+  | { status: "encerrado"; cliente: string; encerradoEm: string };
+
+function resumo(chamado: Chamado): string {
+  switch (chamado.status) {
+    case "aberto":
+      return `Aberto para ${chamado.cliente}`;
+    case "aguardando-material":
+      return `Falta ${chamado.material} para ${chamado.cliente}`;
+    case "encerrado":
+      return `Encerrado em ${chamado.encerradoEm}`;
+  }
+}
+```
+
+Repare que, dentro de cada caso, o TypeScript libera somente os campos daquele estado. No caso "aberto", tentar acessar o material gera erro, porque chamado aberto não tem material faltando. Isso parece rigoroso, mas é exatamente o rigor que evita relatório errado. Na gestão de equipes, eu aprendi que campo obrigatório na hora errada vira dado inventado: a pessoa preenche qualquer coisa só para avançar. Com discriminated union, cada estado pede somente o que faz sentido para ele, nem mais, nem menos.
+
+## O que eu levo disso para os meus projetos
+
+Estudando e praticando em projetos pessoais, comecei a procurar lugares onde um texto livre estava escondendo um conjunto fechado de opções. Etapa de um cadastro, tipo de usuário, situação de um pagamento, resultado de uma validação. Em quase todos esses lugares, trocar o texto solto por uma união de literais deixou o código mais claro e o editor mais prestativo, porque ele passou a sugerir as opções válidas enquanto eu digito. Não é mágica, é só o contrato ficando explícito.
+
+**Lição prática da noite:** Antes de escrever a função, liste em voz alta quais valores aquele dado pode assumir na vida real. Se a lista é curta e fechada, você provavelmente está diante de uma union de literais esperando para ser escrita.
+
+No fim, union type me ensinou uma coisa que vai além do TypeScript: clareza sobre as opções é metade da solução. Na operação, um quadro de status bem definido evitava retrabalho, ligação desnecessária e cliente esperando sem saber por quê. No código, uma união bem definida evita erro silencioso, relatório sujo e aquela depuração de madrugada que ninguém quer. Continuo estudando um pouco por noite, errando, corrigindo e anotando. Mas cada conceito que consigo ligar com a minha experiência anterior deixa de ser teoria distante e vira ferramenta de trabalho. E é assim, peça por peça, que eu pretendo construir essa transição: sem inventar experiência que não tenho, mas aproveitando de verdade a que eu já vivi.
