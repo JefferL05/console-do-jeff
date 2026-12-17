@@ -1,0 +1,149 @@
+---
+title: "INSERT, UPDATE e DELETE: O Dia em Que o SQL Deixa de Só Perguntar e Começa a Mexer"
+description: "INSERT, UPDATE e DELETE em SQL para iniciantes: o CRUD explicado com exemplos, o perigo do UPDATE/DELETE sem WHERE e como conferir antes de executar."
+pubDate: 2026-12-17
+sameDayOrder: 1
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["sql", "banco-de-dados", "crud", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1520869562399-e772f042f422?w=1200"
+  alt: "Servidor com cabos de rede coloridos conectados em um rack"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+No post sobre `SELECT`, eu contei que meu medo inicial com SQL era apertar "executar" e apagar alguma coisa sem querer. Com o tempo, entendi que o `SELECT` só faz perguntas: ele lê o que já existe e não altera nada. Pois bem, chegou o dia de conhecer os comandos que realmente mexem no banco. `INSERT`, `UPDATE` e `DELETE` são as mãos que entram no arquivo. E mão que entra em arquivo precisa de cuidado, porque o que ela faz, geralmente, não tem botão de desfazer.
+
+Eu não escrevo isso como especialista em banco de dados. Minha trajetória passou pelo Exército entre 2014 e 2022, com logística, controle de estoque e administração, e depois pela gestão de operações de telecom entre 2022 e 2025, acompanhando equipes de campo e indicadores. Hoje estudo Ciência da Computação e desenvolvimento, em blocos de 30 minutos por noite. É desse lugar, de quem está aprendendo e praticando, que compartilho o que venho entendendo sobre esses três comandos.
+
+## CRUD: as quatro operações que quase todo sistema faz
+
+Antes dos comandos, vale conhecer a sigla que aparece em praticamente todo material de programação: **CRUD**. Ela resume as quatro operações básicas que um sistema faz com dados:
+
+- **Create** (criar) — em SQL, `INSERT`;
+- **Read** (ler) — em SQL, `SELECT`;
+- **Update** (atualizar) — em SQL, `UPDATE`;
+- **Delete** (apagar) — em SQL, `DELETE`.
+
+Pense num almoxarifado. Dar entrada num material que chegou é o Create. Consultar a ficha para saber quanto tem em estoque é o Read. Corrigir a quantidade da ficha depois de uma conferência é o Update. Dar baixa num item que saiu de vez, ou que foi descartado, é o Delete. Quase todo aplicativo que você usa — cadastro de clientes, lista de tarefas, controle de pedidos — é, no fundo, essas quatro operações repetidas com telas bonitas por cima.
+
+Como o `SELECT` eu já explorei no texto anterior, aqui o foco são os outros três: os que escrevem. Vou usar a mesma tabela fictícia de estudos da outra vez, para manter a continuidade:
+
+```sql
+-- Tabela fictícia apenas para os exemplos
+-- estudos(id, tema, categoria, minutos, concluido, data_estudo)
+```
+
+Cada linha é uma sessão de estudo: o tema, a categoria, quantos minutos durou, se foi concluída e em que data aconteceu.
+
+## INSERT: dar entrada na ficha
+
+O `INSERT` cria uma linha nova na tabela. É o momento em que um material chega ao almoxarifado e ganha uma ficha. A forma que aprendi a preferir nomeia as colunas explicitamente:
+
+```sql
+INSERT INTO estudos (tema, categoria, minutos, concluido, data_estudo)
+VALUES ('INSERT, UPDATE e DELETE', 'Banco de Dados', 30, false, '2026-12-17');
+```
+
+Repare em duas coisas. Primeiro, eu não informei o `id`: em muitas tabelas ele é gerado automaticamente pelo banco, como o número sequencial que o sistema carimba na ficha. Segundo, eu listei as colunas na mesma ordem dos valores. Nomear as colunas pode parecer trabalho extra, mas é um hábito que protege: se amanhã alguém adicionar uma coluna nova à tabela, ou mudar a ordem delas, meu comando continua funcionando, porque eu disse exatamente onde cada valor deve ir. É a diferença entre entregar um documento com os campos identificados e jogar papéis soltos na mesa torcendo para caírem no lugar certo.
+
+Também dá para inserir várias linhas de uma vez, separando os conjuntos de valores por vírgula:
+
+```sql
+INSERT INTO estudos (tema, categoria, minutos, concluido, data_estudo)
+VALUES
+  ('Funções em Python', 'Python', 30, true, '2026-12-15'),
+  ('Componentes no React', 'React', 30, true, '2026-12-16');
+```
+
+Útil quando estou registrando de uma vez as sessões da semana que anotei no caderno.
+
+## UPDATE: corrigir a ficha — sempre dizendo qual
+
+O `UPDATE` altera valores de linhas que já existem. Imagine que registrei a sessão de hoje como não concluída, mas terminei os 30 minutos e quero corrigir a ficha:
+
+```sql
+UPDATE estudos
+SET concluido = true
+WHERE tema = 'INSERT, UPDATE e DELETE';
+```
+
+A estrutura é: qual tabela, o que muda (`SET`) e **quais linhas** são afetadas (`WHERE`). Esse `WHERE` é a parte mais importante do comando inteiro. Sem ele, o banco entende que a correção vale para a tabela toda:
+
+```sql
+-- PERIGO: isto marca TODAS as sessões como concluídas
+UPDATE estudos
+SET concluido = true;
+```
+
+Seria como chegar ao almoxarifado e dizer "corrige aí a quantidade para 50" sem dizer de qual item. Uma pessoa sensata perguntaria "de qual?". O banco, não: ele obedece literalmente e aplica em tudo. Esse é, provavelmente, o erro clássico de quem está começando — e o motivo de tanta gente experiente tratar `UPDATE` com respeito.
+
+<Callout type="warning" title="UPDATE e DELETE sem WHERE atingem a tabela inteira">
+Sem a cláusula WHERE, o UPDATE altera todas as linhas e o DELETE apaga todas as linhas. O banco não pede confirmação: ele executa exatamente o que foi escrito. Antes de rodar, confira se o WHERE está lá e se ele aponta para as linhas certas.
+</Callout>
+
+Na prática, o ideal é filtrar por algo que identifique a linha com precisão. Quando sei o `id`, uso ele, porque é único:
+
+```sql
+UPDATE estudos
+SET minutos = 45
+WHERE id = 12;
+```
+
+É como corrigir a ficha pelo número dela, e não pela descrição genérica do material. Menos chance de mexer na ficha errada.
+
+## DELETE: dar baixa, com a mesma disciplina
+
+O `DELETE` remove linhas da tabela. Suponha que registrei uma sessão duplicada sem perceber e quero apagar a cópia:
+
+```sql
+DELETE FROM estudos
+WHERE id = 13;
+```
+
+Simples assim — e é justamente essa simplicidade que pede atenção. Sem o `WHERE`, o comando apaga a tabela inteira, linha por linha, sem perguntar se era isso mesmo:
+
+```sql
+-- PERIGO: isto apaga TODAS as linhas da tabela
+DELETE FROM estudos;
+```
+
+No almoxarifado, dar baixa é um ato formal: confere-se o item, o motivo e a autorização antes de riscar a ficha. Com `DELETE` eu tento manter a mesma cerimônia. Apagar é, das quatro operações, a mais difícil de reverter: depois que a linha some, só um backup ou uma transação ainda aberta trazem ela de volta.
+
+## O hábito que me protege: SELECT antes de mexer
+
+O ritual que venho treinando é simples e vale para `UPDATE` e `DELETE`: **antes de alterar ou apagar, rodo um `SELECT` com o mesmo `WHERE`** para ver exatamente quais linhas serão atingidas.
+
+```sql
+-- Primeiro confiro o que será afetado
+SELECT id, tema, concluido
+FROM estudos
+WHERE tema = 'INSERT, UPDATE e DELETE';
+
+-- Só depois, com a certeza do que vi, executo a alteração
+UPDATE estudos
+SET concluido = true
+WHERE tema = 'INSERT, UPDATE e DELETE';
+```
+
+Se o `SELECT` trouxer uma linha, ótimo, era ela mesma. Se trouxer cinquenta, o filtro está frouxo e eu ajusto antes de fazer estrago. É o equivalente a conferir a prateleira e contar os itens antes de assinar a baixa: dois minutos de conferência que evitam uma tarde de dor de cabeça.
+
+Depois de executar, presto atenção na mensagem que o banco devolve: quantas **linhas foram afetadas**. Se eu esperava alterar uma sessão e o retorno diz "1 linha afetada", bateu. Se diz "47 linhas afetadas", algo saiu do plano — e saber disso na hora é muito melhor do que descobrir dias depois, olhando um relatório estranho. Esse número é a minha conferência final, como o "confere" que a gente fala ao fechar uma contagem de estoque.
+
+<Callout type="success" title="Meu checklist antes de UPDATE ou DELETE">
+1. Escrevi o WHERE? 2. Rodei um SELECT com o mesmo WHERE e vi as linhas certas? 3. Depois de executar, o número de linhas afetadas bate com o que eu esperava? Se as três respostas forem sim, posso respirar.
+</Callout>
+
+## Rede de segurança: transação e backup, sem complicar
+
+Dois conceitos aparecem sempre que o assunto é mexer em dados, e vale conhecê-los mesmo sem aprofundar agora. A **transação** é como trabalhar com um rascunho: você faz as alterações, confere o resultado e só então confirma de vez (o famoso `COMMIT`); se algo estiver errado, dá para voltar atrás (`ROLLBACK`) antes de confirmar. O **backup** é a cópia de segurança do banco inteiro, guardada para o dia em que tudo der errado — a mesma lógica de ter a segunda via da ficha de estoque arquivada em outro lugar.
+
+Não domino nenhum dos dois ainda, e tudo bem: estou na fase de entender que eles existem e por que importam. Mas já percebi que a existência dessas redes não dispensa o cuidado no comando. Backup é para emergência, não para corrigir descuido de rotina.
+
+## A lição que fica
+
+Se o `SELECT` me ensinou a fazer perguntas melhores, o `INSERT`, o `UPDATE` e o `DELETE` estão me ensinando responsabilidade sobre o que eu escrevo. O banco é um funcionário extremamente obediente e nada questionador: ele executa exatamente o comando que recebeu, nem mais, nem menos. Isso significa que a inteligência — e a culpa — ficam do meu lado do teclado.
+
+Na prática, meu resumo de bolso ficou assim: `INSERT` sempre com as colunas nomeadas; `UPDATE` e `DELETE` sempre com `WHERE`, de preferência pelo `id`; `SELECT` de conferência antes, linhas afetadas conferidas depois. É pouco glamouroso, eu sei. Mas foi assim no estoque, foi assim nas operações de campo e está sendo assim no código: quem confere antes, dorme tranquilo depois.

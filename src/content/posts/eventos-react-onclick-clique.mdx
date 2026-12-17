@@ -1,0 +1,156 @@
+---
+title: "Eventos no React: O Que Acontece de Verdade Quando Você Clica num Botão"
+description: "Eventos no React para iniciantes: onClick, onChange e onSubmit explicados com exemplos, e por que passar a função é diferente de chamar a função."
+pubDate: 2026-12-17
+sameDayOrder: 2
+author: "Jeff"
+category: "React"
+tags: ["react", "eventos", "onclick", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=1200"
+  alt: "Mouse de computador sobre fundo claro, pronto para o clique"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu já passei pela cena clássica de quem está aprendendo React: escrevi um botão, abri a página no navegador e, antes de eu clicar em qualquer coisa, a ação já tinha acontecido sozinha. O alerta apareceu, o contador subiu, e eu fiquei olhando para a tela pensando que o código tinha ganhado vida própria. Não tinha. Eu só tinha cometido o erro mais comum de quem está começando com eventos: em vez de entregar a função para o React chamar depois, eu chamei a função na hora, durante a renderização.
+
+Esse episódio, nos meus estudos noturnos — estudo cerca de 30 minutos por noite, depois do trabalho —, me obrigou a entender de verdade o que é um evento no React. E, depois que a ficha cai, o assunto fica simples: evento é o usuário fazendo alguma coisa, e o seu código respondendo a isso. Neste post, explico `onClick`, `onChange`, `onSubmit` e o erro dos parênteses.
+
+## Evento é uma campainha: alguém toca, alguém atende
+
+Antes do código, a analogia que me ajudou. Pense numa campainha. Ela fica instalada na porta, quieta, esperando. Quando uma visita aperta o botão, a campainha toca e quem está dentro de casa decide o que fazer: abrir a porta, olhar pelo olho mágico ou fingir que não está. A campainha não decide nada sozinha; ela só avisa que algo aconteceu.
+
+No React, funciona do mesmo jeito. O clique num botão, a digitação num campo de texto e o envio de um formulário são "toques na campainha". O React percebe o acontecimento e chama a função que você deixou registrada para aquele momento. Essa função tem um nome técnico: *event handler*, ou seja, a função que trata o evento. Você escreve a função, entrega para o React e ele a executa quando o usuário agir — não antes, não depois.
+
+Repare no detalhe mais importante: você **entrega** a função. É aqui que mora o erro que eu cometi. Mas antes, vamos ao exemplo mais básico de todos.
+
+## O contador: onClick trabalhando junto com o useState
+
+Quase todo mundo começa pelo contador: ele mostra, em poucas linhas, o ciclo completo de uma tela interativa.
+
+```jsx
+import { useState } from 'react';
+
+function Contador() {
+  const [cliques, setCliques] = useState(0);
+
+  function aumentar() {
+    setCliques(cliques + 1);
+  }
+
+  return (
+    <div>
+      <p>Você clicou {cliques} vezes.</p>
+      <button onClick={aumentar}>Clicar</button>
+    </div>
+  );
+}
+```
+
+Vamos por partes. O `useState(0)` cria uma memória chamada `cliques`, que começa em zero, e uma função `setCliques` para alterar essa memória. A função `aumentar` faz uma coisa só: soma um ao valor atual. E no botão, `onClick={aumentar}` diz ao React: "quando este botão for clicado, chame a função `aumentar`".
+
+Perceba que eu escrevi `aumentar`, sem parênteses. Não é detalhe de estilo, é o coração do assunto. Sem parênteses, estou passando a função em si, como quem entrega uma ordem de serviço assinada para a equipe executar quando chegar a hora. Com parênteses, eu estaria executando a ordem eu mesmo, na hora de montar a tela — que foi exatamente o meu erro no começo.
+
+Quando o usuário clica, a sequência é esta: o React chama `aumentar`, ela chama `setCliques`, o estado muda, e o React desenha o componente de novo já com o número novo na tela. Eu não precisei mandar atualizar texto nenhum na mão. Essa é a mágica prática do React, e ela depende totalmente desse ciclo: **evento acontece, estado muda, tela atualiza**.
+
+## O erro clássico: passar a função não é chamar a função
+
+Agora o ponto que mais confunde iniciante — me incluo nessa lista. Compare as três formas:
+
+```jsx
+<button onClick={aumentar}>Certo: passa a função</button>
+<button onClick={aumentar()}>Errado: chama a função na renderização</button>
+<button onClick={() => aumentar()}>Certo também: passa uma função nova</button>
+```
+
+Na primeira forma, `onClick={aumentar}`, o React recebe a função e guarda para chamar no clique. Na segunda, `onClick={aumentar()}`, o JavaScript executa `aumentar` imediatamente, enquanto o componente está sendo desenhado, e entrega para o `onClick` apenas o resultado da execução — que, no nosso caso, é `undefined`, ou seja, nada. Resultado: a ação acontece sozinha ao abrir a página e, quando o usuário finalmente clica, não acontece coisa alguma. Foi isso que eu vi na minha tela naquela noite.
+
+A analogia da ordem de serviço me ajudou a fixar. Nos meus anos trabalhando com operações — passei pelo Exército e depois gerenciando equipes de campo em telecom —, uma ordem de serviço era um documento que descrevia o trabalho a ser feito. Entregar a ordem para a equipe não executava o serviço; a execução acontecia depois, quando a equipe chegava ao local. Passar a função para o `onClick` é entregar a ordem. Colocar os parênteses é tentar executar o serviço na sala de reunião, antes mesmo de a equipe sair.
+
+<Callout type="warning" title="Regra prática dos parênteses">
+Se a função não recebe argumentos, escreva `onClick={minhaFuncao}`, sem parênteses. Se você vir a ação acontecendo sozinha ao carregar a página, quase certamente colocou parênteses onde não devia.
+</Callout>
+
+E quando a função precisa receber um argumento? Aí entra a terceira forma, com a *arrow function*: `onClick={() => removerItem(id)}`. Repare no truque: eu crio uma função nova, sem nome, que só faz uma coisa — chamar `removerItem` com o `id` certo. Essa função nova é entregue ao React, e o `removerItem(id)` só roda quando ela for chamada, ou seja, no clique. Sem a arrow, `onClick={removerItem(id)}` executaria na renderização, de novo o mesmo erro. A arrow funciona como um envelope: a ordem vai dentro, lacrada, e só é aberta na hora certa.
+
+## O objeto de evento: o React te conta o que aconteceu
+
+Até aqui, nossas funções não precisavam saber nada sobre o clique. Mas, muitas vezes, precisamos de informação: o que o usuário digitou? Para isso, o React entrega à sua função um objeto chamado **evento**, geralmente nomeado `event` ou só `e` — como o relatório que acompanha o toque da campainha.
+
+O uso mais comum aparece no `onChange`, o evento disparado quando o valor de um campo muda — por exemplo, a cada tecla digitada num input:
+
+```jsx
+import { useState } from 'react';
+
+function CampoNome() {
+  const [nome, setNome] = useState('');
+
+  function aoDigitar(event) {
+    setNome(event.target.value);
+  }
+
+  return (
+    <div>
+      <input type="text" value={nome} onChange={aoDigitar} />
+      <p>Olá, {nome}!</p>
+    </div>
+  );
+}
+```
+
+Aqui, `event.target` é o elemento que disparou o evento — o próprio input — e `event.target.value` é o texto que está dentro dele naquele momento. A cada tecla, o `onChange` chama `aoDigitar`, que lê o valor digitado e guarda no estado com `setNome`. Como o input mostra o valor do estado (`value={nome}`) e o parágrafo também, os dois se atualizam juntos, tecla por tecla. De novo o mesmo ciclo: evento, estado, tela.
+
+No começo, eu achava esse vai e volta desnecessário. Com o tempo, entendi a vantagem: se o valor mora no estado, consigo validar, formatar ou bloquear um botão enquanto o campo estiver vazio. O estado vira a fonte da verdade, e a tela, o reflexo dele.
+
+## onSubmit e o preventDefault: impedindo o navegador de recarregar a página
+
+O terceiro evento que todo iniciante precisa conhecer é o `onSubmit`, disparado quando um formulário é enviado — clicando no botão de enviar ou apertando Enter dentro de um campo. Ele vem com uma pegadinha herdada dos primórdios da web: por padrão, enviar um formulário faz o navegador recarregar a página inteira. Numa aplicação React, isso destrói o estado e apaga tudo o que o usuário fez. É como preencher uma ficha de papel e, ao entregar, a pessoa rasgar a ficha e te dar uma em branco.
+
+A solução é uma linha: `event.preventDefault()`, que significa "navegador, não faça o seu comportamento padrão; eu cuido disso".
+
+```jsx
+import { useState } from 'react';
+
+function Formulario() {
+  const [nome, setNome] = useState('');
+
+  function aoEnviar(event) {
+    event.preventDefault();
+    alert(`Formulário enviado com o nome: ${nome}`);
+  }
+
+  return (
+    <form onSubmit={aoEnviar}>
+      <input
+        type="text"
+        value={nome}
+        onChange={(event) => setNome(event.target.value)}
+        placeholder="Seu nome"
+      />
+      <button type="submit">Enviar</button>
+    </form>
+  );
+}
+```
+
+Repare que o `onSubmit` fica no `<form>`, não no botão. Isso é importante: assim, tanto o clique no botão quanto o Enter dentro do input passam pelo mesmo caminho. E note também que usei a arrow function direto no `onChange`, uma forma curta e muito comum quando a lógica é de uma linha só. As duas escritas estão corretas; escolha a que deixar seu código mais legível.
+
+<Callout type="info" title="Não esqueça o preventDefault">
+Se a sua página recarrega e perde tudo ao enviar um formulário, o problema quase certamente é a falta de `event.preventDefault()` na função do `onSubmit`. É uma linha só, mas ela muda tudo.
+</Callout>
+
+## Juntando as peças: o ciclo que move toda tela interativa
+
+Se eu tivesse que resumir este post numa frase, seria esta: **no React, você não manipula a tela diretamente; você responde a eventos mudando o estado, e a tela se atualiza como consequência**. O clique no botão, a digitação no campo e o envio do formulário são só três versões do mesmo padrão. O usuário age, sua função é chamada, o estado muda, o React redesenha.
+
+Isso mudou a forma como eu estudo. Hoje, diante de um componente novo, procuro responder três perguntas: quais eventos ele escuta, qual estado cada evento altera e o que a tela mostra a partir desse estado. Com essas respostas, o código vira uma história com começo, meio e fim.
+
+Estou em transição de carreira, estudando Ciência da Computação e desenvolvimento, e ainda tenho muito chão pela frente. Mas eventos foram um tema em que uma noite bem aproveitada destravou várias outras: formulários, listas com botão de remover, telas que reagem ao usuário — tudo passa por aqui.
+
+## Lição prática para você testar hoje
+
+Se você também está aprendendo, meu conselho é simples e cabe numa sessão curta de estudos. Primeiro, monte o contador deste post e clique até cansar, observando o número subir. Depois, cometa o erro de propósito: troque `onClick={aumentar}` por `onClick={aumentar()}` e veja a ação acontecer sozinha ao carregar a página. Entender o erro com as próprias mãos vale mais do que ler dez explicações — inclusive esta. Por fim, monte o campo de nome com `onChange` e o formulário com `onSubmit` e `preventDefault`, e repita para si mesmo o ciclo em voz alta: evento, estado, tela.
+
+Quando esse ciclo ficar automático, você vai perceber que botão nenhum no React é mágico. É só uma campainha bem instalada, uma ordem de serviço entregue na hora certa e uma tela que obedece ao estado. Para quem está começando como eu, isso já é um passo enorme.
