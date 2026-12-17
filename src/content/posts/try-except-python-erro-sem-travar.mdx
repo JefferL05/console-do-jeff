@@ -1,0 +1,170 @@
+---
+title: "try/except em Python: Como Tratar o Erro Sem Deixar o Programa Travar"
+description: "Aprenda try/except em Python para iniciantes: como capturar ValueError e ZeroDivisionError, mostrar mensagens úteis e não esconder bugs com except genérico."
+pubDate: 2026-12-17
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "try-except", "erros", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1542831371-29b0f74f9713?w=1200"
+  alt: "Código colorido em uma tela escura, com linhas de programação em destaque"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+O programa rodou bonito por dez minutos. Aí eu digitei uma letra onde ele esperava um número, e tudo desabou numa tela cheia de texto vermelho em inglês. Não foi um erro difícil de entender depois, mas na hora a sensação foi a mesma de uma operação de campo que trava por causa de um detalhe que ninguém previu: a estrada principal fechou, ninguém tinha rota alternativa, e a equipe inteira ficou parada esperando alguém decidir o que fazer.
+
+Foi assim, estudando Python nos meus trinta minutos da noite, que entendi o `try/except`: ele é o plano B escrito antes do problema acontecer. Vou mostrar, do jeito que aprendi e ainda estou praticando, como capturar um erro sem travar o programa — e a armadilha de esconder o bug de verdade.
+
+## Primeiro: nem todo erro é igual
+
+Antes do `try/except`, eu precisei separar duas coisas que eu misturava.
+
+A primeira é o **erro de sintaxe**. É quando eu escrevo o Python errado: esqueço os dois pontos depois do `if`, fecho um parêntese a menos, indento uma linha no lugar errado. Nesse caso o programa nem começa. É como entregar uma ordem de serviço com a frase cortada no meio: quem recebe nem consegue entender o que foi pedido. Erro de sintaxe não se trata com `try/except`; se corrige escrevendo certo.
+
+A segunda é a **exceção**. O código está escrito corretamente, o programa começa, mas durante a execução acontece algo que ele não consegue resolver sozinho: a pessoa digita texto onde era para ser número, uma divisão tenta dividir por zero, um arquivo que deveria existir não está lá. A instrução fazia sentido, mas a situação real não colaborou. É a estrada fechada no meio do caminho: o plano estava certo no papel, o terreno é que mudou.
+
+É para a exceção que existe o `try/except`. Eu digo ao Python: "tente executar este trecho; se acontecer este problema específico, em vez de derrubar tudo, execute este outro trecho aqui". Plano principal e rota alternativa, escritos no mesmo lugar.
+
+<Callout type="info" title="A ideia em uma frase">
+`try` é o caminho normal. `except` é a rota alternativa para um problema previsto. Se nada der errado, o `except` nem é executado.
+</Callout>
+
+## O exemplo que todo iniciante encontra: converter o que a pessoa digitou
+
+Quase todo exercício inicial pede um número com `input()`. O detalhe que eu demorei a fixar é que o `input()` sempre devolve texto, mesmo quando a pessoa digita `42`. Para fazer conta, eu preciso converter com `int()` ou `float()`. E é aí que mora o tombo: se a pessoa digitar "quarenta" ou só apertar Enter, a conversão levanta um erro chamado `ValueError`, e o programa para na hora.
+
+Sem tratamento, fica assim:
+
+```python
+idade = int(input("Digite sua idade: "))
+print(f"Você tem {idade} anos.")
+```
+
+Se a resposta for um número, funciona. Se for uma letra, o Python mostra o rastro do erro e encerra. Para quem está usando, isso parece que o programa quebrou. E quebrou mesmo, porque eu não previ a entrada mais comum do mundo: a pessoa errando a digitação.
+
+Com `try/except`, eu prevejo:
+
+```python
+try:
+    idade = int(input("Digite sua idade: "))
+except ValueError:
+    print("Isso não parece um número. Digite só os algarismos, por exemplo: 31.")
+else:
+    print(f"Você tem {idade} anos.")
+```
+
+Repare no que mudou. O trecho arriscado, a conversão, ficou dentro do `try`. Se a conversão falhar com `ValueError`, o Python pula direto para o `except` e mostra uma mensagem que a pessoa entende, em português, dizendo o que fazer. Se der certo, o bloco `else` roda e mostra o resultado. O programa não trava, não cospe texto técnico e ainda orienta quem está do outro lado.
+
+Nos meus anos de operação, no Exército e depois gerenciando equipes de campo em telecom, quem estava na ponta não podia ficar sem instrução quando algo saía do roteiro. No código é igual: a mensagem de erro é a instrução pronta para o imprevisto.
+
+## Divisão por zero: o outro clássico
+
+O segundo erro que aparece em todo estudo inicial é a divisão por zero. Na matemática, dividir por zero não tem resultado, e o Python se recusa a inventar um: ele levanta `ZeroDivisionError`.
+
+```python
+def media(total, quantidade):
+    try:
+        return total / quantidade
+    except ZeroDivisionError:
+        return 0
+
+print(media(100, 4))  # 25.0
+print(media(100, 0))  # 0
+```
+
+Aqui a rota alternativa devolve zero quando não há itens. Mas quem decide isso sou eu, pensando no significado: em outro programa, o certo seria avisar que não há dados, em vez de devolver um zero que parece resultado de verdade. Tratar o erro é decidir o que acontece no lugar da queda.
+
+## Capturar o erro específico, não "qualquer erro"
+
+Este foi o ponto que mais mudou meu jeito de escrever. Quando aprendi a sintaxe, minha primeira vontade foi capturar tudo de uma vez, com um `except` pelado, sem dizer qual erro:
+
+```python
+try:
+    idade = int(input("Digite sua idade: "))
+except:
+    print("Algo deu errado.")
+```
+
+Parece prático: qualquer problema cai ali e o programa continua. O problema é que "qualquer problema" inclui os meus próprios bugs. Se eu digitar o nome de uma variável errado dentro do `try`, isso também é uma exceção, e o `except` pelado vai engolir esse erro e mostrar "Algo deu errado", como se a culpa fosse da digitação da pessoa. Eu perco a pista de onde está o defeito real e passo a caçar fantasma.
+
+Na operação, quando uma equipe reportava só "não deu para fazer", eu não tinha como corrigir: faltava saber se foi acesso, material ou endereço errado. Cada causa pede uma solução. No código, nomeio o erro — `except ValueError`, `except ZeroDivisionError`. Se acontecer algo não previsto, prefiro que o programa pare e mostre o erro real a fingir que está tudo bem.
+
+<Callout type="warning" title="O except genérico esconde o bug">
+Um `except:` sem nome, ou um `except Exception:` usado para tudo, captura também os seus erros de programação. O programa "não trava", mas você perde o rastro do defeito e o bug continua lá, silencioso. Capture o erro que você espera, pelo nome.
+</Callout>
+
+Dá, sim, para tratar mais de um erro previsto, cada um com sua mensagem:
+
+```python
+try:
+    numero = int(input("Digite um número: "))
+    resultado = 100 / numero
+except ValueError:
+    print("Digite um número inteiro válido.")
+except ZeroDivisionError:
+    print("Não dá para dividir por zero.")
+else:
+    print(f"100 dividido por {numero} é {resultado}.")
+```
+
+Cada rota alternativa responde a um problema concreto, com uma orientação concreta. Quem usa entende o que corrigir, e eu sei exatamente o que foi tratado.
+
+## else e finally: os dois blocos que completam o desenho
+
+O `else` roda somente se o `try` terminar sem exceção. Deixo no `try` só a linha que pode falhar e o resto no `else`, para não confundir erros diferentes.
+
+O `finally` roda sempre, com erro ou não: fechar arquivo, encerrar conexão, avisar que a etapa terminou. É a conferência de material no retorno, aconteça o que acontecer.
+
+```python
+arquivo = None
+try:
+    arquivo = open("anotacoes.txt", "r", encoding="utf-8")
+    conteudo = arquivo.read()
+except FileNotFoundError:
+    print("O arquivo anotacoes.txt não foi encontrado.")
+else:
+    print(conteudo)
+finally:
+    if arquivo is not None:
+        arquivo.close()
+    print("Leitura encerrada.")
+```
+
+Nos dois casos, o `finally` fecha o que foi aberto e avisa o encerramento.
+
+## Mensagem para a pessoa, detalhe para depurar
+
+A mensagem para quem usa e o detalhe para depurar são coisas diferentes. Para a pessoa, frase curta em português dizendo o que fazer. Para mim, o detalhe técnico, capturado dando um nome à exceção:
+
+```python
+try:
+    idade = int(input("Digite sua idade: "))
+except ValueError as erro:
+    print("Digite a idade só com números, por exemplo: 31.")
+    print(f"[detalhe para depurar] {erro}")
+```
+
+Num programa de verdade, esse detalhe iria para um registro interno, não para a tela de quem usa. Cada público recebe o que precisa.
+
+## Quando NÃO usar try/except
+
+Com o tempo de estudo, percebi também o exagero contrário: embrulhar tudo em `try/except`, inclusive o que dava para validar antes, de forma mais clara. Se eu posso conferir uma condição simples com um `if`, muitas vezes o `if` comunica melhor a intenção:
+
+```python
+quantidade = 0
+if quantidade > 0:
+    media = total / quantidade
+else:
+    media = 0
+```
+
+O `try/except` brilha quando o problema vem de fora do meu controle: o que a pessoa digitou, um arquivo que pode não existir. Quando a conferência é simples e previsível, validar antes é mais legível. E evito usar `try/except` como fluxo normal: se o `except` roda toda hora, o desenho do código precisa de revisão, não de remendo.
+
+## O que eu levo disso para o resto dos estudos
+
+Estou em transição de carreira, estudando Ciência da Computação e aprendendo Python aos poucos. Não escrevo como quem domina o assunto, mas como quem constrói a base e registra o que aprende. E o `try/except` me ensinou algo além da sintaxe: programa bom não é o que nunca encontra problema, é o que sabe o que fazer quando ele aparece.
+
+Plano sem rota alternativa é só um desejo — na operação de campo e no código. Da próxima vez que escrever uma conversão, uma divisão ou uma leitura de arquivo, pergunte: "se isso der errado, o que meu programa faz?" Se a resposta for "trava e mostra texto vermelho", escreva o plano B, nomeie o erro, oriente quem usa e deixe o bug real aparecer. É assim que o programa se comporta como algo feito para pessoas reais, que digitam errado e apertam Enter sem pensar, igual a mim.

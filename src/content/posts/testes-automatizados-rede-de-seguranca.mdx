@@ -1,0 +1,95 @@
+---
+title: "Testes Automatizados: A Rede de Segurança de Quem Tem Medo de Quebrar o Próprio Código"
+description: "O que são testes automatizados para iniciantes: como um teste simples em Python protege seu código de regressões e dá confiança para mudar sem medo."
+pubDate: 2026-12-17
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["testes", "qualidade", "fundamentos", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1507925921958-8a62f3d1a50d?w=1200"
+  alt: "Notas adesivas amarelas organizadas em grade na parede, como uma lista de casos a conferir"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Tem uma sensação que eu conheço bem, e não é de programação: é a de sair para uma missão e, no meio do caminho, bater aquela dúvida — "será que conferi tudo?". No Exército, onde servi de 2014 a 2022, a conferência de material não era burocracia. Era o que separava um dia normal de um problema sério. Você contava, conferia com a lista, outra pessoa conferia de novo. Chato? Um pouco. Mas era essa chatice que permitia dormir tranquilo.
+
+Quando comecei a estudar programação — hoje estudo Ciência da Computação e desenvolvimento, aprendendo Python nos meus 30 minutos por noite —, eu reencontrei essa mesma dúvida, só que na frente de um editor de código. Eu mudava uma linha aqui, melhorava uma função ali, e ficava com medo de ter quebrado alguma coisa que estava funcionando antes. Testava na mão, clicando, rodando, olhando a tela. Funcionou? Beleza. Mas e amanhã, quando eu mexer de novo? E semana que vem, quando eu nem lembrar mais do que aquela função fazia?
+
+Foi aí que os testes automatizados fizeram sentido para mim. Não como um assunto avançado de "empresa grande", mas como a versão em código daquela velha conferência de material: uma lista de verificações que roda sozinha, toda vez, do mesmo jeito, sem esquecer de nenhum item.
+
+## Testar na mão funciona — até não funcionar mais
+
+Todo iniciante testa na mão, e eu não sou exceção. Você escreve uma função, roda o programa, digita alguns valores, olha o resultado e pensa: "deu certo". Isso se chama teste manual, e ele tem o seu lugar. É rápido, é intuitivo e, quando você está explorando uma ideia nova, é exatamente o que você precisa.
+
+O problema aparece com o tempo. O teste manual depende da sua memória e da sua paciência. Na primeira semana, você testa tudo com carinho. Na terceira, você já está com pressa, testa só o caminho principal e torce para o resto continuar de pé. É como conferir o estoque só das prateleiras da frente porque as do fundo "sempre estiveram certas". Um dia, não estão.
+
+E tem outro detalhe: o teste manual não fica registrado. Você conferiu, viu que estava certo, fechou o terminal. Na semana seguinte, se alguém perguntar "isso aqui foi testado?", a resposta honesta é "foi, eu acho, mais ou menos". O teste automatizado, por outro lado, é um arquivo. Ele fica no projeto, qualquer pessoa pode rodar, e o resultado é o mesmo hoje, amanhã e daqui a seis meses.
+
+<Callout type="info" title="A diferença em uma frase">
+  Teste manual é conferir uma vez, com os próprios olhos. Teste automatizado é escrever a conferência uma vez e deixar o computador repetir ela quantas vezes for preciso, sem esquecer de nada.
+</Callout>
+
+## O vilão tem nome: regressão
+
+A palavra que mais me ajudou a entender para que servem testes foi "regressão". Regressão é quando uma mudança nova quebra algo que já funcionava. Você corrige um problema no cálculo do desconto e, sem perceber, quebra o cálculo do frete. Você melhora a tela de cadastro e o botão de salvar para de funcionar. O código novo está certo; o estrago aconteceu do lado, em silêncio.
+
+Isso acontece porque código é conectado. Uma função chama outra, que depende de outra. Quando o projeto é pequeno, você enxerga tudo de uma vez. Quando ele cresce — e ele sempre cresce, mesmo nos meus projetos de estudo —, ninguém consegue manter todas as conexões na cabeça. Eu sei disso da gestão de operações de telecom, onde trabalhei de 2022 a 2025: quando você coordena muita gente em campo, não dá para confiar só na memória de quem está no comando. Você cria processo, checklist, registro. Não por falta de confiança nas pessoas, mas porque sistema bom é sistema que não depende de ninguém ser perfeito todo dia.
+
+O teste automatizado é esse processo aplicado ao código. Antes de mexer, você roda os testes e vê tudo verde. Depois de mexer, roda de novo. Se alguma coisa que funcionava quebrou, o teste acende a luz vermelha na hora — não três semanas depois, quando um usuário reclama.
+
+## Um teste de verdade, sem mistério
+
+Quando eu ouvia "testes automatizados", imaginava algo complexo, cheio de ferramentas. Na prática, um teste pode ser absurdamente simples. Olha esta função em Python, que calcula o preço final com desconto:
+
+```python
+def preco_com_desconto(preco, percentual):
+    if percentual < 0 or percentual > 100:
+        raise ValueError("percentual inválido")
+    return preco - (preco * percentual / 100)
+```
+
+Agora, um teste para ela, usando o `assert`, que é um comando do próprio Python que diz: "isto aqui tem que ser verdade, senão avise":
+
+```python
+def test_desconto_de_dez_por_cento():
+    assert preco_com_desconto(100, 10) == 90
+
+def test_sem_desconto():
+    assert preco_com_desconto(100, 0) == 100
+
+def test_desconto_total():
+    assert preco_com_desconto(100, 100) == 0
+```
+
+Cada função que começa com `test_` é um caso de conferência. Ferramentas como o pytest encontram essas funções, executam todas e mostram um relatório: quantas passaram, quantas falharam e, se falhar, exatamente qual foi e o que era esperado. É a lista de conferência de material, só que quem conta os itens é o computador, em segundos.
+
+Repara nos casos que eu escolhi: desconto normal, desconto zero e desconto de 100%. Os dois últimos são o que chamamos de casos de borda — os extremos, onde as coisas costumam quebrar. É como conferir não só se a mochila está cheia, mas se ela fecha vazia e se ela aguenta o peso máximo. O meio do caminho quase sempre funciona; é nas pontas que mora o problema.
+
+## O que testar primeiro (porque ninguém testa tudo)
+
+Uma armadilha de iniciante — na qual eu já caí — é achar que, para testar "do jeito certo", é preciso testar cada linha do projeto. Isso trava qualquer um. Na prática, o que aprendi estudando é começar pelo que importa:
+
+Primeiro, as regras importantes do negócio. Se o seu programa calcula preço, prazo, nota ou qualquer coisa que, se errar, gera prejuízo ou vergonha, isso merece teste. Segundo, os casos de borda: zero, valor negativo, texto vazio, lista vazia, o maior valor possível. Terceiro, os bugs que você já corrigiu uma vez. Esse é o meu favorito: toda vez que eu corrijo um erro, escrevo um teste que garante que ele nunca volte. É como anotar no checklist o item que um dia foi esquecido — depois que entra na lista, não sai mais.
+
+O que pode esperar: código que só desenha a tela, textos fixos, coisas que mudam toda hora enquanto você ainda está experimentando. Teste é investimento; você coloca onde o retorno é maior.
+
+<Callout type="warning" title="Teste que falha é informação, não fracasso">
+  Quando um teste fica vermelho, ele não está te punindo. Ele está te contando, com precisão, onde o código se comportou diferente do esperado. Pior do que um teste falhando é um problema existindo sem ninguém saber.
+</Callout>
+
+## A parte honesta: teste não prova que está tudo certo
+
+Preciso ser justo aqui, porque promessa exagerada não ajuda ninguém a aprender. Um conjunto de testes passando não prova que o programa não tem bugs. Prova apenas que os casos que você pensou em testar estão se comportando como esperado. Se você não pensou num caso, o teste não vai inventar ele por você. É igual à conferência de material: ela garante que os itens da lista estão lá, mas se um item importante nunca entrou na lista, a conferência passa e o problema vai junto na mochila.
+
+Isso não diminui o valor dos testes — só coloca ele no lugar certo. Teste é rede de segurança, não é garantia absoluta. O trapezista continua precisando treinar, conferir os cabos e respeitar a altura. Mas com a rede embaixo, ele tenta o salto novo sem que um erro vire tragédia. No código, é essa rede que me dá coragem de refatorar — melhorar um código antigo sem mudar o comportamento dele. Sem testes, refatorar é mexer no escuro. Com testes, você mexe, roda a conferência e sabe na hora se continua tudo de pé.
+
+## O que fica para a minha rotina de estudo
+
+Eu ainda estou aprendendo. Não trabalho como desenvolvedor, não tenho certificação nenhuma nessa área e meu tempo de estudo é curto: 30 minutos por noite, depois de um dia inteiro de trabalho. Justamente por isso os testes combinam comigo. Como eu estudo pouco por vez, eu esqueço detalhes entre uma sessão e outra. O teste lembra por mim. Quando volto ao projeto depois de dias, rodo os testes e, em segundos, sei o que estava funcionando e o que eu tinha prometido que o código faria.
+
+Se você também está começando, minha sugestão prática é pequena de propósito: no próximo código que você escrever, escolha a função mais importante e escreva três testes para ela — o caso normal, o caso zero ou vazio e um caso extremo. Rode. Veja o verde. Depois mude a função de propósito, quebre alguma coisa e veja o teste acusar. Essa experiência de ver a rede segurando a queda vale mais do que qualquer definição decorada.
+
+No fundo, testar é a mesma lição que aprendi conferindo material e coordenando equipes em campo: confiança não vem de torcer para dar certo. Vem de conferir, registrar e repetir a conferência toda vez. O código agradece — e o seu eu do futuro, que vai mexer nesse projeto sem lembrar de nada, agradece ainda mais.
