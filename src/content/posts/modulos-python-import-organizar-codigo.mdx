@@ -1,0 +1,110 @@
+---
+title: "Módulos em Python: O Dia em Que Meu Arquivo Único Virou uma Bagunça e o import Me Salvou"
+description: "Aprenda módulos em Python para iniciantes: como usar import, criar seus próprios arquivos reutilizáveis e organizar o código sem transformar tudo num arquivo gigante."
+pubDate: 2026-12-18
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "modulos", "import", "organizacao", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=1200"
+  alt: "Mão organizando cartões e diagramas presos em um quadro de planejamento"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Todo programa meu em Python começava igual: um arquivo só, com tudo dentro. No começo era libertador — abria o arquivo, via o programa inteiro de uma vez. O problema apareceu quando o arquivo passou de algumas centenas de linhas: eu rolava a tela procurando uma função, mudava uma coisa aqui e quebrava outra ali, e tinha medo de mexer em qualquer trecho porque não sabia mais o que dependia do quê. Era como uma caixa de ferramentas onde parafuso, chave e martelo estavam jogados juntos: tudo estava "à mão", mas nada era encontrável.
+
+Foi estudando esse incômodo que cheguei aos módulos. E descobri que eu já usava módulos desde o primeiro exercício — só não tinha percebido.
+
+## Você já usa módulos sem perceber
+
+Quando escrevo `import math` para usar uma raiz quadrada, ou `import random` para sortear um número, estou usando módulos: arquivos de código que outra pessoa escreveu, organizados por assunto, que o Python carrega para dentro do meu programa quando eu peço. A biblioteca padrão do Python é, no fundo, uma coleção enorme desses arquivos prontos.
+
+A virada de chave para mim foi entender que **os meus próprios arquivos também podem ser módulos**. Se eu tenho funções úteis num arquivo chamado `calculos.py`, outro arquivo pode importá-las com `import calculos` e usá-las como usa o `math`. Não há mágica nem cerimônia: um módulo é, na essência, um arquivo `.py` com código reutilizável dentro.
+
+<Callout type="info" title="A ideia em uma frase">
+Um módulo é um arquivo Python com um assunto só, que outros arquivos podem importar e reutilizar em vez de copiar e colar.
+</Callout>
+
+## Criando meu primeiro módulo
+
+Imagine que estou praticando com um programinha de controle de gastos — tema que me persegue, porque organizar as próprias contas foi o que me fez querer aprender a programar. Num arquivo único, as funções de cálculo e a parte que conversa com o usuário ficam misturadas. Separando, fica assim:
+
+Arquivo `calculos.py`, só com as contas:
+
+```python
+def total_gastos(gastos):
+    return sum(gastos)
+
+def media_mensal(gastos):
+    if not gastos:
+        return 0
+    return sum(gastos) / len(gastos)
+```
+
+Arquivo `principal.py`, só com a conversa com o usuário:
+
+```python
+import calculos
+
+meus_gastos = [120.50, 45.00, 300.00]
+print("Total:", calculos.total_gastos(meus_gastos))
+print("Média:", calculos.media_mensal(meus_gastos))
+```
+
+Repare no `calculos.total_gastos`: o nome do módulo vem antes do ponto, como um sobrenome. Isso deixa claro, para quem lê, de onde aquela função veio. Daqui a três meses, quando eu reler esse código sem lembrar de nada, vou saber exatamente em qual arquivo procurar a conta. Num arquivo único gigante, eu estaria rolando a tela de novo.
+
+## As formas de importar (e quando uso cada uma)
+
+Estudando, encontrei três jeitos principais, e cada um tem seu momento:
+
+```python
+import calculos                       # traz o módulo inteiro
+from calculos import total_gastos     # traz só uma função
+import calculos as calc               # traz com um apelido
+```
+
+O primeiro, `import calculos`, é o que mais uso, porque o sobrenome deixa a origem explícita. O segundo é prático quando uso uma função o tempo todo, mas tem um risco: se dois módulos tiverem funções com o mesmo nome, fica difícil saber qual está valendo. O terceiro, com apelido, vejo muito em código de dados — `import pandas as pd` é quase um dialeto próprio — mas, no meu nível atual, prefiro nomes completos e claros a economizar letras.
+
+Existe ainda o `from calculos import *`, que traz tudo de uma vez sem sobrenome. Os materiais que estudo desaconselham, e entendi o porquê na prática: o arquivo fica cheio de nomes que eu não sei de onde vieram. É a caixa de ferramentas bagunçada de novo, só que agora espalhada por vários arquivos.
+
+## O detalhe que me confundiu: o que roda na importação
+
+Uma coisa me pegou de surpresa: quando importo um módulo, o Python **executa o arquivo inteiro** uma vez, de cima a baixo. Se o meu `calculos.py` tivesse um `print` solto ou um teste no final, esse código rodaria toda vez que outro arquivo o importasse — mesmo que eu só quisesse uma função.
+
+A solução que aprendi é esta estrutura, que hoje reconheço em quase todo código Python que leio:
+
+```python
+def total_gastos(gastos):
+    return sum(gastos)
+
+if __name__ == "__main__":
+    # testes rápidos, só rodam quando executo este arquivo direto
+    print(total_gastos([10, 20, 30]))
+```
+
+A linha `if __name__ == "__main__":` significa, traduzindo: "só execute este trecho se este arquivo for o programa principal, não se ele foi importado por outro". Com isso, posso testar meu módulo isolado executando-o diretamente, sem poluir quem o importa. Quando entendi essa linha, vários códigos de exemplo que eu copiava sem entender finalmente fizeram sentido.
+
+## Como decidir o que vai para cada arquivo
+
+A parte difícil não é a sintaxe do `import` — é decidir a fronteira. O critério que estou praticando é o do assunto único: se eu consigo descrever o arquivo numa frase curta ("este arquivo faz as contas", "este arquivo lê e grava os dados", "este arquivo conversa com o usuário"), a divisão provavelmente está boa. Se a frase precisa de três "e também", o arquivo está acumulando assuntos.
+
+Isso conversa direto com a minha experiência anterior. Gerenciando equipes de campo, o problema nunca era falta de gente: era responsabilidade misturada, todo mundo cuidando de tudo e ninguém respondendo por nada. Separar por frente de trabalho, com limites claros, era o que fazia a operação andar. Num projeto de código, cada módulo com seu assunto é a mesma ideia — e quando algo quebra, sei em qual "equipe" procurar.
+
+Também aprendi a não exagerar para o outro lado: criar dez arquivos para um exercício de cinquenta linhas é burocracia, não organização. Nos meus estudos, a regra prática virou: começo num arquivo só e separo quando sinto a dor — quando começo a rolar a tela procurando coisas ou quando quero reaproveitar uma função em outro exercício. A separação nasce de uma necessidade real, não de uma estética.
+
+<Callout type="warning" title="Erro que já cometi">
+Dar ao meu arquivo o mesmo nome de um módulo famoso, tipo `random.py`, e depois estranhar que o `import random` parou de funcionar. O Python encontrou o meu arquivo primeiro. Nome de módulo próprio precisa ser nome que não colide com a biblioteca padrão.
+</Callout>
+
+## E os pacotes?
+
+Quando um projeto cresce, vários módulos relacionados podem morar numa pasta — isso é um pacote. Ainda estou no começo desse assunto e não vou fingir domínio: o que já fixei é o conceito, que é a mesma lógica de organização em escala maior. Arquivos agrupam funções do mesmo assunto; pastas agrupam arquivos da mesma área. Quando meus projetos de estudo pedirem, aprofundo. Por enquanto, módulos simples já resolveram a bagunça que eu tinha.
+
+## A lição que fica
+
+O `import` me ensinou algo maior que sintaxe: código bom não é o que está todo visível de uma vez, é o que está organizado em partes com nome, assunto e fronteira claros. Meu arquivo único parecia simples, mas cobrava o preço toda vez que eu precisava mudar alguma coisa.
+
+Hoje, quando começo um exercício que promete crescer, já penso em duas ou três caixas: onde ficam as contas, onde ficam os dados, onde fica a conversa com o usuário. É um hábito pequeno, treinado nos trinta minutos da noite, mas que mudou minha relação com o código: em vez de medo de mexer, eu sei onde mexer. E saber onde mexer, descobri, é metade de saber programar.
