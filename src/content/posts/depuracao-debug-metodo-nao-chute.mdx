@@ -1,0 +1,86 @@
+---
+title: "Depuração Sem Chute: O Método Que Uso Quando o Código Não Faz o Que Eu Quero"
+description: "Depurar código não é chutar até funcionar: reproduza o erro, isole a causa, crie uma hipótese e teste uma mudança por vez. Meu método de iniciante, passo a passo."
+pubDate: 2026-12-18
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["debug", "depuracao", "fundamentos", "iniciantes", "metodo"]
+image:
+  url: "https://images.unsplash.com/photo-1547658719-da2b51169166?w=1200"
+  alt: "Monitor com código aberto ao lado de um tablet sobre a mesa de trabalho"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu já passei uma noite inteira dos meus trinta minutos de estudo mudando linha atrás de linha, rodando o programa, vendo o mesmo erro e mudando outra coisa no desespero. No fim, o código "funcionou" — e eu não tinha a menor ideia do porquê. Na noite seguinte, quebrou de novo no mesmo lugar, e eu estava de volta à estaca zero, porque conserto sem entendimento não é conserto: é sorte com prazo de validade.
+
+Foi aí que percebi que depurar, o famoso *debug*, não é um talento de quem nasceu programador. É um método. E método eu conheço bem da minha vida anterior: no Exército e depois gerenciando equipes de campo em telecom, quando algo dava errado numa operação, ninguém saía trocando peças aleatoriamente. Primeiro se confirmava o problema, depois se isolava onde ele estava, só então se mexia. Estou aprendendo a fazer exatamente isso com código, e é esse passo a passo que quero compartilhar.
+
+## O erro mais comum: mudar tudo ao mesmo tempo
+
+Quando o programa não faz o que eu quero, meu primeiro impulso ainda é mexer em três lugares de uma vez: troco o nome de uma variável, ajusto uma condição e reescrevo um trecho "que parecia estranho". Se o erro some, não sei qual mudança resolveu. Se aparece um erro novo, não sei qual mudança o criou. Eu transformei um problema conhecido em três problemas desconhecidos.
+
+A regra que passei a seguir é simples de falar e difícil de obedecer: **uma mudança por vez, e testar entre elas**. É mais lento nos primeiros cinco minutos e muito mais rápido na meia hora seguinte, porque cada teste me dá uma informação limpa: ou aquela hipótese estava certa, ou não estava.
+
+<Callout type="info" title="A ideia em uma frase">
+Depurar é fazer perguntas ao programa e ouvir as respostas — não é brigar com ele até ele ceder.
+</Callout>
+
+## Passo 1: reproduzir o erro de propósito
+
+Antes de consertar qualquer coisa, eu preciso conseguir fazer o erro acontecer quando eu quiser. Se o programa falha "às vezes", meu primeiro trabalho não é corrigir: é descobrir o que diferencia as vezes que falha das vezes que funciona. Foi um número específico? Um texto vazio? Um clique rápido demais?
+
+Isso parece óbvio, mas muda tudo. Um erro que eu reproduzo é um erro que eu posso testar: mudo uma coisa, rodo de novo do mesmo jeito e vejo se o comportamento mudou. Sem reprodução confiável, cada teste vira uma aposta.
+
+Na prática, eu anoto — nem que seja num comentário temporário ou num caderno — o passo a passo mínimo: "digito 0 no campo de quantidade, clico em salvar, aparece a tela de erro". Se eu consigo repetir isso três vezes seguidas, tenho um problema investigável.
+
+## Passo 2: ler a mensagem de erro inteira
+
+Eu tinha o hábito de olhar para a tela vermelha, sentir um aperto e fechar. A mensagem de erro, porém, costuma ser a testemunha mais honesta do caso: ela diz o tipo do erro, a linha onde ele aconteceu e, muitas vezes, exatamente o que o programa esperava e o que recebeu.
+
+Hoje eu leio de baixo para cima quando há aquela pilha de chamadas (o *traceback* em Python, por exemplo): a última linha diz o que aconteceu, e as linhas acima mostram o caminho até lá. Nem sempre entendo tudo — estou estudando, e tem termo que ainda preciso pesquisar — mas quase sempre saio da leitura sabendo em qual arquivo e em qual linha começar a olhar. Isso já corta metade do desespero.
+
+## Passo 3: isolar — onde o comportamento muda?
+
+Com o erro reproduzido e a mensagem lida, a pergunta vira: em que ponto o programa deixa de se comportar como eu espero? Para responder, uso a ferramenta mais simples que existe: imprimir valores no meio do caminho.
+
+```python
+quantidade = int(input("Quantidade: "))
+print("DEBUG quantidade =", quantidade)
+total = preco * quantidade
+print("DEBUG total =", total)
+```
+
+Se `quantidade` já chega errada, o problema está antes: na entrada ou na conversão. Se ela chega certa e o `total` sai errado, o problema está na conta ou no `preco`. Cada impressão divide o território suspeito ao meio, igual a procurar um vazamento fechando registros trecho por trecho. Em pouco tempo, o "programa inteiro está quebrado" vira "esta linha específica recebe um valor diferente do que eu imaginava".
+
+Ferramentas de depuração de verdade, com pontos de parada (*breakpoints*), fazem isso de forma mais elegante, e estou aprendendo a usar as do editor. Mas o princípio é o mesmo do `print`: observar o valor real em vez de confiar no valor que eu *acho* que está lá. A maioria dos meus bugs morava exatamente nessa diferença entre o que eu imaginava e o que o programa tinha de verdade.
+
+## Passo 4: formular uma hipótese antes de mexer
+
+Antes de alterar qualquer linha, eu tento completar a frase: "Acho que o erro acontece porque ______, e se eu mudar ______, o comportamento esperado é ______." Se não consigo completar, ainda não entendi o problema — e mexer no código nesse estado é voltar ao chute.
+
+A hipótese não precisa estar certa. Ela precisa ser testável. Se eu mudo o que a hipótese manda e o erro continua igual, aprendi algo concreto: a causa não era aquela. Isso é progresso de verdade, mesmo com a tela ainda vermelha. O que não é progresso é mudar cinco coisas, ver funcionar e não saber explicar.
+
+## Passo 5: corrigir a causa, não o sintoma
+
+Quando encontro o ponto exato, aparece outra tentação: tapar o buraco do jeito mais rápido. Se um valor chega vazio onde não devia, posso simplesmente esconder o erro com um tratamento genérico — mas aí o dado errado continua circulando e vai explodir mais adiante, num lugar mais difícil de rastrear.
+
+A pergunta que tento fazer é: "por que esse valor chegou assim?" Às vezes a correção certa é na origem (validar a entrada, por exemplo), não no local onde o erro apareceu. A linha que grita nem sempre é a linha culpada; às vezes ela é só a primeira a perceber que algo veio errado de trás.
+
+## Passo 6: confirmar e proteger
+
+Depois da correção, rodo de novo o passo a passo que reproduzia o erro. Se não quebra mais, testo também os vizinhos: o caso normal continua funcionando? E os casos de borda — zero, vazio, número muito grande? Consertar um caminho quebrando outro é um clássico meu, e só o reteste pega.
+
+É aqui que os testes automatizados, assunto que estudei recentemente, entram como aliados: transformar aquele passo a passo manual num teste que roda sozinho significa que, se um dia eu reintroduzir o mesmo bug, o próprio projeto me avisa. Ainda estou no começo disso, mas já entendi o valor.
+
+<Callout type="warning" title="Armadilha que eu conheço bem">
+Se você não sabe explicar por que a correção funcionou, ela provavelmente não funcionou — só escondeu o problema. Volte um passo e entenda antes de comemorar.
+</Callout>
+
+## O que levo para a próxima noite de estudo
+
+Depuração, para mim, deixou de ser a parte vergonhosa de programar e virou a parte onde mais aprendo. Cada erro investigado com método me ensina algo sobre como a linguagem realmente se comporta, não como eu supunha que ela se comportava.
+
+O resumo que deixo colado na cabeça é este: reproduza o erro, leia a mensagem inteira, isole o ponto onde o comportamento muda, formule uma hipótese, mude uma coisa por vez e confirme com o mesmo teste que falhava antes. É o mesmo raciocínio de uma operação bem conduzida — só que, em vez de equipes e estradas, são variáveis e linhas de código. E funciona justamente porque não depende de talento: depende de disciplina, que é algo que dá para treinar trinta minutos por noite.

@@ -1,0 +1,128 @@
+---
+title: "GROUP BY no SQL: Como Resumir Mil Linhas em Cinco Respostas Úteis"
+description: "Aprenda GROUP BY em SQL para iniciantes: agrupar linhas, usar COUNT, SUM e AVG, filtrar grupos com HAVING e responder perguntas reais sobre os seus dados."
+pubDate: 2026-12-18
+sameDayOrder: 1
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["sql", "group-by", "banco-de-dados", "consultas", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=1200"
+  alt: "Notebook exibindo um painel com gráficos e indicadores resumidos"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Durante anos, meu trabalho envolveu transformar pilhas de registros em números que alguém conseguia usar para decidir: quantas ocorrências por região, quantas equipes por tipo de serviço, onde o problema se concentrava. Na época, isso era planilha, filtro e soma manual — horas de trabalho para responder perguntas simples. Estudando banco de dados, descobri que o SQL tem uma cláusula feita exatamente para esse trabalho, e ela se chama `GROUP BY`. Quando entendi, foi como descobrir que a planilha tinha um botão que eu nunca apertei.
+
+Se você já sabe fazer um `SELECT` com `WHERE` e `ORDER BY`, o `GROUP BY` é o próximo degrau natural: em vez de olhar linha por linha, você passa a olhar grupo por grupo.
+
+## O problema: linhas demais, respostas de menos
+
+Imagine uma tabela `gastos` com as colunas `categoria` e `valor`, onde cada linha é uma compra minha: mercado, transporte, mercado, lazer, transporte... Um `SELECT` comum me mostra todas as linhas, o que serve para conferir, mas não responde a pergunta que realmente importa: **quanto gastei em cada categoria?**
+
+Responder isso na mão significa separar as linhas por categoria e somar cada pilha. É exatamente esse "separar em pilhas e resumir cada uma" que o `GROUP BY` faz:
+
+```sql
+SELECT categoria, SUM(valor) AS total
+FROM gastos
+GROUP BY categoria;
+```
+
+O resultado deixa de ser uma lista de compras e vira um resumo: uma linha por categoria, com o total ao lado. Mil linhas viram cinco respostas. Para quem já passou tarde somando planilha, ver isso acontecer numa consulta de três linhas tem um efeito desproporcional.
+
+## As funções que resumem cada grupo
+
+O `GROUP BY` separa as pilhas; quem resume cada pilha são as funções de agregação. As que mais uso nos estudos são estas:
+
+- `COUNT(*)` — quantas linhas há no grupo ("quantas compras fiz em cada categoria?")
+- `SUM(valor)` — a soma ("quanto gastei no total?")
+- `AVG(valor)` — a média ("qual o valor médio das compras?")
+- `MIN(valor)` e `MAX(valor)` — o menor e o maior ("qual foi a compra mais cara de cada categoria?")
+
+Elas combinam livremente na mesma consulta:
+
+```sql
+SELECT
+  categoria,
+  COUNT(*) AS compras,
+  SUM(valor) AS total,
+  AVG(valor) AS media
+FROM gastos
+GROUP BY categoria
+ORDER BY total DESC;
+```
+
+Agora cada categoria vem com quantidade, total e média, ordenada da que mais pesou para a que menos pesou. Isso é, literalmente, o relatório que eu montava manualmente — só que instantâneo e sem erro de soma.
+
+<Callout type="info" title="A ideia em uma frase">
+`GROUP BY` separa as linhas em pilhas por um critério; as funções de agregação resumem cada pilha num número.
+</Callout>
+
+## A regra que mais me confundiu no começo
+
+No início, eu tentava escrever consultas assim e recebia erro sem entender:
+
+```sql
+SELECT categoria, valor, SUM(valor)
+FROM gastos
+GROUP BY categoria;
+```
+
+O problema: depois de agrupar, cada categoria vira **uma** linha de resultado — mas qual `valor` individual deveria aparecer, se a categoria tem cinquenta compras com valores diferentes? O banco se recusa a chutar, e com razão. A regra que aprendi é: tudo o que aparece no `SELECT` ou está no `GROUP BY` (o critério da pilha) ou está dentro de uma função de agregação (o resumo da pilha). Qualquer outra coluna fica ambígua, e ambiguidade em relatório é exatamente o que a gente quer evitar.
+
+Entender essa regra também esclareceu o que o `GROUP BY` não é: ele não é um filtro nem uma ordenação. Ele muda o nível da pergunta, de "cada linha" para "cada grupo".
+
+## WHERE filtra linhas, HAVING filtra grupos
+
+Outra confusão clássica minha: tentar filtrar o resultado agrupado usando `WHERE`. Por exemplo, "só quero categorias onde gastei mais de 500 no total":
+
+```sql
+SELECT categoria, SUM(valor) AS total
+FROM gastos
+GROUP BY categoria
+HAVING SUM(valor) > 500;
+```
+
+O `WHERE` atua **antes** do agrupamento, linha por linha — serve para coisas como "considere só os gastos deste mês". O `HAVING` atua **depois**, sobre os grupos já resumidos — serve para "só mostre grupos cujo total passou de 500". Os dois podem coexistir na mesma consulta, cada um no seu momento:
+
+```sql
+SELECT categoria, SUM(valor) AS total
+FROM gastos
+WHERE data >= '2026-12-01'
+GROUP BY categoria
+HAVING SUM(valor) > 500
+ORDER BY total DESC;
+```
+
+Lendo em voz alta, a consulta conta uma história: pegue os gastos de dezembro em diante, separe por categoria, some cada pilha, fique só com as pilhas acima de 500 e ordene da maior para a menor. Quando passei a ler SQL como uma sequência de etapas — filtrar, agrupar, resumir, filtrar grupos, ordenar — as consultas pararam de parecer feitiço.
+
+## Agrupando por mais de uma coluna
+
+O critério da pilha pode ter mais de uma coluna. Se minha tabela também tiver uma coluna `mes`, posso agrupar por mês e categoria ao mesmo tempo e ver a evolução de cada categoria ao longo do tempo:
+
+```sql
+SELECT mes, categoria, SUM(valor) AS total
+FROM gastos
+GROUP BY mes, categoria
+ORDER BY mes, total DESC;
+```
+
+Cada combinação de mês e categoria vira uma pilha própria. É o mesmo raciocínio dos relatórios que eu fazia por região e por tipo de ocorrência: dois critérios cruzados, um resumo por cruzamento. A ferramenta muda; a pergunta de gestão é a mesma que eu já fazia antes de saber programar — e perceber isso me deu confiança de que minha experiência anterior não é peso morto na transição de carreira, é repertório.
+
+<Callout type="warning" title="Cuidado com a média enganosa">
+`AVG` sobre poucos registros pode mentir: uma categoria com uma única compra cara parece "a mais cara em média". Por isso gosto de mostrar `COUNT(*)` ao lado da média — número sem contexto é convite para decisão errada.
+</Callout>
+
+## Um exercício para fixar de verdade
+
+O que mais me ajudou a fixar o `GROUP BY` não foi reler a sintaxe: foi pegar perguntas reais e traduzi-las. Se você quiser praticar do mesmo jeito, monte uma tabelinha qualquer — pode ser de gastos, de horas de estudo por matéria ou de treinos por semana — e responda, só com consultas: qual grupo tem mais registros? Qual tem a maior soma? Qual tem a maior média, e quantos registros sustentam essa média? Quais grupos passam de um determinado total?
+
+Cada pergunta dessas usa uma combinação que apareceu neste post: agrupar, contar, somar, tirar média, filtrar com `HAVING`, ordenar. Quando as quatro respostas saírem sem você consultar anotação nenhuma, o conceito deixou de ser teoria. E o melhor: você vai começar a enxergar perguntas de agrupamento em todo lugar — porque, no fundo, quase toda decisão boa começa com "resuma isso para mim por categoria".
+
+## A lição que fica
+
+O `GROUP BY` me ensinou que banco de dados não serve só para guardar linhas: serve para responder perguntas sobre elas. Guardar é o começo; resumir bem é onde o dado vira decisão.
+
+Se você está estudando SQL como eu, nos intervalos da vida real, minha sugestão prática é pegar uma tabela qualquer — seus gastos, seus estudos, qualquer lista sua — e fazer três perguntas de resumo: quantos por grupo, soma por grupo, média por grupo. Quando as respostas saírem em segundos, você vai entender por que essa cláusula virou uma das minhas favoritas. E vai olhar para as planilhas antigas com um misto de respeito e alívio.

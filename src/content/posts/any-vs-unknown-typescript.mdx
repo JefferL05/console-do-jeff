@@ -1,0 +1,105 @@
+---
+title: "any vs unknown no TypeScript: A Diferença Entre 'Confia em Mim' e 'Prove Primeiro'"
+description: "Entenda a diferença entre any e unknown no TypeScript: por que any desliga a proteção de tipos, como unknown obriga a verificar antes de usar e quando cada um faz sentido."
+pubDate: 2026-12-18
+sameDayOrder: 0
+author: "Jeff"
+category: "TypeScript"
+tags: ["typescript", "any", "unknown", "tipos", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?w=1200"
+  alt: "Pessoa escrevendo em um caderno ao lado de um notebook e uma xícara de café"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Quando comecei a estudar TypeScript, encontrei um atalho tentador: sempre que o editor reclamava de um tipo, eu escrevia `any` e o erro sumia. Era mágico. Também era uma armadilha — porque o erro não tinha sido resolvido, tinha sido silenciado. O programa continuava tão frágil quanto antes, só que agora sem o alarme que me avisava.
+
+Foi só depois, estudando com mais calma, que conheci o irmão responsável do `any`: o `unknown`. Os dois falam de valores cujo tipo a gente não conhece, mas tratam esse desconhecimento de jeitos opostos. Entender a diferença foi um daqueles momentos em que o TypeScript deixou de parecer burocracia e passou a parecer o que ele é: uma ferramenta de proteção.
+
+## O que o any realmente faz
+
+Declarar uma variável como `any` é dizer ao TypeScript: "desliga a conferência aqui, confia em mim". A partir daí, vale tudo — chamar método que talvez não exista, somar com número, acessar propriedade inventada — e o editor não reclama de nada:
+
+```typescript
+let dado: any = "texto";
+dado.toUpperCase();   // ok, é texto
+dado = 42;
+dado.toUpperCase();   // o editor não reclama... mas quebra ao rodar
+```
+
+O problema aparece na segunda parte: `42` não tem `toUpperCase`, e o erro só surge quando o programa roda, na frente de quem estiver usando. Eu tinha trocado um aviso antecipado, gratuito, no editor, por uma falha em produção. É como desligar o alarme de incêndio porque ele apita: o silêncio é confortável até o dia em que não é.
+
+Não estou dizendo que `any` nunca tenha lugar — em migração de código antigo ou em situações muito específicas, ele pode ser uma ponte temporária. Mas, nos meus estudos, passei a tratá-lo como placa de "trecho sem proteção": se aparece, precisa de um motivo consciente, não de preguiça de pensar no tipo.
+
+## O unknown: não sei o que é, então vou verificar
+
+O `unknown` parte da mesma honestidade — "eu não sei o tipo deste valor" — mas tira a conclusão oposta: **justamente por não saber, não posso usar antes de verificar**. O editor bloqueia qualquer operação até eu provar o que o valor é:
+
+```typescript
+let dado: unknown = "texto";
+// dado.toUpperCase();  // erro: ainda não sabemos se é texto
+
+if (typeof dado === "string") {
+  dado.toUpperCase();    // agora sim: dentro deste bloco, é texto
+}
+```
+
+Repare no que aconteceu: a verificação com `typeof` não é um ritual vazio. Dentro do `if`, o TypeScript sabe que `dado` é uma string e libera os métodos de string com segurança. Fora dele, continua proibido. O `unknown` me obriga a transformar "acho que é texto" em "verifiquei que é texto" — e essa é exatamente a diferença entre torcer e garantir.
+
+<Callout type="info" title="A ideia em uma frase">
+`any` diz "confia em mim e não confere nada". `unknown` diz "não sei o que é, então prove antes de usar". Um remove a proteção; o outro exige a verificação.
+</Callout>
+
+## Onde o unknown aparece na vida real
+
+O cenário mais comum, e o que mais fez sentido para mim, é dado que vem de fora do programa: resposta de uma API, leitura de um arquivo, algo que o usuário digitou. Eu posso *esperar* que a API devolva um objeto com nome e idade, mas expectativa não é garantia — o servidor pode mudar, a rede pode devolver um erro em outro formato, um campo pode vir vazio.
+
+Com `any`, eu uso a resposta direto e descubro o problema quando a tela quebra. Com `unknown`, sou forçado a conferir a estrutura antes de usar, e o código fica honesto sobre o risco:
+
+```typescript
+function mostrarNome(resposta: unknown) {
+  if (
+    typeof resposta === "object" &&
+    resposta !== null &&
+    "nome" in resposta
+  ) {
+    console.log("Nome recebido:", (resposta as { nome: unknown }).nome);
+  } else {
+    console.log("Resposta em formato inesperado");
+  }
+}
+```
+
+Ainda estou praticando esse tipo de verificação e sei que existem formas mais elegantes, com funções validadoras e bibliotecas próprias para isso. Mas o princípio já vale por si: dado externo entra como `unknown`, é verificado na fronteira e só então circula pelo programa com tipo conhecido. É o mesmo raciocínio de uma portaria bem feita: confere-se na entrada para não precisar desconfiar em cada sala.
+
+## E o never, que sempre aparece junto?
+
+Estudando o assunto, esbarrei num terceiro nome que costuma ser citado na mesma conversa: `never`, o tipo do que nunca acontece — por exemplo, uma função que sempre lança erro e nunca retorna, ou o caso impossível depois de tratar todas as opções de uma union. Ainda não uso `never` no dia a dia dos meus exercícios, e não vou fingir que domino. Registro aqui só para você não estranhar quando ele aparecer: se `unknown` é "pode ser qualquer coisa", `never` é o oposto, "não pode ser nada". Quando meus estudos chegarem lá com calma, ele ganha o próprio post.
+
+## Minha regra prática de iniciante
+
+Depois de quebrar a cara algumas vezes com `any` silencioso, adotei uma regra simples para os meus projetos de estudo:
+
+- **Chegou de fora ou não sei o tipo?** Começa como `unknown` e eu verifico antes de usar.
+- **Sei o tipo?** Declaro o tipo de verdade — string, number, uma interface — em vez de qualquer atalho.
+- **`any` só com motivo escrito**, nem que seja num comentário explicando por quê e até quando. Se não consigo justificar, é preguiça disfarçada.
+
+Essa regra conversa com algo que aprendi fora da programação: em operação de campo, o relatório que diz "não confirmado" é muito mais útil que o que inventa uma confirmação. O `unknown` é o "não confirmado" do TypeScript — ele não finge saber, e por isso mesmo protege. O `any` é a confirmação inventada: confortável no papel, perigosa no terreno.
+
+<Callout type="warning" title="O erro some, o problema fica">
+Toda vez que `any` fizer um erro desaparecer instantaneamente, desconfie. Você não corrigiu o código; você desligou o aviso. Pergunte-se o que o editor estava tentando te dizer.
+</Callout>
+
+## Como verificar sem virar um emaranhado
+
+No começo, minhas verificações de `unknown` viravam uma escada de `if` dentro de `if`, difícil de ler. O que os materiais de estudo me ensinaram — e estou praticando — é separar a verificação numa função própria, com nome claro, que responde sim ou não: "isto é um usuário válido?", "isto é uma lista de números?". O restante do código só usa o valor depois que essa função aprovou.
+
+Essa separação tem um benefício extra: quando o formato do dado externo muda, existe um único lugar para ajustar a conferência, em vez de caçar verificações espalhadas pelo projeto. É a portaria de novo: um posto de conferência bem definido vale mais que dez conferências improvisadas. Ainda não faço isso com elegância, mas já faço com intenção — e intenção, nessa fase do aprendizado, é o que separa o código que eu entendo do código que eu só copiei.
+
+## A lição que fica
+
+Aprender TypeScript, para mim, tem sido aprender a valorizar os avisos em vez de silenciá-los. O `any` promete velocidade e cobra em fragilidade; o `unknown` cobra uma verificação e entrega confiança. Para quem está construindo base — estudando trinta minutos por noite, sem pressa de fingir senioridade — a segunda troca é muito melhor.
+
+Da próxima vez que o editor reclamar de um tipo desconhecido, experimente trocar o reflexo do `any` pela pergunta do `unknown`: "o que eu preciso verificar para usar isso com segurança?" Essa pergunta, repetida muitas vezes, é praticamente um curso de programação em miniatura.
