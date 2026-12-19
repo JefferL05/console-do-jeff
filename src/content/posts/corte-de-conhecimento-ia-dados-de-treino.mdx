@@ -1,0 +1,65 @@
+---
+title: "Corte de Conhecimento: Por Que a IA Não Sabe o Que Aconteceu Ontem"
+description: "Entenda o que é a data de corte de conhecimento de um modelo de IA, como o treinamento congela o que ele sabe e por que conferir datas é essencial ao usar IA nos estudos."
+pubDate: 2026-12-19
+sameDayOrder: 1
+author: "Jeff"
+category: "IA"
+tags: ["ia", "llm", "treinamento", "corte-de-conhecimento", "estudos"]
+image:
+  url: "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?w=1200"
+  alt: "Estantes de biblioteca antiga cheias de livros encadernados de outras épocas"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Um dia desses, estudando à noite, perguntei para uma IA sobre uma novidade recente de uma biblioteca que eu estava usando — e ela respondeu com total confiança, citando uma versão que já não era a atual e um jeito de fazer as coisas que tinha mudado meses antes. Não era mentira por maldade. Era algo mais simples e mais importante de entender: para aquele modelo, o mundo tinha parado numa certa data. Depois daquela data, nada aconteceu.
+
+Esse limite tem nome: **data de corte de conhecimento** (em inglês, *knowledge cutoff*). Entender o que ele é mudou o jeito que eu uso IA nos estudos — e, principalmente, o jeito que eu confio (ou não) nas respostas dela.
+
+## Como um modelo "aprende" — e por que o aprendizado congela
+
+Para entender o corte, primeiro precisei entender, pelo menos por cima, como um modelo de linguagem é feito. Ele não nasce sabendo. Ele passa por um treinamento: é exposto a uma quantidade gigantesca de texto — livros, artigos, código, páginas da web — coletado até um certo momento. Durante esse treinamento, ele ajusta bilhões de parâmetros internos, que são, de forma bem simplificada, os "pesos" que guardam os padrões do que ele leu.
+
+Quando o treinamento termina, esses pesos ficam congelados. O modelo que chega até você é uma fotografia daquele conhecimento, tirada no fim do processo. Ele não continua aprendendo com as conversas, não lê as notícias da manhã, não percebe que uma biblioteca lançou versão nova. A data de corte é, em geral, a data até onde vai o material usado no treinamento: tudo que aconteceu depois dela simplesmente não estava nos livros que ele estudou.
+
+A analogia que me ajudou foi a de uma enciclopédia impressa. Uma enciclopédia de 2020 pode ser excelente, bem escrita e confiável sobre quase tudo — mas ela não sabe quem ganhou o campeonato de 2024, nem conhece a palavra que virou moda em 2023. Não é defeito da enciclopédia; é a natureza dela. O modelo de IA é uma enciclopédia que conversa: responde com fluência sobre o que estava no acervo, e o acervo tem data de fechamento.
+
+<Callout type="info" title="A ideia em uma frase">
+A data de corte é o dia em que a "biblioteca" do modelo fechou para treinamento. Depois dela, para o modelo, o mundo não aconteceu — a menos que alguém traga a informação nova para a conversa.
+</Callout>
+
+## O perigo não é o limite — é a confiança
+
+Se o modelo dissesse "isso aconteceu depois do meu corte, não sei", o limite seria fácil de administrar. O problema, que já explorei aqui no blog ao falar de alucinação, é que muitas vezes ele não diz. Ele completa a resposta com o padrão mais provável a partir do que estudou, e entrega com a mesma fluência e confiança de quando está certo.
+
+Na prática, isso aparece em situações bem concretas dos meus estudos. Pergunto sobre a sintaxe atual de um framework e recebo o jeito de duas versões atrás. Pergunto o preço de um serviço e recebo um valor antigo, dito como se fosse o de hoje. Pergunto sobre uma lei ou regra que mudou e recebo a versão anterior, sem nenhum aviso de que pode ter mudado. Em todos esses casos, a resposta não é "burra" — ela é coerente com um mundo que existiu. Só não é o mundo de hoje.
+
+Foi aí que caiu outra ficha: quanto mais a pergunta depende de data, menos eu posso confiar na resposta crua. Perguntas atemporais — como funciona uma fila, o que é uma função, por que o céu é azul — o corte não atrapalha. Perguntas com prazo de validade — versões, preços, notícias, regras vigentes, "qual é o melhor X hoje" — exigem conferência fora do modelo.
+
+## As três saídas que uso hoje
+
+Depois de tropeçar algumas vezes, organizei meu uso da IA em três hábitos simples.
+
+O primeiro é **perguntar a data de corte quando o assunto é recente**. Muitos modelos informam até quando vai o conhecimento deles. Sabendo a data, eu sei onde termina o acervo e onde começa o território em que preciso conferir por fora.
+
+O segundo é **trazer a informação nova para a conversa**. Se eu colo no prompt o trecho da documentação atual, o erro que apareceu na minha tela ou a notícia recente, o modelo passa a trabalhar com aquele material — ele não aprendeu de forma permanente, mas usa o que está na conversa. É a diferença entre perguntar para a enciclopédia e mostrar a página do jornal de hoje para ela comentar. Nos estudos de programação, esse hábito vale ouro: em vez de perguntar "como funciona tal função na versão nova?", eu colo o trecho da documentação da versão nova e peço ajuda a partir dele.
+
+O terceiro é **conferir na fonte o que tem data**. Versão de biblioteca, eu confiro na documentação oficial. Preço, na página do serviço. Regra ou lei, na fonte oficial. A IA continua útil para explicar, resumir e comparar — mas o fato com data de validade eu confirmo onde ele nasce. Isso me lembra o tempo de operação: relatório de campo era ótimo para entender a situação, mas número que ia para decisão eu conferia no sistema, na fonte. Confiança sem conferência, em qualquer área, é só torcida bem vestida.
+
+<Callout type="warning" title="Cuidado com a pergunta disfarçada">
+Nem sempre a pergunta parece ter data. "Qual biblioteca devo usar para X?" parece atemporal, mas a resposta depende do estado atual do ecossistema. Se a recomendação pode ter envelhecido, trate como pergunta com prazo de validade e confira.
+</Callout>
+
+## E as IAs que pesquisam na web?
+
+Vale registrar que alguns produtos de IA hoje combinam o modelo com busca na internet: antes de responder, eles consultam páginas atuais e usam esse material na resposta. Isso reduz bastante o problema do corte para fatos recentes — é, no fundo, automatizar o meu segundo hábito, o de trazer informação nova para a conversa.
+
+Mesmo assim, eu mantenho a conferência na fonte para o que é importante. A busca pode trazer página desatualizada, resumir errado ou citar fonte fraca. A ferramenta melhora, mas a responsabilidade de conferir o que vou usar continua sendo minha. Ainda estou aprendendo a usar essas ferramentas, e prefiro pecar pelo excesso de conferência do que entregar um trabalho baseado numa versão que já não existe.
+
+## Para fechar
+
+A data de corte de conhecimento não é um defeito escondido da IA; é uma característica do jeito que ela é construída. O modelo é uma fotografia muito bem tirada do conhecimento até certa data — nítida, detalhada, e parada no tempo. Quem usa bem é quem sabe a data da fotografia.
+
+Para quem estuda como eu, a lição prática é simples: use a IA sem medo para aprender conceitos, que não vencem; desconfie com carinho de respostas sobre o presente, que vencem rápido; e, quando o assunto tiver data, traga a informação atual para a conversa ou confira na fonte. A enciclopédia que conversa é uma companheira de estudo incrível — desde que você lembre em que ano ela foi impressa.

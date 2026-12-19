@@ -1,0 +1,134 @@
+---
+title: "Context API no React: Acabando com o Recado Que Passa de Mão em Mão"
+description: "Entenda o que é prop drilling no React e como a Context API resolve o compartilhamento de dados entre componentes, com exemplo de tema claro e escuro passo a passo."
+pubDate: 2026-12-19
+sameDayOrder: 2
+author: "Jeff"
+category: "React"
+tags: ["react", "context-api", "props", "componentes", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1200"
+  alt: "Equipe trabalhando junta ao redor de uma mesa com notebooks, compartilhando o mesmo espaço"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Quem já trabalhou em empresa grande conhece a cena: você precisa de uma informação que está com o gerente, mas não pode falar direto com ele. O recado passa pelo supervisor, que passa pelo coordenador, que passa pelo líder da equipe, até chegar em você — geralmente já um pouco distorcido pelo caminho. Eu vivi isso gerenciando equipes de campo, e demorei para perceber que, nos meus estudos de React, eu estava recriando exatamente esse problema dentro do código. O nome dele é *prop drilling*, e a solução que o React oferece se chama Context API.
+
+## O problema: a prop que só está de passagem
+
+No React, o jeito padrão de um componente pai passar dados para um filho é pelas props — já escrevi sobre isso aqui no blog. Funciona muito bem quando o filho é quem realmente usa o dado. O problema aparece quando quem precisa do dado está lá embaixo, vários níveis abaixo na árvore de componentes.
+
+Imagina um aplicativo com tema claro e escuro. O componente principal guarda o tema atual. Quem precisa saber o tema é um botão lá no fundo da tela. Para o dado chegar até ele só com props, cada componente do caminho precisa receber o tema e repassar adiante, mesmo sem usar para nada:
+
+```jsx
+function App() {
+  const tema = "escuro";
+  return <Pagina tema={tema} />;
+}
+
+function Pagina({ tema }) {
+  // Pagina não usa o tema, só repassa
+  return <BarraLateral tema={tema} />;
+}
+
+function BarraLateral({ tema }) {
+  // BarraLateral também não usa, só repassa
+  return <BotaoTema tema={tema} />;
+}
+
+function BotaoTema({ tema }) {
+  return <button>Tema atual: {tema}</button>;
+}
+```
+
+`Pagina` e `BarraLateral` viraram mensageiros: recebem um recado que não é para elas e passam adiante. Isso é o prop drilling — "perfurar" a árvore com props. Com três níveis, é só chato. Com oito níveis e cinco dados diferentes passando, vira um pesadelo: mudar o nome de uma prop exige caçar todos os intermediários, e ler um componente significa decifrar quais props são dele e quais estão só de passagem.
+
+## A ideia do Context: um mural na parede da sala
+
+A Context API resolve isso mudando o modelo mental. Em vez de passar o recado de mão em mão, você coloca a informação num mural na parede da sala: quem está na sala e precisa da informação, olha direto para o mural. Quem não precisa, nem percebe que o mural existe.
+
+No React, esse mural tem três peças. Primeiro, você cria o contexto. Segundo, um componente chamado Provider "pendura o mural" envolvendo a parte da árvore que deve ter acesso, e coloca o valor nele. Terceiro, qualquer componente dentro dessa área lê o valor direto com o hook `useContext`, sem intermediários:
+
+```jsx
+import { createContext, useContext } from "react";
+
+// 1. Cria o contexto (o mural)
+const TemaContext = createContext("claro");
+
+function App() {
+  const tema = "escuro";
+  return (
+    // 2. O Provider disponibiliza o valor para tudo que está dentro
+    <TemaContext.Provider value={tema}>
+      <Pagina />
+    </TemaContext.Provider>
+  );
+}
+
+function Pagina() {
+  // Não recebe nem repassa nada
+  return <BarraLateral />;
+}
+
+function BarraLateral() {
+  return <BotaoTema />;
+}
+
+function BotaoTema() {
+  // 3. Lê direto do mural, sem intermediários
+  const tema = useContext(TemaContext);
+  return <button>Tema atual: {tema}</button>;
+}
+```
+
+Repare no que sumiu: `Pagina` e `BarraLateral` voltaram a cuidar só do trabalho delas. O botão, que é quem usa o dado, busca direto na fonte. Se amanhã eu reorganizar a árvore e colocar o botão em outro lugar (desde que dentro do Provider), nada quebra — não existe mais uma cadeia de repasses para refazer.
+
+<Callout type="info" title="A ideia em uma frase">
+Prop drilling é recado passando de mão em mão por quem não precisa dele. Context é o mural na parede: quem precisa, lê direto da fonte.
+</Callout>
+
+## Quando o Context é a ferramenta certa — e quando não é
+
+Estudando, eu quase caí no extremo oposto: achar que Context resolve tudo e jogar todos os dados lá dentro. Não resolve, e entender o limite foi tão importante quanto entender o uso.
+
+O Context brilha com dados que são realmente globais para uma área do aplicativo e mudam pouco: tema claro/escuro, usuário logado, idioma da interface. São informações que muitos componentes distantes precisam ler, e que não faria sentido passar de mão em mão.
+
+Já para dados locais — o texto de um campo de formulário, se um menu específico está aberto — props e estado no componente continuam sendo o caminho certo. Colocar tudo no Context cria um mural gigante onde qualquer mudança obriga todo mundo que lê o mural a se atualizar, mesmo quem só se importa com um pedacinho. Além disso, componente que lê do Context fica acoplado àquele mural: ele só funciona dentro do Provider, o que pode dificultar reaproveitar o componente em outro lugar.
+
+A pergunta que passei a fazer é a mesma que eu fazia na operação: **essa informação é para a sala toda ou é um recado entre duas pessoas?** Se é para a sala toda — tema, usuário logado, idioma — vai para o mural. Se é entre pai e filho, prop resolve com simplicidade, e simplicidade é uma qualidade, não um defeito.
+
+## Um passo além: o Provider que guarda o estado
+
+Nos exemplos acima, o valor do contexto era fixo. Na prática, o padrão mais comum é o Provider guardar o estado com `useState` e disponibilizar tanto o valor quanto a função para mudá-lo. Assim, o botão de tema não só lê o tema atual como também consegue alternar:
+
+```jsx
+import { useState } from "react";
+
+function TemaProvider({ children }) {
+  const [tema, setTema] = useState("claro");
+
+  function alternarTema() {
+    setTema(tema === "claro" ? "escuro" : "claro");
+  }
+
+  return (
+    <TemaContext.Provider value={{ tema, alternarTema }}>
+      {children}
+    </TemaContext.Provider>
+  );
+}
+```
+
+Esse padrão — um componente Provider que concentra o estado e oferece valor e ações — é a base de muita coisa que vejo nos projetos de estudo. Ainda estou praticando e sei que existem bibliotecas inteiras dedicadas a gerenciar estado global em aplicações grandes. Mas, para o tamanho dos meus projetos atuais, o Context que já vem no React resolve sem instalar nada, e entender ele primeiro me dá base para avaliar qualquer biblioteca depois com critério, em vez de adotar por moda.
+
+<Callout type="warning" title="Erro comum de iniciante (eu cometi)">
+Esquecer de envolver a árvore com o Provider e estranhar que o `useContext` devolve o valor padrão (no exemplo, "claro") em vez do valor esperado. Se o dado parece "congelado" no padrão, confira se o componente está mesmo dentro do Provider.
+</Callout>
+
+## Para fechar
+
+Prop drilling não é erro de quem está aprendendo; é o caminho natural até o aplicativo crescer e o recado começar a passar por gente demais. Reconhecer o sintoma — componentes recebendo props que não usam, só repassam — já é metade da solução. A outra metade é lembrar que o React tem um mural: crie o contexto, pendure o Provider, leia com `useContext`.
+
+Na operação de campo, o dia em que colocamos as informações da escala num quadro visível para toda a equipe, metade das ligações de "qual é meu horário amanhã?" simplesmente acabou. No React, o efeito é parecido: quando a informação certa está no mural certo, o código para de gastar energia passando recado e volta a cuidar do que importa.

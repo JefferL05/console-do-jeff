@@ -1,0 +1,115 @@
+---
+title: "Decoradores em Python: Embrulhar uma Função Sem Mexer Nela"
+description: "O que são decoradores em Python, como o símbolo @ funciona por baixo dos panos e como criar o seu primeiro decorador para medir tempo e registrar chamadas, passo a passo."
+pubDate: 2026-12-19
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "decoradores", "funcoes", "iniciantes", "estudos"]
+image:
+  url: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=1200"
+  alt: "Caixa de presente rosa embrulhada com fita dourada sobre fundo claro"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Durante muito tempo, toda vez que eu via um `@` em cima de uma função em código Python, eu fazia o que muita gente faz: copiava, colava, funcionava, e eu seguia a vida sem entender. Era como apertar um botão sem saber o que ele liga. Nos meus estudos noturnos, decidi finalmente abrir essa caixa-preta — e descobri que decorador é uma daquelas ideias que parecem mágica até você ver o truque, e depois parecem óbvias.
+
+A analogia que fez sentido para mim foi a do embrulho de presente. O presente é a sua função: ela continua sendo exatamente o que era, com o mesmo conteúdo. O papel de presente, a fita e o laço são o decorador: eles envolvem o presente e adicionam algo por fora — uma apresentação, um cuidado extra — sem alterar o que está dentro da caixa. Quando você entrega, a pessoa recebe o pacote completo: embrulho mais presente.
+
+## Antes do decorador: função é um valor como outro qualquer
+
+Para entender decorador, primeiro precisei aceitar uma ideia que no começo me estranhou: em Python, função é um valor, igual a um número ou um texto. Você pode guardar uma função numa variável, passar uma função como argumento para outra função e até devolver uma função de dentro de outra:
+
+```python
+def cumprimentar():
+    return "Olá!"
+
+acao = cumprimentar      # sem parênteses: guarda a função, não executa
+print(acao())            # Olá!
+```
+
+Repare na diferença: `cumprimentar()` com parênteses executa a função. `cumprimentar` sem parênteses é a função em si, como um objeto que posso entregar para outra pessoa — ou para outra função. É essa flexibilidade que torna o decorador possível. Sem ela, não teria como "embrulhar" nada.
+
+## O decorador mais simples que existe
+
+Um decorador é, no fundo, uma função que recebe outra função, cria uma função nova que faz algo antes ou depois de chamar a original, e devolve essa função nova. Olha o esqueleto:
+
+```python
+def meu_decorador(funcao_original):
+    def funcao_embrulhada():
+        print("Antes de executar")
+        funcao_original()
+        print("Depois de executar")
+    return funcao_embrulhada
+
+def dizer_ola():
+    print("Olá, mundo!")
+
+dizer_ola = meu_decorador(dizer_ola)  # embrulha
+dizer_ola()
+```
+
+Rodando isso, a saída é "Antes de executar", "Olá, mundo!", "Depois de executar". A função `dizer_ola` original não mudou uma linha sequer. Quem mudou foi o que acontece em volta dela. É o embrulho fazendo o trabalho dele: algo antes de abrir a caixa, algo depois.
+
+E o famoso `@`? Ele é só um atalho de escrita para essa última parte. Escrever assim:
+
+```python
+@meu_decorador
+def dizer_ola():
+    print("Olá, mundo!")
+```
+
+...é exatamente o mesmo que escrever `dizer_ola = meu_decorador(dizer_ola)` depois da definição. Nada de mágica: o `@` é açúcar sintático, um jeito curto de dizer "embrulha essa função com aquele decorador". Quando entendi isso, o `@` parou de me intimidar. Ele virou só uma etiqueta colada no embrulho dizendo quem fez o pacote.
+
+<Callout type="info" title="A ideia em uma frase">
+Decorador é uma função que recebe outra função e devolve uma versão embrulhada dela, com comportamento extra antes ou depois — sem tocar no código original.
+</Callout>
+
+## Um decorador útil de verdade: medir o tempo
+
+Exemplo de "antes e depois" é bonito, mas eu queria ver utilidade prática. O caso que mais me convenceu foi medir quanto tempo uma função demora para executar. Sem decorador, eu teria que colocar cronômetro dentro de cada função que quisesse medir, sujando o código dela com algo que não é responsabilidade dela. Com decorador, o cronômetro mora no embrulho:
+
+```python
+import time
+from functools import wraps
+
+def medir_tempo(funcao):
+    @wraps(funcao)
+    def embrulho(*args, **kwargs):
+        inicio = time.time()
+        resultado = funcao(*args, **kwargs)
+        fim = time.time()
+        print(f"{funcao.__name__} demorou {fim - inicio:.4f} segundos")
+        return resultado
+    return embrulho
+
+@medir_tempo
+def somar_ate(n):
+    return sum(range(n))
+
+print(somar_ate(1000000))
+```
+
+Dois detalhes novos aí merecem explicação, porque eu tropecei neles. O primeiro é o `*args, **kwargs`: é o jeito de o embrulho aceitar qualquer argumento que a função original aceite, sem precisar saber quais são. O embrulho recebe tudo, repassa tudo para a função original e devolve o resultado dela. Sem isso, o decorador só serviria para funções sem argumentos, o que limitaria demais.
+
+O segundo é o `@wraps(funcao)`, da biblioteca `functools`. Sem ele, a função embrulhada "perde a identidade": o nome dela passa a ser `embrulho` em vez do nome original, o que confunde mensagens de erro e ferramentas de documentação. O `wraps` copia o nome e a documentação da função original para o embrulho. É como escrever o nome do presente na etiqueta do embrulho, para ninguém se perder.
+
+## Onde isso aparece no mundo real
+
+Depois que entendi o mecanismo, comecei a reconhecer decoradores em todo lugar nos códigos que estudo. Frameworks web usam decoradores para dizer "esta função responde por esta rota do site". Bibliotecas de teste usam para marcar funções como testes. Existem decoradores prontos para repetir uma função quando ela falha, para guardar resultado em cache e não recalcular, para exigir que o usuário esteja logado antes de executar uma ação.
+
+O padrão é sempre o mesmo: um comportamento que se repete em volta de várias funções — registrar, medir, proteger, repetir — sai de dentro de cada função e vai morar num embrulho reutilizável. Na minha experiência anterior gerenciando operação, isso me lembra um checklist padrão de atendimento: em vez de cada técnico lembrar de todos os passos de abertura e fechamento do chamado, o processo embrulha o atendimento com os passos certos, e o técnico foca no problema em si. O decorador faz o mesmo com a função: ela foca no trabalho dela, e o embrulho cuida do ritual em volta.
+
+<Callout type="warning" title="O erro que eu cometi">
+No meu primeiro decorador, esqueci de devolver o resultado da função original no embrulho — faltou o `return resultado`. A função executava, mas quem chamou recebia `None`. Se o seu decorador "come" o retorno, confira essa linha primeiro.
+</Callout>
+
+## Vale a pena criar decorador próprio sendo iniciante?
+
+Sendo honesto sobre o meu momento: ainda estou estudando, e na maior parte dos meus exercícios eu não preciso criar decoradores. Mas entender como eles funcionam mudou minha leitura de código alheio. Antes, um `@` em cima da função era um mistério que eu ignorava; agora eu leio aquilo como "esta função vem embrulhada com este comportamento", e vou olhar o decorador se precisar dos detalhes.
+
+Minha sugestão prática, que foi o que eu fiz: pegue um exercício seu que já funciona, crie um decorador simples que imprime "começou" e "terminou" em volta de uma função, e rode. Depois evolua para o de medir tempo. Em vinte minutos de prática, o assunto sai do campo da mágica e vira ferramenta conhecida. E da próxima vez que você vir um `@` num tutorial, em vez de copiar no escuro, você vai saber exatamente que embrulho está sendo feito — e por quê.
+
+Um último registro de quem ainda está aprendendo: decorador não é assunto para dominar de uma vez, nem para sair usando em tudo. Ele é uma daquelas peças que fazem mais sentido com o tempo, conforme os programas crescem e os comportamentos repetidos começam a aparecer. Entender o mecanismo agora, mesmo usando pouco, já me colocou numa posição melhor para ler código, acompanhar tutoriais e reconhecer o padrão quando ele aparecer num projeto de verdade. Nos estudos, como na vida, nem tudo precisa virar prática imediata para valer a pena: algumas coisas a gente aprende primeiro para deixar de ter medo delas, e só depois para usar.
