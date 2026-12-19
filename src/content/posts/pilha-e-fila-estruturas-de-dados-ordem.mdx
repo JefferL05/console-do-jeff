@@ -1,0 +1,93 @@
+---
+title: "Pilha e Fila: Duas Estruturas de Dados Que Você Já Usa Todo Dia Sem Saber"
+description: "Entenda pilha e fila, duas estruturas de dados fundamentais: LIFO e FIFO explicados com exemplos do dia a dia, código em Python e onde cada uma aparece nos programas reais."
+pubDate: 2026-12-19
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["fundamentos", "estruturas-de-dados", "pilha", "fila", "python", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=1200"
+  alt: "Pilha de livros empilhados um sobre o outro sobre uma mesa"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Tem conceito de programação que parece difícil só porque o nome veio em inglês e o professor desenhou um diagrama complicado no quadro. Pilha e fila não são esse caso — ou melhor, são o contrário: são dois dos conceitos mais simples da computação, e você já usa os dois todos os dias, só nunca tinha parado para dar nome a eles.
+
+Eu percebi isso estudando estruturas de dados à noite, naqueles meus 30 minutos de estudo depois do expediente. O material falava de "LIFO" e "FIFO", siglas que soam como código de aeroporto. Aí eu olhei para a mesa do meu lado, onde tinha uma pilha de papéis e anotações dos estudos, e a ficha caiu: a pilha da mesa e a fila do banco são exatamente as estruturas que o livro estava descrevendo. Só faltava traduzir.
+
+## A pilha: o último que entra é o primeiro que sai
+
+Pensa numa pilha de pratos na pia depois do almoço de domingo. Você vai colocando um prato sobre o outro. Quando chega a hora de lavar — ou de pegar um prato limpo — você pega o de cima, que foi o último colocado. Não dá para puxar o prato do meio sem derrubar tudo. Essa é a regra da pilha: **o último que entra é o primeiro que sai**. Em inglês, LIFO: *Last In, First Out*.
+
+Na programação, a pilha tem basicamente duas operações: empilhar (colocar no topo) e desempilhar (tirar do topo). Em Python, dá para simular com uma lista comum, usando `append` para empilhar e `pop` para desempilhar:
+
+```python
+pilha = []
+
+pilha.append("primeiro papel")   # empilha
+pilha.append("segundo papel")
+pilha.append("terceiro papel")
+
+print(pilha.pop())  # terceiro papel — o último que entrou
+print(pilha.pop())  # segundo papel
+print(pilha)        # sobrou só o primeiro
+```
+
+Repare que eu nunca acesso o meio da pilha. É sempre o topo. Essa limitação, que parece defeito, é justamente o que torna a pilha útil: ela impõe uma ordem, e essa ordem resolve problemas reais.
+
+O exemplo mais famoso é o botão "desfazer" de qualquer editor de texto. Cada ação que você faz entra numa pilha. Apertou Ctrl+Z? O programa desempilha a última ação e desfaz. Apertou de novo? Desfaz a anterior. É a pilha de pratos funcionando dentro do computador. Outro exemplo que me impressionou: quando um programa chama uma função dentro de outra função, o computador usa uma pilha para lembrar onde voltar. Cada chamada entra na pilha; quando a função termina, ela sai e o programa continua de onde tinha parado. Se essa pilha crescer sem parar — por exemplo, uma função que chama a si mesma sem nunca parar — acontece o famoso erro *stack overflow*, que nada mais é do que "a pilha transbordou".
+
+<Callout type="info" title="A ideia em uma frase">
+Pilha é a pilha de pratos: você só mexe no topo, e o último item colocado é o primeiro a sair (LIFO).
+</Callout>
+
+## A fila: o primeiro que chega é o primeiro atendido
+
+A fila é o oposto comportado. É a fila do banco, do caixa do mercado, da padaria no sábado de manhã: quem chega primeiro é atendido primeiro, e quem acabou de chegar vai para o fim. Em inglês, FIFO: *First In, First Out* — o primeiro que entra é o primeiro que sai.
+
+Na época em que eu gerenciava equipes de campo na telecom, a lógica da fila era o meu dia a dia sem eu saber o nome técnico: os chamados de manutenção entravam numa lista e a gente atendia na ordem de chegada, salvo urgência. Quando um chamado novo furava a fila sem critério, o cliente que estava esperando há horas ligava reclamando — e com razão. A fila existe porque ela é justa e previsível: todo mundo sabe que a sua vez vai chegar.
+
+Em código, a fila também é simples. Em Python, o jeito certo de fazer fila não é com lista comum (tirar do começo de uma lista é lento, porque todos os outros itens precisam "andar" uma posição), e sim com o `deque`, da biblioteca padrão, feito exatamente para isso:
+
+```python
+from collections import deque
+
+fila = deque()
+
+fila.append("cliente 1")   # entra no fim da fila
+fila.append("cliente 2")
+fila.append("cliente 3")
+
+print(fila.popleft())  # cliente 1 — o primeiro que chegou
+print(fila.popleft())  # cliente 2
+print(fila)            # sobrou o cliente 3, esperando a vez
+```
+
+Onde a fila aparece nos programas? Em tudo que envolve espera organizada: a fila de impressão (o primeiro documento enviado é o primeiro impresso), a fila de mensagens que um sistema processa uma a uma, a fila de tarefas que um servidor atende na ordem. Sempre que a justiça da ordem importa — ninguém fura, ninguém fica esquecido — é fila.
+
+## Pilha ou fila: como eu decido
+
+Estudando, eu criei uma pergunta simples para decidir qual usar: **o item mais recente é o mais importante, ou o mais antigo é?**
+
+Se o mais recente importa mais — desfazer a última ação, voltar para a tela anterior, terminar a tarefa que acabei de começar — é pilha. Se o mais antigo importa mais — atender quem espera há mais tempo, processar na ordem de chegada — é fila.
+
+Essa pergunta me ajudou mais do que decorar as siglas. E ela vale fora do código também. Minha lista de estudos, por exemplo, funciona melhor como fila: o tema que entrou primeiro na lista é o próximo que eu estudo, sem furar a vez por causa do assunto da moda. Já as minhas anotações de ideias funcionam como pilha: a ideia mais recente é a que está no topo, quentinha, e é nela que eu mexo primeiro. Quando percebi que eu já organizava a vida com essas duas estruturas, o conceito deixou de ser teoria e virou ferramenta.
+
+## O erro que eu cometi no começo
+
+No início dos estudos, eu achava que estrutura de dados era assunto avançado, daqueles que só aparecem em entrevista de empresa grande. Então eu pulava essa parte e ia direto para "fazer o programa funcionar" com listas para tudo. O resultado eram programas que funcionavam, mas de um jeito confuso: eu acessava itens do meio, removia de qualquer lugar, e depois não entendia por que a ordem das coisas saía embaralhada.
+
+A lição que ficou: escolher a estrutura certa não é preciosismo, é deixar a própria estrutura guardar a regra por você. Se eu uso uma pilha, fica impossível tirar o item do meio por acidente — a estrutura não deixa. Se eu uso uma fila, ninguém fura. É como na operação de campo: quando o processo é bem desenhado, a pessoa não precisa lembrar de todas as regras de cabeça, porque o processo já impede o erro mais comum. Código bom, pelo que estou aprendendo, funciona igual.
+
+<Callout type="warning" title="Cuidado com o pop em pilha vazia">
+Tentar desempilhar de uma pilha vazia (ou tirar de uma fila vazia) gera erro em Python. Antes de tirar, vale conferir se ainda tem item: `if pilha:` ou `if fila:`. É o equivalente a olhar se ainda tem prato antes de esticar a mão.
+</Callout>
+
+## Para fechar
+
+Pilha e fila são a prova de que muito do que parece "ciência da computação" é, no fundo, bom senso organizado com nome técnico. Último que entra, primeiro que sai: pilha de pratos, botão desfazer. Primeiro que chega, primeiro atendido: fila do banco, fila de impressão.
+
+Se você está estudando como eu, minha sugestão prática é: da próxima vez que escrever um programa que guarda itens para processar depois, pare dez segundos e pergunte se aquilo é uma pilha ou uma fila. Só essa pergunta já deixa o código mais claro — e, de quebra, você nunca mais olha para a pilha de pratos da pia do mesmo jeito.
