@@ -1,0 +1,115 @@
+---
+title: "Geradores em Python: yield, ou Como Entregar Um Item de Cada Vez Sem Carregar Tudo na Memória"
+description: "O que são geradores em Python, como o yield pausa e retoma uma função, a diferença para listas e return, e quando usar geradores para economizar memória."
+pubDate: 2026-12-20
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "geradores", "yield", "memoria", "iniciantes", "estudos"]
+image:
+  url: "https://images.unsplash.com/photo-1571171637578-41bc2dd41cd2?w=1200"
+  alt: "Dois monitores lado a lado exibindo código colorido em uma mesa de trabalho à noite"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Imagine que você trabalha numa cozinha e alguém pede mil marmitas. Você tem duas opções: preparar as mil de uma vez, empilhar tudo na bancada e só então começar a entregar — ou preparar uma, entregar, preparar a próxima, entregar. A primeira opção exige uma bancada gigantesca. A segunda exige só uma marmita de espaço, mas pede que você continue trabalhando enquanto entrega.
+
+Foi com essa imagem na cabeça que eu finalmente entendi os **geradores** em Python. Durante muito tempo, toda função minha que produzia vários valores montava uma lista completa e devolvia tudo de uma vez com `return`. Funciona — até a lista ficar grande demais. Gerador é a segunda opção da cozinha: a função produz um item, entrega, pausa exatamente onde estava, e só continua quando pedem o próximo.
+
+## O problema: lista pronta ocupa a bancada inteira
+
+Suponha que eu queira os quadrados dos números de 0 até um milhão. Com lista, o Python calcula todos, guarda todos na memória, e só depois eu uso o primeiro:
+
+```python
+quadrados = [n * n for n in range(1_000_000)]
+print(quadrados[0])  # usei um, mas paguei por um milhão
+```
+
+Um milhão de inteiros não derruba um computador moderno, mas a lógica é o problema: e se forem cem milhões? E se os dados vêm de um arquivo gigante, linha por linha? Carregar tudo antes de processar o primeiro item é desperdício de memória e de tempo. Nos meus projetos de estudo, onde processo listas de produtos e registros, esse desperdício aparece rápido.
+
+## yield: o return que pausa em vez de encerrar
+
+A palavra mágica é `yield`. Quando uma função contém `yield`, ela deixa de ser uma função comum e vira uma **função geradora**: chamá-la não executa o código de imediato, apenas cria um objeto gerador, pronto para entregar valores sob demanda.
+
+```python
+def quadrados_gerador(limite):
+    for n in range(limite):
+        yield n * n
+
+for q in quadrados_gerador(5):
+    print(q)  # 0, 1, 4, 9, 16 — um de cada vez
+```
+
+O comportamento é o da cozinha: cada `yield` entrega um valor e **congela** a função naquele ponto exato, com todas as variáveis guardadas. Quando o laço pede o próximo item, a função descongela e continua da linha seguinte ao `yield`, como se nunca tivesse parado. Quando o código acaba, o gerador avisa que terminou e o laço encerra naturalmente.
+
+<Callout type="info" title="return encerra, yield pausa">
+`return` entrega o resultado e mata a função. `yield` entrega um valor, pausa a função com a memória intacta e espera o próximo pedido. Essa é a diferença inteira — o resto é consequência.
+</Callout>
+
+## A economia é real: preguiça como virtude
+
+Programadores chamam isso de avaliação preguiçosa, e é um elogio. O gerador só calcula o que foi pedido. Se eu peço os três primeiros quadrados de um milhão, só três contas acontecem:
+
+```python
+gen = quadrados_gerador(1_000_000)
+print(next(gen))  # 0
+print(next(gen))  # 1
+print(next(gen))  # 4
+# os outros 999.997 nunca foram calculados
+```
+
+A função `next()` é o "próxima marmita, por favor". E note: posso até criar um gerador infinito — contar para sempre, por exemplo — porque ele nunca tenta guardar tudo; só produz quando pedem. Tente fazer isso com uma lista e o programa morre tentando montar o infinito na bancada.
+
+Outro lugar onde isso muda o jogo é leitura de arquivos grandes:
+
+```python
+def ler_linhas(caminho):
+    with open(caminho, encoding="utf-8") as arquivo:
+        for linha in arquivo:
+            yield linha.strip()
+
+for linha in ler_linhas("registros.txt"):
+    processar(linha)  # uma linha por vez, memória constante
+```
+
+Não importa se o arquivo tem dez linhas ou dez milhões: a memória ocupada é a de uma linha. Para quem já viu um script travar tentando abrir um arquivo de log gigante inteiro, isso é libertador.
+
+## Gerador não é lista: três diferenças que me pegaram
+
+Aprendendo na prática, tropecei em três comportamentos que vale registrar:
+
+**Gerador se esgota.** Depois de percorrido, ele não volta ao começo. Se eu percorrer o mesmo gerador duas vezes, a segunda passagem vem vazia, sem erro nenhum — só silêncio. Para percorrer de novo, preciso criar um gerador novo chamando a função outra vez.
+
+**Gerador não tem tamanho nem índice.** Não existe `len(gen)` nem `gen[3]`, porque os itens ainda não existem — vão sendo produzidos. Se eu preciso de acesso aleatório, lista é a ferramenta certa.
+
+**Converter para lista anula a vantagem.** `list(gerador)` força a produção de tudo de uma vez. Às vezes é o que eu quero, mas aí voltei para a bancada cheia — conscientemente, pelo menos.
+
+<Callout type="warning" title="O silêncio do gerador esgotado">
+Percorrer um gerador já consumido não levanta erro: simplesmente não produz nada. Se um laço seu "não está executando", confira se aquele gerador já foi usado antes. Já perdi um bom tempo de estudo com isso.
+</Callout>
+
+## Expressões geradoras: a versão de uma linha
+
+Assim como existem list comprehensions, existem expressões geradoras — mesma sintaxe, trocando colchetes por parênteses:
+
+```python
+soma = sum(n * n for n in range(1_000_000))
+```
+
+Aqui nenhum milhão de quadrados é guardado: cada um nasce, entra na soma e desaparece. É o tipo de detalhe que parece pequeno, mas separa código que aguenta dado grande de código que só funciona no exemplo do tutorial. Funções como `sum`, `max` e `any` combinam perfeitamente com geradores.
+
+## Quando eu uso cada um
+
+Minha regra prática, depois de alguns meses estudando Python à noite, ficou assim: se vou percorrer os itens uma única vez, em ordem, uso gerador. Se preciso do tamanho, de índices, de percorrer várias vezes ou de ordenar, uso lista. Se os dados são grandes ou vêm de um fluxo (arquivo, rede, leitura linha a linha), gerador quase sempre.
+
+Não é uma questão de um ser melhor que o outro. É a cozinha de novo: marmita sob demanda quando a entrega é imediata; bancada cheia quando você precisa enxergar tudo de uma vez para organizar. O erro é escolher sem pensar — que era exatamente o que eu fazia antes de conhecer o `yield`.
+
+## O que fica
+
+Geradores me ensinaram uma lição maior que a sintaxe: nem tudo precisa existir ao mesmo tempo. Produzir sob demanda economiza memória, permite fluxos infinitos e deixa o código mais honesto sobre o que ele realmente precisa. Para quem está em transição de carreira e estuda 30 minutos por noite, como eu, são esses conceitos — pequenos na forma, grandes no efeito — que vão construindo a base de verdade.
+
+Na próxima vez que você montar uma lista gigante só para percorrer uma vez, lembre da cozinha. Talvez uma marmita de cada vez resolva.
+
+Um exercício que recomendo para fixar: pegue uma função sua que monta uma lista e reescreva com `yield`. Depois meça a memória dos dois jeitos com uma entrada grande, usando o módulo `tracemalloc` da biblioteca padrão. Ver o número cair na tela ensina mais que qualquer explicação — inclusive a minha. Foi fazendo esse teste, numa noite de estudo, que o conceito deixou de ser teoria de tutorial e virou ferramenta que eu realmente escolho. E tem um efeito colateral bom: depois que você entende geradores, vários comportamentos do Python que pareciam estranhos — como o `range` não ocupar memória, ou a leitura de arquivo linha a linha — passam a fazer sentido de uma vez, porque por baixo dos panos é a mesma ideia trabalhando.

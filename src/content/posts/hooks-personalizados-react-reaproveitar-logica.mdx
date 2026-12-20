@@ -1,0 +1,105 @@
+---
+title: "Hooks Personalizados no React: Reaproveitar a Lógica, Não Só o Visual"
+description: "O que são hooks personalizados no React, como criar um useLocalStorage passo a passo, as regras dos hooks e quando extrair lógica repetida dos componentes."
+pubDate: 2026-12-20
+sameDayOrder: 1
+author: "Jeff"
+category: "React"
+tags: ["react", "hooks", "custom-hooks", "frontend", "iniciantes", "estudos"]
+image:
+  url: "https://images.unsplash.com/photo-1551650975-87deedd944c3?w=1200"
+  alt: "Mão segurando um celular com um aplicativo de gráficos aberto, com um notebook ao fundo"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Quando comecei a estudar React, aprendi rápido a reaproveitar o visual: um botão vira componente, um card vira componente, e a tela inteira vira montagem de peças. O que demorou mais para cair a ficha foi o outro reaproveitamento — o da **lógica**. Eu me pegava copiando o mesmo bloco de `useState` e `useEffect` de um componente para outro: buscar dados aqui, buscar dados ali, salvar no navegador acolá. O visual era reutilizável; o comportamento, não.
+
+Foi aí que conheci os **hooks personalizados** (custom hooks). A ideia é simples a ponto de parecer trapaça: um hook personalizado é só uma função JavaScript comum, cujo nome começa com `use`, que pode chamar outros hooks por dentro. Nada de sintaxe nova, nada de biblioteca. Só uma convenção de nome e a coragem de extrair a lógica repetida para fora do componente.
+
+## O problema: a mesma lógica copiada três vezes
+
+Imagine um aplicativo de estudos em que várias telas precisam guardar uma preferência no navegador: tema claro ou escuro, última aba aberta, rascunho de anotação. Sem hook personalizado, cada componente repete o mesmo ritual:
+
+```jsx
+const [tema, setTema] = useState(() => localStorage.getItem("tema") || "claro");
+
+useEffect(() => {
+  localStorage.setItem("tema", tema);
+}, [tema]);
+```
+
+Funciona. Mas quando aparece a segunda tela, eu copio. Na terceira, copio de novo. E quando descubro um bug nesse ritual — por exemplo, esquecer de tratar o caso em que o valor salvo não existe — preciso corrigir em três lugares, torcendo para não esquecer nenhum. Quem já trabalhou com operação sabe: processo repetido em vários lugares é onde o erro se esconde.
+
+## Criando o useLocalStorage
+
+A solução é empacotar esse ritual numa função com nome começando por `use`:
+
+```jsx
+import { useState, useEffect } from "react";
+
+function useLocalStorage(chave, valorInicial) {
+  const [valor, setValor] = useState(() => {
+    const salvo = localStorage.getItem(chave);
+    return salvo !== null ? JSON.parse(salvo) : valorInicial;
+  });
+
+  useEffect(() => {
+    localStorage.setItem(chave, JSON.stringify(valor));
+  }, [chave, valor]);
+
+  return [valor, setValor];
+}
+```
+
+E o uso nos componentes vira uma linha:
+
+```jsx
+const [tema, setTema] = useLocalStorage("tema", "claro");
+const [aba, setAba] = useLocalStorage("ultima-aba", "inicio");
+```
+
+Repare no que aconteceu: o componente não sabe mais nada sobre `localStorage`, JSON ou efeitos. Ele só pede um valor que se lembra sozinho. Se amanhã eu quiser trocar a forma de salvar, mudo um arquivo só. É o mesmo princípio de um bom procedimento operacional: o passo a passo mora num lugar só, e todo mundo segue a mesma versão.
+
+<Callout type="info" title="Hook personalizado não compartilha estado">
+Cada componente que chama `useLocalStorage` ganha o seu próprio estado, independente dos outros. O que se reaproveita é a lógica, não os dados. Para compartilhar dados entre componentes, o caminho continua sendo elevar o estado ou usar Context.
+</Callout>
+
+## As regras continuam valendo
+
+Hook personalizado não é terra sem lei. As duas regras dos hooks seguem firmes, dentro dele e de quem o chama:
+
+- **Só chamar hooks no topo**: nada de hook dentro de `if`, de laço ou de função aninhada. O React identifica cada hook pela ordem das chamadas; se a ordem muda entre renderizações, ele se perde.
+- **Só chamar hooks em componentes ou em outros hooks**: é por isso que o nome precisa começar com `use` — é o sinal para o React (e para as ferramentas de lint) de que ali dentro podem existir chamadas de hooks, e as regras devem ser fiscalizadas.
+
+O prefixo `use` não é enfeite nem estilo: é contrato. Se eu nomear a função `pegarTemaSalvo` e chamar `useState` dentro dela, as ferramentas não vão me proteger dos erros que elas foram feitas para pegar. Aprendi a respeitar a convenção do mesmo jeito que respeito nome de variável bem escolhido: parece detalhe, mas é o que mantém o código legível seis meses depois.
+
+## Outros hooks que aparecem em todo projeto
+
+Depois do primeiro, comecei a enxergar candidatos a hook em todo canto. Alguns clássicos que todo estudante de React acaba escrevendo:
+
+- **useFetch**: buscar dados de uma API devolvendo dados, carregamento e erro, sem repetir o ritual de `useEffect` em cada tela.
+- **useDebounce**: esperar o usuário parar de digitar antes de disparar uma busca, economizando requisições.
+- **useWindowSize**: acompanhar a largura da janela para adaptar o layout, com limpeza correta do ouvinte de eventos.
+- **useToggle**: o simples liga/desliga de menus e modais, que parece bobo até você escrevê-lo pela quinta vez.
+
+Não escrevo todos de uma vez nem tento prever o futuro. Minha regra é a dos três usos: copiei a lógica pela terceira vez, extraio para um hook. Antes disso, a abstração costuma nascer torta, tentando adivinhar necessidades que ainda não apareceram.
+
+<Callout type="warning" title="Abstrair cedo demais também é armadilha">
+Hook personalizado criado para um único uso, "para o caso de precisar depois", geralmente atrapalha: adiciona uma camada para ler sem economizar repetição nenhuma. Espere a repetição aparecer de verdade.
+</Callout>
+
+## O que muda no jeito de pensar
+
+O ganho maior, para mim, não foi economizar linhas. Foi mudar a pergunta que faço diante de um componente inchado. Antes: "como divido este visual em peças menores?" Agora também pergunto: "que comportamento aqui dentro merece nome próprio?" Quando um bloco de lógica ganha nome — `useLocalStorage`, `useFetch` — ele ganha fronteira, pode ser testado isolado e explicado em uma frase.
+
+Isso conversa direto com o que aprendi fora da programação. Gerenciando equipes de campo, o procedimento que só existia na cabeça de uma pessoa era o gargalo: quando ela faltava, ninguém sabia executar. Documentar o procedimento num lugar só, com nome e dono, resolvia. Hook personalizado é o procedimento documentado do React: a lógica sai da cabeça de cada componente e passa a morar num lugar só.
+
+Continuo estudando, e sei que há camadas acima disso — bibliotecas de busca de dados, gerenciamento de estado mais robusto, padrões que ainda não domino. Mas, no meu ritmo de 30 minutos por noite, dominar bem o fundamento vale mais que colecionar ferramenta. E o fundamento aqui é elegante: função comum, nome com `use`, lógica reaproveitada.
+
+## O que fica
+
+Da próxima vez que você copiar um bloco de `useState` e `useEffect` pela terceira vez, pare. Dê um nome começando com `use` para aquele comportamento e extraia. Seu componente fica menor, sua lógica ganha endereço fixo e o próximo bug se corrige num lugar só. Reaproveitar o visual foi só metade do React; reaproveitar a lógica é a outra metade — e ela estava escondida numa convenção de três letras.
+
+Um último cuidado prático: nomeie o hook pelo comportamento, não pela implementação. `useLocalStorage` diz o que faz; `useEfeitoDeSalvar` diria como faz, e envelheceria mal. Do mesmo jeito, devolva do hook só o que o componente precisa — valor e função para mudar, no nosso exemplo — em vez de expor detalhes internos que ninguém de fora deveria conhecer. Hook bem desenhado é como uma boa ferramenta de caixa: você pega pelo cabo, sem precisar saber como o aço foi temperado. Quando comecei a aplicar esse critério, meus componentes ficaram menores e, curiosamente, mais fáceis de explicar para outra pessoa — que é o teste que eu uso para saber se entendi de verdade ou só fiz funcionar.
