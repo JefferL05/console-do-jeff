@@ -1,0 +1,89 @@
+---
+title: "Migrações de Banco de Dados: Mudar a Estrutura Sem Perder os Dados"
+description: "O que são migrações de banco de dados, por que versionar cada mudança no schema, como funcionam up e down e os cuidados para evoluir tabelas sem apagar dados reais."
+pubDate: 2026-12-21
+sameDayOrder: 0
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["banco-de-dados", "migracoes", "sql", "schema", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?w=1200"
+  alt: "Canteiro de obras visto de cima, com a fundação de um prédio em construção e trabalhadores observando a estrutura crescer"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Tem um momento em todo projeto de estudo em que a tabela que eu criei ontem já não serve mais hoje. Ontem o usuário tinha só nome e e-mail. Hoje eu percebi que preciso guardar também a data de cadastro, o telefone e se a conta está ativa. A vontade imediata é abrir o banco, apagar tudo e criar de novo, limpinho, do jeito certo. No meu computador, com três registros de teste que eu mesmo inventei, isso até funciona. O problema é que essa vontade, levada para um sistema de verdade, vira desastre: apagar a tabela apaga junto as pessoas de verdade que estavam dentro dela.
+
+Foi estudando esse problema que eu entendi o que são migrações de banco de dados. E a analogia que fez o conceito clicar na minha cabeça foi simples: migração é reforma com os moradores dentro de casa. Você não demole o prédio porque decidiu que a cozinha precisa de uma janela nova. Você faz a obra por etapas, com projeto, sem deixar ninguém na rua no meio do caminho. O banco de dados de um sistema em uso é exatamente esse prédio ocupado: a estrutura precisa mudar, mas os dados que moram nela não podem sumir.
+
+## O schema muda porque o projeto aprende
+
+Primeiro, vale separar duas coisas que no começo eu misturava: os dados e o schema. Os dados são o conteúdo, as linhas das tabelas, os usuários cadastrados, os pedidos feitos. O schema é a estrutura, o desenho das tabelas, quais colunas existem, de que tipo elas são, quais regras valem. Quando eu falo em evoluir o banco, quase sempre estou falando de mudar o schema sem destruir os dados.
+
+E o schema muda porque o projeto aprende. Nenhum desenho inicial acerta tudo. Nos meus estudos, isso acontece o tempo todo: começo um exercício achando que uma tabela resolve, depois percebo que preciso de outra, depois que uma coluna deveria ser de outro tipo. Se cada mudança fosse feita na mão, direto no banco, sem registro, em pouco tempo ninguém saberia mais como aquela estrutura chegou ali. Nem eu, uma semana depois, nos meus trinta minutos de estudo da noite seguinte.
+
+É aqui que entra a ideia central das migrações: cada mudança no schema vira um arquivo, versionado junto com o código do projeto. É como um histórico de alterações, quase um Git para o banco de dados. Assim como no Git eu consigo ver o que mudou, quando mudou e em que ordem, nas migrações cada passo da estrutura fica registrado, um depois do outro, do nascimento das primeiras tabelas até a mudança mais recente.
+
+<Callout type="info" title="A ideia em uma frase">
+Migração é a mudança de estrutura do banco escrita como código, guardada no projeto e aplicada em ordem, em vez de um clique manual que ninguém consegue reproduzir depois.
+</Callout>
+
+## Como uma migração se parece na prática
+
+Na prática, uma migração costuma ser um arquivo com um nome descritivo e uma marca de ordem, muitas vezes a data e a hora em que foi criada. Dentro dele, ficam os comandos que fazem a mudança. Muitas vezes é SQL puro, que é a linguagem que estou aprendendo a ler com calma. Um exemplo simples: adicionar uma coluna nova a uma tabela que já existe e já tem dados.
+
+```sql
+ALTER TABLE usuarios
+ADD COLUMN telefone VARCHAR(20);
+```
+
+Esse comando não apaga ninguém. Ele acrescenta uma coluna chamada `telefone` à tabela `usuarios`, e as linhas que já existiam continuam lá, só que com esse campo vazio por enquanto. Outro exemplo comum é criar uma tabela nova porque o projeto cresceu:
+
+```sql
+CREATE TABLE pedidos (
+  id SERIAL PRIMARY KEY,
+  usuario_id INTEGER NOT NULL,
+  criado_em TIMESTAMP NOT NULL DEFAULT NOW()
+);
+```
+
+Repare que nos dois casos eu não estou recriando o banco do zero. Estou descrevendo um passo: a partir da estrutura de ontem, chegue na estrutura de hoje fazendo exatamente isto. Se amanhã eu precisar de outra coluna, nasce outra migração, outro passo. Com o tempo, a pasta de migrações vira a história completa da evolução daquele banco, contada em ordem, e qualquer pessoa que pegar o projeto consegue reconstruir a estrutura aplicando os passos um a um.
+
+Isso resolve um problema que eu já senti estudando sozinho: o banco do meu computador e o banco de outro ambiente começarem a divergir sem eu perceber. Quando a estrutura nasce de arquivos versionados, os ambientes de desenvolvimento e de produção podem ficar iguais, porque os dois aplicam as mesmas migrações, na mesma ordem. A estrutura deixa de depender da memória de quem clicou onde.
+
+## Up, down e o registro do que já foi aplicado
+
+Nos materiais que estudo, dois termos aparecem o tempo todo: `up` e `down`. O `up` é o caminho de ida, os comandos que aplicam a mudança, como o `ALTER TABLE` acima. O `down` é o caminho de volta, os comandos que desfazem aquela mudança específica. Para a coluna de telefone, o `down` seria algo como:
+
+```sql
+ALTER TABLE usuarios
+DROP COLUMN telefone;
+```
+
+A existência do `down` me ensinou uma lição de planejamento: antes de aplicar uma mudança, vale pensar se ela tem volta e o que se perde no caminho de volta. Remover uma coluna no `down` apaga os telefones que já tiverem sido cadastrados nela. Ou seja, nem toda volta é gratuita, e algumas mudanças são, na prática, de mão única. Saber disso antes é muito melhor do que descobrir depois.
+
+Além do `up` e do `down`, existe uma peça discreta e essencial: o registro das migrações já aplicadas. Normalmente, a ferramenta de migração mantém uma tabela de controle dentro do próprio banco, anotando quais arquivos já rodaram ali. Quando eu peço para aplicar as migrações, ela compara a pasta do projeto com esse registro e executa só as que faltam, na ordem certa. É esse registro que impede a mesma mudança de rodar duas vezes e que permite a um banco novo, vazio, subir degrau por degrau até a estrutura atual.
+
+<Callout type="info" title="Ordem importa">
+Migrações são aplicadas na sequência em que foram criadas. Uma migração que altera uma tabela só faz sentido depois da migração que criou essa tabela, por isso renumerar ou reordenar arquivos antigos quebra a história inteira.
+</Callout>
+
+## Os cuidados que eu anotei no meu caderno de estudos
+
+Estudando o tema, fui montando uma lista de cuidados que quero carregar para qualquer projeto, mesmo os pequenos de estudo. O primeiro é o mais óbvio e o mais esquecido: backup antes de mexer. Se a reforma der errado, é a cópia de segurança que permite voltar atrás com os moradores a salvo. Sem backup, qualquer erro vira perda definitiva.
+
+O segundo cuidado envolve coluna nova em tabela que já tem dados. Se eu adiciono uma coluna obrigatória, sem valor padrão, o banco não sabe o que colocar nas linhas antigas, e a migração pode falhar ou travar. Por isso, nos exemplos que estudo, coluna nova costuma nascer aceitando valor nulo ou com um valor padrão definido, e só depois, com os dados preenchidos, a regra aperta. É a reforma por etapas de novo: primeiro abre a parede, depois instala a janela, depois pinta.
+
+O terceiro é desconfiar de renomear. Trocar o nome de uma coluna parece inofensivo, mas todo o código que lia aquela coluna pelo nome antigo quebra de uma vez. Em sistemas maiores, o caminho estudado costuma ser mais lento e seguro: criar a coluna nova, copiar os dados, mudar o código para usar a nova e só então remover a antiga, em migrações separadas. Dá mais trabalho, mas ninguém fica sem casa no meio da obra.
+
+E o quarto cuidado virou regra para mim: nunca editar uma migração que já foi aplicada em produção. Se eu altero um arquivo antigo, o registro do banco diz que ele já rodou, então a alteração nunca será aplicada onde importa, e os ambientes passam a divergir em silêncio. Correção se faz com uma migração nova, que conserta a anterior para a frente. A história não se reescreve; ela continua.
+
+Nos estudos, também esbarrei em ferramentas que organizam esse fluxo, como o Prisma Migrate, no ecossistema JavaScript e TypeScript, e o Alembic, no mundo Python, que é a linguagem que estou aprendendo agora. Cito as duas como exemplos de estudo, porque ainda estou na fase de entender o conceito e ler a documentação com calma, não de afirmar uso profissional. O que me interessa nelas é perceber que, por baixo da ferramenta, a ideia é sempre a mesma: arquivos ordenados, `up` e `down`, registro do que já foi aplicado.
+
+## O que fica para os meus próximos projetos
+
+Eu venho de uma trajetória fora da tecnologia, passei pelo Exército e depois por anos gerenciando operações de telecom, e hoje estudo Ciência da Computação e desenvolvimento um pouco por noite. Talvez por isso o conceito de migração tenha me pegado tanto: ele é, no fundo, uma lição de operação. Mudança sem registro vira bagunça, mudança sem plano de volta vira risco, e mudança que ignora quem já está dentro do sistema vira prejuízo para gente de verdade.
+
+A lição prática que levo daqui é esta: a partir de agora, mesmo nos meus projetos de estudo, toda mudança de estrutura vai nascer como um passo registrado, em ordem, pensando no `up`, no `down` e no que acontece com os dados que já existem. Apagar tudo e recomeçar só serve para exercício descartável. Para qualquer coisa que eu queira ver crescer, o caminho é reformar com os moradores dentro, um degrau de cada vez, sem perder ninguém no processo.

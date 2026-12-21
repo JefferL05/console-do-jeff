@@ -1,0 +1,133 @@
+---
+title: "Type Guards no TypeScript: Estreitar o Tipo Antes de Usar o Valor"
+description: "O que são type guards no TypeScript, como typeof, in e instanceof estreitam tipos union, e como criar guardas próprias para o compilador confiar no seu código."
+pubDate: 2026-12-21
+sameDayOrder: 1
+author: "Jeff"
+category: "TypeScript"
+tags: ["typescript", "type-guards", "tipos", "union-types", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=1200"
+  alt: "Trilhos de trem convergindo em direção ao horizonte ao lado de um trem de carga, como um caminho que vai estreitando"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+O TypeScript olhou para o meu código, cruzou os braços e disse: "você não sabe o que tem na mão". Eu sabia. Ou achava que sabia. O valor era uma string, estava óbvio para mim, mas para o compilador ele podia ser string ou número, e enquanto existisse essa dúvida, ele não me deixava chamar um método de string. Na época eu achei aquilo implicância. Hoje, estudando com mais calma, entendi que era o contrário: era o compilador fazendo o trabalho de um bom sentinela. Antes de liberar a passagem, ele confere o documento.
+
+Essa conferência tem nome: **type guard**, ou guarda de tipo. É qualquer verificação que, quando passa, permite ao TypeScript estreitar o tipo de um valor — sair de "pode ser várias coisas" para "agora eu sei exatamente o que é". Neste post eu registro o que aprendi estudando o assunto: as guardas que já vêm prontas na linguagem, a guarda que a gente escreve à mão e a armadilha de pular a conferência com um cast apressado.
+
+## O problema: um valor, duas possibilidades
+
+Tudo começa com um tipo union, que é quando um valor pode ser de mais de um tipo. Imagine uma função que formata um código de produto, e esse código pode chegar como texto ou como número, dependendo de onde veio:
+
+```typescript
+function formatarCodigo(codigo: string | number) {
+  return codigo.toUpperCase(); // Erro: number não tem toUpperCase
+}
+```
+
+O erro faz sentido quando a gente para para pensar. Se o código for um número, chamar `toUpperCase` quebra o programa na hora, na frente do usuário. O TypeScript prefere me avisar no editor, com o código ainda na minha mesa, do que deixar o erro estourar em produção. Mas então como eu uso o valor? Conferindo antes, como quem confere o documento na portaria antes de abrir o portão.
+
+## typeof: a conferência mais simples
+
+A guarda mais básica é o `typeof`, que já existe no JavaScript e que o TypeScript entende como prova. Quando eu pergunto se o tipo é string dentro de um `if`, dentro daquele bloco o compilador passa a tratar o valor como string, sem reclamação:
+
+```typescript
+function formatarCodigo(codigo: string | number) {
+  if (typeof codigo === "string") {
+    return codigo.toUpperCase(); // Aqui dentro, codigo é string
+  }
+  return codigo.toFixed(0); // Aqui fora, só sobrou number
+}
+```
+
+Repare na elegância da coisa: no `return` de baixo, eu não precisei conferir de novo. Se não era string, só podia ser número, e o TypeScript deduziu isso sozinho. Esse processo de ir eliminando possibilidades se chama **estreitamento** (em inglês, narrowing), e é exatamente a imagem da capa deste post: os trilhos vão convergindo até sobrar um caminho só.
+
+O `typeof` funciona bem para os tipos primitivos: string, number, boolean, bigint, symbol, undefined e function. Para objetos, ele responde apenas "object", o que ajuda pouco — e ainda tem a pegadinha histórica de que `typeof null` também é "object". Para objetos, a gente precisa de outras conferências.
+
+<Callout type="info" title="A analogia da portaria">
+  Pense no type guard como a conferência na portaria de um quartel ou de uma empresa. Ninguém entra só porque disse que pode entrar. A pessoa mostra o documento, o guarda confere, e só então a passagem é liberada. No código é igual: primeiro a verificação, depois o uso tranquilo do valor.
+</Callout>
+
+## Discriminated union: o campo que entrega o jogo
+
+Quando os valores são objetos com formatos diferentes, o jeito mais limpo que encontrei nos estudos é dar a cada formato um campo com valor literal que identifica o tipo. É a chamada **discriminated union**, a union discriminada. Imagine as notificações de um sistema: por e-mail ou por SMS, cada uma com seus dados próprios.
+
+```typescript
+type Notificacao =
+  | { tipo: "email"; endereco: string; assunto: string }
+  | { tipo: "sms"; telefone: string; texto: string };
+
+function enviar(notificacao: Notificacao) {
+  if (notificacao.tipo === "email") {
+    console.log("Enviando para", notificacao.endereco);
+  } else {
+    console.log("SMS para", notificacao.telefone);
+  }
+}
+```
+
+O campo `tipo` funciona como o crachá colorido da triagem: bateu o olho, já sabe para qual fila a pessoa vai. Dentro do primeiro bloco, o TypeScript sabe que `endereco` e `assunto` existem; no segundo, sabe que existem `telefone` e `texto`. Se eu tentar acessar `notificacao.endereco` no bloco do SMS, ele barra. É o tipo de erro que, sem essa ajuda, só apareceria quando um cliente de verdade recebesse uma notificação quebrada.
+
+## O operador in e o instanceof, de passagem
+
+Nem sempre o objeto vem com um campo discriminador prontinho. Nesses casos, o operador `in` confere se uma propriedade existe dentro do objeto, e o TypeScript usa isso como prova:
+
+```typescript
+type Peixe = { nadar: () => void };
+type Passaro = { voar: () => void };
+
+function mover(animal: Peixe | Passaro) {
+  if ("nadar" in animal) {
+    animal.nadar(); // Aqui é Peixe
+  } else {
+    animal.voar(); // Aqui é Passaro
+  }
+}
+```
+
+Já o `instanceof` serve quando os valores são instâncias de classes, como erros ou datas. Conferir se algo é instância de `Date` antes de chamar um método de data é o uso clássico. Nos meus estudos eu uso menos, porque trabalho mais com objetos simples vindos de APIs, mas é bom saber que ele existe e que o compilador entende a conferência do mesmo jeito.
+
+## Escrevendo a própria guarda
+
+Às vezes a conferência é mais elaborada do que um `typeof` ou um campo literal, e a gente quer reaproveitá-la em vários lugares. Aí entra a guarda própria: uma função que devolve um **predicado de tipo**, aquela sintaxe `valor is Peixe` no lugar do retorno boolean comum.
+
+```typescript
+function ehPeixe(animal: Peixe | Passaro): animal is Peixe {
+  return "nadar" in animal;
+}
+
+function cuidar(animal: Peixe | Passaro) {
+  if (ehPeixe(animal)) {
+    animal.nadar(); // O compilador confia na guarda
+  }
+}
+```
+
+O detalhe importante é que, ao escrever `animal is Peixe`, eu estou fazendo uma promessa ao compilador: "se esta função devolver verdadeiro, pode confiar que é um peixe". O TypeScript acredita na minha palavra e não confere a lógica por dentro. Isso é poder e responsabilidade ao mesmo tempo. Se a minha conferência estiver errada, o erro passa direto pela portaria com crachá falso, e a culpa é minha, não do guarda.
+
+<Callout type="info" title="Guarda própria é promessa">
+  Uma função com predicado de tipo não é verificada por dentro pelo compilador. Ele confia no que você declarou. Por isso, a conferência dentro da guarda precisa ser de verdade: testar as propriedades que realmente distinguem um tipo do outro, e não apenas devolver verdadeiro para calar o erro.
+</Callout>
+
+## A armadilha do cast: carimbar sem conferir
+
+Quando o erro de tipo aparece e a pressa aperta, surge a tentação do cast com `as`: dizer ao compilador "confia em mim, isso aqui é uma string" e seguir a vida.
+
+```typescript
+function formatarCodigo(codigo: string | number) {
+  return (codigo as string).toUpperCase(); // Compila, mas pode quebrar
+}
+```
+
+Isso compila, o editor fica quieto, e se um dia chegar um número de verdade, o programa quebra em execução — exatamente o acidente que o type guard existia para evitar. Na minha experiência de estudo, o cast tem seu lugar em situações raras e bem pensadas, mas como reflexo para calar erro ele é só um carimbo sem conferência. É o equivalente a liberar a entrada sem olhar o documento porque a fila está grande. Funciona até o dia em que não funciona.
+
+Eu falo isso sem vergonha: já usei `as` para fazer o erro sumir e só depois percebi que tinha trocado um aviso útil por um risco escondido. Faz parte do aprendizado de quem está em transição de carreira como eu — vim do Exército e da gestão de operações de telecom, hoje estudo Ciência da Computação e desenvolvimento à noite, trinta minutos por vez, e cada conceito desses eu aprendo errando primeiro no meu próprio código de estudo.
+
+## A lição que fica
+
+Type guard, no fundo, é uma disciplina simples: **conferir antes de usar**. O `typeof` resolve os primitivos, a discriminated union organiza os objetos com um campo que entrega o tipo, o `in` e o `instanceof` cobrem os casos restantes, e a guarda própria empacota a conferência quando ela precisa ser reaproveitada. O cast fica como último recurso, nunca como atalho.
+
+O que eu levo para os próximos estudos é o hábito de olhar para um erro de union não como implicância do compilador, mas como uma pergunta honesta: "você conferiu o documento?". Quase sempre, a resposta era não. E quase sempre, conferir levava menos tempo do que eu gastava brigando com o aviso.
