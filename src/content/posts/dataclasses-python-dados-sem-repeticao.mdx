@@ -1,0 +1,156 @@
+---
+title: "Dataclasses no Python: Guardar Dados Sem Escrever Código Repetido"
+description: "O que são dataclasses no Python, como o @dataclass gera __init__, __repr__ e comparação, com exemplos práticos e quando elas valem mais que dicionários e classes comuns."
+pubDate: 2026-12-21
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "dataclasses", "classes", "dados", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=1200"
+  alt: "Pessoa desenhando a planta de um projeto sobre a mesa, como um molde que define a forma dos dados"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Tem uma coisa que me incomodava quando comecei a estudar Python: para guardar três informações simples — um nome, uma idade, uma cidade — eu precisava escrever um monte de linhas que não diziam nada de novo. Era sempre o mesmo ritual. `def __init__`, `self.nome = nome`, `self.idade = idade`, `self.cidade = cidade`. Depois, se eu quisesse imprimir o objeto de um jeito legível, mais linhas. Se quisesse comparar dois objetos, mais linhas ainda. Eu olhava para aquilo e pensava: o computador já sabe o que eu quero. Por que ele me obriga a repetir?
+
+Foi estudando, nas minhas sessões de 30 minutos por noite, que eu conheci as **dataclasses**. E a sensação foi parecida com a de descobrir um formulário bem feito depois de anos preenchendo ficha cadastral à mão, linha por linha, sempre os mesmos campos. A dataclass é, no fundo, um molde: você declara quais campos existem, e o Python preenche a parte burocrática por você.
+
+## O problema: a classe comum é um formulário copiado à mão
+
+Antes de mostrar a solução, vale olhar o problema de frente. Imagine que eu quero representar um produto de um estoque — algo que faz sentido para mim, porque já trabalhei com controle de material e sei que dado de estoque mal organizado vira dor de cabeça rápido. Com uma classe comum, fica assim:
+
+```python
+class Produto:
+    def __init__(self, nome, preco, quantidade):
+        self.nome = nome
+        self.preco = preco
+        self.quantidade = quantidade
+
+    def __repr__(self):
+        return f"Produto(nome={self.nome!r}, preco={self.preco!r}, quantidade={self.quantidade!r})"
+
+    def __eq__(self, outro):
+        if not isinstance(outro, Produto):
+            return NotImplemented
+        return (self.nome, self.preco, self.quantidade) == (outro.nome, outro.preco, outro.quantidade)
+```
+
+Repare: são mais de dez linhas para dizer algo que caberia numa frase — "um produto tem nome, preço e quantidade". E o pior é que cada campo aparece três ou quatro vezes no código. Se amanhã eu quiser adicionar um campo `codigo`, preciso lembrar de mexer no `__init__`, no `__repr__` e no `__eq__`. Esquecer um deles é o tipo de erro silencioso que só aparece depois, quando algo se comporta de um jeito estranho e eu perco meia hora caçando o motivo.
+
+Quem já preencheu ficha cadastral em papel conhece essa sensação. Você escreve seu nome no topo, depois de novo no meio, depois de novo no rodapé. Não é difícil, é só repetido — e tudo que é repetido à mão, uma hora sai errado numa das cópias.
+
+## A dataclass: você declara os campos, o Python faz o resto
+
+Com `@dataclass`, o mesmo produto fica assim:
+
+```python
+from dataclasses import dataclass
+
+@dataclass
+class Produto:
+    nome: str
+    preco: float
+    quantidade: int
+```
+
+Só isso. Quatro linhas úteis. O decorador `@dataclass` lê os campos que eu declarei — com os tipos anotados — e gera automaticamente o `__init__`, o `__repr__` e o `__eq__` que eu escrevia à mão. Usar continua igual ao que eu já conhecia:
+
+```python
+cafe = Produto("Café 500g", 18.90, 40)
+print(cafe)
+# Produto(nome='Café 500g', preco=18.9, quantidade=40)
+
+outro_cafe = Produto("Café 500g", 18.90, 40)
+print(cafe == outro_cafe)
+# True
+```
+
+Dois detalhes aqui me ganharam. O primeiro é o `print`: em vez de mostrar um endereço de memória sem sentido, ele mostra os dados de verdade, o que ajuda demais na hora de depurar. O segundo é a comparação com `==`: dois produtos com os mesmos valores são considerados iguais, porque o que importa é o conteúdo, não se são o mesmo objeto na memória. É como comparar duas fichas cadastrais: se todos os campos batem, para fins práticos é a mesma informação, não importa se o papel é outro.
+
+<Callout type="info" title="O que o @dataclass gera por você">
+Ao decorar uma classe com `@dataclass`, o Python cria automaticamente o `__init__` (para receber os valores), o `__repr__` (para imprimir de forma legível) e o `__eq__` (para comparar pelo conteúdo). Você declara os campos uma única vez, e tudo o resto deriva dessa declaração.
+</Callout>
+
+## Valores padrão: o campo que já vem preenchido
+
+Nem todo campo precisa ser informado sempre. Num cadastro, alguns campos já vêm com um valor esperado — a quantidade inicial de um produto novo, por exemplo, pode começar em zero. Na dataclass, isso é só atribuir o valor na declaração:
+
+```python
+@dataclass
+class Produto:
+    nome: str
+    preco: float
+    quantidade: int = 0
+    ativo: bool = True
+
+arroz = Produto("Arroz 5kg", 24.50)
+print(arroz)
+# Produto(nome='Arroz 5kg', preco=24.5, quantidade=0, ativo=True)
+```
+
+Uma regra que aprendi apanhando: campos com valor padrão precisam vir **depois** dos campos sem padrão. Faz sentido se eu pensar no formulário: primeiro os campos obrigatórios, depois os que já vêm preenchidos e você só altera se precisar. Se inverter a ordem, o Python reclama na hora — e, sinceramente, prefiro um erro claro na largada a um comportamento estranho depois.
+
+## A armadilha da lista mutável (e o `field(default_factory=...)`)
+
+Aqui mora a parte que mais me pegou de surpresa nos estudos, e que eu considero a mais importante deste post. Imagine que cada produto pode ter uma lista de etiquetas. O impulso natural é escrever:
+
+```python
+@dataclass
+class Produto:
+    nome: str
+    etiquetas: list = []  # isso dá erro — e ainda bem
+```
+
+O Python bloqueia isso com um erro explícito, e o motivo é uma armadilha clássica: uma lista criada uma única vez como valor padrão seria **compartilhada** entre todos os objetos. Seria como usar a mesma folha de anotações para todos os cadastros: você escreve uma etiqueta no produto A e ela aparece misteriosamente no produto B. Quem já viu uma planilha compartilhada onde todo mundo edita a mesma célula sabe o tamanho da confusão.
+
+A forma certa é pedir uma lista nova para cada objeto, usando `field(default_factory=list)`:
+
+```python
+from dataclasses import dataclass, field
+
+@dataclass
+class Produto:
+    nome: str
+    preco: float
+    etiquetas: list = field(default_factory=list)
+
+cafe = Produto("Café 500g", 18.90)
+cafe.etiquetas.append("promoção")
+
+arroz = Produto("Arroz 5kg", 24.50)
+print(arroz.etiquetas)
+# [] — lista própria, sem contaminação do café
+```
+
+O `default_factory` é uma função que o Python chama toda vez que um objeto novo nasce, garantindo que cada um ganhe sua própria lista. O mesmo vale para dicionários e conjuntos: `field(default_factory=dict)`, `field(default_factory=set)`. Guardei essa como regra de bolso: valor padrão mutável, sempre com `default_factory`.
+
+<Callout type="info" title="Regra de bolso">
+Nunca use `[]` ou `{}` como valor padrão. Para listas, dicionários e conjuntos em dataclasses, use `field(default_factory=list)` (ou `dict`/`set`). Assim cada objeto recebe a sua própria cópia, e um não contamina o outro.
+</Callout>
+
+## Um toque a mais: `frozen=True` para dados que não devem mudar
+
+De passagem, porque ainda estou explorando: dá para declarar a dataclass como `frozen=True`, e aí os campos não podem ser alterados depois da criação. É o equivalente a plastificar a ficha cadastral depois de preenchida — se alguém tentar riscar e reescrever um campo, o Python levanta erro. Para dados que representam um fato já registrado, como uma coordenada ou uma configuração, isso protege contra alterações acidentais. Não uso em tudo, mas saber que existe já muda como eu penso o desenho dos dados.
+
+## Dataclass, dicionário ou tupla: quando usar cada um?
+
+Essa foi a pergunta que ficou na minha cabeça depois de entender a sintaxe. Porque, sendo honesto, um dicionário também guarda nome, preço e quantidade:
+
+```python
+produto = {"nome": "Café 500g", "preco": 18.90, "quantidade": 40}
+```
+
+Funciona. Mas o dicionário não tem molde: nada impede alguém de escrever `produto["preso"]` com erro de digitação e criar uma chave nova sem perceber, ou de montar um produto sem o campo `preco`. É uma folha em branco: flexível, mas sem nenhuma garantia de formato. Eu uso dicionário quando os dados são temporários, vêm de fora (como um JSON de uma API) ou têm formato variável.
+
+A tupla é o outro extremo: `("Café 500g", 18.90, 40)` é compacta, mas quem lê precisa adivinhar o que cada posição significa. Serve bem para valores curtos e óbvios pelo contexto, como um par de coordenadas. Para qualquer coisa com mais de dois ou três campos com significado próprio, a tupla vira um enigma para o meu eu do futuro.
+
+A dataclass fica no meio do caminho que eu mais gosto: tem nome para cada campo, tipos declarados que servem de documentação, comparação e impressão prontas, e continua sendo uma classe de verdade — ou seja, posso adicionar métodos quando o dado precisar de comportamento, como um método que calcula o valor total em estoque. Quando os dados têm uma forma fixa e vão viver um tempo no programa, é ela que eu escolho.
+
+## O que eu levo disso
+
+Eu não sou desenvolvedor profissional ainda — estou em transição de carreira, estudando Ciência da Computação e aprendendo Python um pouco por noite, depois de anos de Exército e de gestão de operações em telecom. Mas justamente por vir de áreas onde formulário, ficha e controle de material fazem parte do dia a dia, a ideia da dataclass fez clique rápido para mim: **declare a forma dos dados uma única vez e deixe a máquina cuidar da burocracia**.
+
+A lição prática que fica é simples. Se eu estou escrevendo uma classe só para guardar dados e percebo que estou copiando os mesmos nomes de campos em vários métodos, provavelmente é hora de um `@dataclass`. Menos código repetido significa menos lugar para errar, leitura mais rápida e um molde claro do que aquele dado é. E, no fim das contas, é isso que eu busco nos estudos: não escrever mais código, e sim escrever o código que importa.
