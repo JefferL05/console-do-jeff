@@ -1,0 +1,156 @@
+---
+title: "sorted() em Python: Ordenar Não É Só do Menor para o Maior"
+description: "Como usar sorted() e list.sort() em Python, a diferença entre os dois, o parâmetro key com lambda para ordenar por qualquer critério e o reverse sem gambiarra."
+pubDate: 2026-12-22
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "sorted", "listas", "lambda", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=1200"
+  alt: "Pilha de livros de capas coloridas empilhados em ordem sobre uma mesa, vistos de lado"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Ordenar uma lista parece simples demais para merecer atenção. Até o dia em que eu precisei ordenar de verdade: não do menor para o maior, do jeito óbvio, mas do jeito que o problema pede. Produtos do mais barato para o mais caro, tarefas pela urgência, nomes pelo tamanho, pessoas pela idade e, no empate, pelo nome. Estudando Python nos meus 30 minutos por noite, percebi que ordenar bem é menos sobre conhecer um comando e mais sobre saber dizer ao computador qual é o critério. E isso é exatamente o tipo de coisa que eu fazia antes de pensar em programação.
+
+No Exército, entre 2014 e 2022, organizar material nunca foi só empilhar caixa. Havia uma ordem que fazia sentido para a missão: o que sai primeiro, o que precisa ficar acessível, o que não pode ficar embaixo de peso. Depois, nas operações de telecom entre 2022 e 2025, a lógica era a da fila de atendimento: nem sempre quem chegou primeiro deve ser atendido primeiro, porque existe prioridade, prazo e impacto. Hoje, estudando Ciência da Computação e aprendendo Python na minha transição de carreira, vejo a mesma ideia dentro do código. O `sorted()` é a ferramenta, mas quem define a ordem sou eu.
+
+## O básico: sorted() cria uma lista nova
+
+O ponto de partida é simples. Passo uma lista para o `sorted()` e recebo outra, já ordenada. A original continua como estava.
+
+```python
+numeros = [42, 7, 19, 3, 25]
+ordenados = sorted(numeros)
+
+print(ordenados)  # [3, 7, 19, 25, 42]
+print(numeros)    # [42, 7, 19, 3, 25]
+```
+
+Funciona com números, textos e qualquer coisa que o Python consiga comparar. Com palavras, a ordem é alfabética. É como organizar ferramentas por tamanho em outra bancada, sem bagunçar a caixa original antes da hora. Esse detalhe me ajudou a perder o medo de testar no início: eu sabia que não estava destruindo os dados de entrada a cada tentativa.
+
+## sorted() ou .sort()? A diferença que pega iniciante
+
+Aqui mora a primeira confusão clássica, e eu caí nela. Além do `sorted()`, que é uma função, existe o método `.sort()`, que pertence à própria lista. Parecem fazer a mesma coisa, mas o comportamento é bem diferente.
+
+```python
+numeros = [42, 7, 19, 3, 25]
+resultado = numeros.sort()
+
+print(numeros)    # [3, 7, 19, 25, 42]
+print(resultado)  # None
+```
+
+O `.sort()` altera a lista no lugar: reorganiza a própria lista e não devolve uma nova. Por isso o retorno é `None`. No começo, eu escrevia `numeros = numeros.sort()` achando que estava guardando a lista ordenada, e minha variável virava `None`, quebrando o resto do código. Não era erro do Python. Era eu pedindo uma coisa e esperando outra.
+
+<Callout type="warning" title="O erro que eu mais cometi">
+Se você atribuiu o resultado de .sort() a uma variável e ela virou None, o problema não é a ordenação. O método ordena no lugar e não retorna nada. Para guardar o resultado em variável nova, use sorted().
+</Callout>
+
+Hoje penso assim: se quero preservar a original, uso `sorted()`. Se a lista já cumpriu o papel na ordem antiga e só quero ela arrumada dali para frente, uso `.sort()`. É a diferença entre fazer uma cópia organizada de uma planilha para analisar e rearrumar as linhas da planilha que já tenho. As duas atitudes são válidas, desde que eu saiba qual estou tomando.
+
+## Do maior para o menor, sem gambiarra: reverse=True
+
+A segunda necessidade é inverter a ordem. Ranking quase sempre pede do maior para o menor. A tentação do iniciante, e eu já fiz isso, é ordenar normalmente e depois virar a lista na mão. Funciona, mas o Python tem um jeito direto e mais legível: o parâmetro `reverse=True`.
+
+```python
+pontuacoes = [120, 450, 80, 300]
+ranking = sorted(pontuacoes, reverse=True)
+
+print(ranking)  # [450, 300, 120, 80]
+```
+
+Uma linha, intenção clara. Quem lê entende na hora que a ordem é decrescente, sem reconstruir meu raciocínio. Aprendendo a programar, venho percebendo que código bom não é só código que funciona. É código que outra pessoa, ou eu mesmo daqui a três meses, consegue ler sem decifrar. O `reverse=True` declara a intenção em vez de escondê-la em um truque.
+
+## O parâmetro que muda tudo: key
+
+Até aqui, o Python ordenou pelo valor natural de cada item. Mas e quando o critério não é o item em si, e sim alguma característica dele? É aí que entra o parâmetro `key`, o momento em que o `sorted()` deixou de ser um comando simples e virou ferramenta de verdade para mim.
+
+A ideia: passo uma função para o `key`, e o Python usa essa função em cada item para descobrir por qual valor comparar. Um exemplo clássico é ordenar palavras pelo tamanho, usando `len`, que conta os caracteres.
+
+```python
+palavras = ["computador", "rede", "python", "sol"]
+por_tamanho = sorted(palavras, key=len)
+
+print(por_tamanho)  # ['sol', 'rede', 'python', 'computador']
+```
+
+Repare que não escrevi `len()` com parênteses. Passei a função em si, sem chamar, porque quem chama é o próprio `sorted()`, uma vez para cada palavra. É como entregar uma régua para alguém e dizer: mede cada item com isto e organiza pelo resultado. Eu não meço nada antes, entrego o critério de medição.
+
+Isso me lembrou a bancada de ferramentas. Às vezes a ordem alfabética do nome não serve para nada. O que serve é ordenar pelo tamanho, pela frequência de uso ou pelo peso. O item continua o mesmo, muda a régua que escolho para comparar. O `key` é exatamente essa régua.
+
+## Ordenando por qualquer critério com lambda
+
+O `len` resolve quando já existe função pronta para o critério. Mas, nos exercícios que venho fazendo, o critério costuma ser específico: preço de um produto, idade de uma pessoa, nota de um aluno. Para isso, o Python permite criar uma funçãozinha rápida e descartável com a palavra `lambda`.
+
+Imagine produtos representados por dicionários com nome e preço, e eu quero ordenar do mais barato para o mais caro.
+
+```python
+produtos = [
+    {"nome": "teclado", "preco": 189},
+    {"nome": "mouse", "preco": 89},
+    {"nome": "monitor", "preco": 899},
+    {"nome": "cabo", "preco": 29},
+]
+
+por_preco = sorted(produtos, key=lambda produto: produto["preco"])
+
+for produto in por_preco:
+    print(produto["nome"], produto["preco"])
+```
+
+O resultado sai na ordem cabo, mouse, teclado e monitor. A leitura do `lambda` é mais simples do que parece: para cada produto, pegue o preço e use isso como critério. O `sorted()` não compara os dicionários inteiros, porque dicionário não tem ordem natural. Compara os preços que o `lambda` extrai de cada um.
+
+<Callout type="info" title="Como eu leio um lambda">
+Leio lambda produto: produto["preco"] como uma frase: dado um produto, o critério é o preço dele. Traduzindo para português assim, o código para de parecer mágica e vira instrução comum.
+</Callout>
+
+Esse padrão aparece em todo lugar: tarefas por prazo, alunos por nota, cidades por população, arquivos por tamanho. Mudam os dados, mas a estrutura é a mesma, uma lista de coisas e um critério extraído de cada coisa. Quando entendi isso, parei de decorar exemplos e comecei a reconhecer o formato do problema, bem mais útil para quem está aprendendo.
+
+## Dois critérios de uma vez: ordenar por tupla
+
+E quando um critério só não basta? Voltando à fila dos meus tempos de telecom: primeiro vem a prioridade, mas, dentro da mesma prioridade, quem chegou antes deve ser atendido antes. São dois critérios, um dentro do outro. Em Python, resolvo fazendo o `lambda` devolver uma tupla, porque tuplas são comparadas item a item, na ordem.
+
+```python
+tarefas = [
+    {"nome": "trocar cabo", "prioridade": 2, "ordem": 1},
+    {"nome": "religar cliente", "prioridade": 1, "ordem": 2},
+    {"nome": "instalar roteador", "prioridade": 1, "ordem": 1},
+    {"nome": "atualizar planilha", "prioridade": 3, "ordem": 1},
+]
+
+fila = sorted(tarefas, key=lambda t: (t["prioridade"], t["ordem"]))
+
+for tarefa in fila:
+    print(tarefa["prioridade"], tarefa["nome"])
+```
+
+A fila sai com instalar roteador e religar cliente primeiro, porque as duas têm prioridade um e, entre elas, vale a ordem de chegada. Depois vem trocar cabo e, por último, atualizar planilha. É a lógica de uma fila bem organizada, escrita em uma linha.
+
+Também dá para misturar direções com um truque para números: usar sinal negativo quando quero um critério decrescente e outro crescente. Por exemplo, nota da maior para a menor e, no empate, nome de A a Z. A nota entra negativa na tupla, o nome entra normalmente. Aprendi isso testando, errando e vendo o resultado sair invertido do que eu queria.
+
+## Estabilidade: quem empata mantém a ordem de chegada
+
+Uma característica da ordenação do Python parece detalhe de especialista, mas faz diferença prática: ela é estável. Em termos simples, quando dois itens empatam no critério, eles mantêm a ordem em que já estavam na lista original. Ninguém fura a fila no empate.
+
+Isso permite ordenar em etapas e preserva a ordem anterior nos empates. Para quem já organizou fila de verdade, faz sentido: critério novo não deveria bagunçar o que já estava justo.
+
+## O erro clássico: misturar tipos que não se comparam
+
+Para fechar a parte prática, o erro que mais me fez perder tempo: tentar ordenar uma lista misturando tipos que o Python não sabe comparar, como números e textos juntos.
+
+```python
+mistura = [10, "vinte", 5]
+ordenada = sorted(mistura)  # TypeError
+```
+
+O Python levanta um erro dizendo que não consegue comparar texto com número. E faz sentido: qual é maior, o número dez ou a palavra vinte? A pergunta não tem resposta, então a linguagem se recusa a chutar. Quando esse erro aparece, quase sempre o problema não está no `sorted()`, e sim nos dados que chegaram até ele. Algum valor veio como texto quando deveria ser número, geralmente lido de uma entrada do usuário ou de um arquivo. Aprender a ler a mensagem de erro com calma, em vez de mudar o código no escuro, foi uma das lições mais valiosas desses meses de estudo.
+
+## A lição que fica
+
+Se eu resumisse o que aprendi com o `sorted()` em uma frase, seria esta: ordenar não é apertar um botão, é declarar um critério. O Python cuida da parte mecânica, comparar item com item milhares de vezes sem cansar. A minha parte, como programador em formação, é responder com clareza à pergunta anterior: ordem segundo o quê?
+
+Essa pergunta vale para a caixa de ferramentas, para a fila e para minha rotina: 30 minutos por noite rendem quando defino a prioridade do dia e sigo a fila. Programar tem me ensinado menos sobre comandos e mais sobre pensar com critério. O `sorted()` é um exemplo honesto disso: ferramenta simples que só funciona bem quando sei exatamente o que quero.

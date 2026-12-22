@@ -1,0 +1,142 @@
+---
+title: "useRef no React: A Memória Que Não Redesenha a Tela"
+description: "Para que serve o useRef no React, como ele guarda valores sem disparar nova renderização, como acessar elementos do DOM e quando usar useState no lugar dele."
+pubDate: 2026-12-22
+sameDayOrder: 1
+author: "Jeff"
+category: "React"
+tags: ["react", "useref", "hooks", "frontend", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1512314889357-e157c22f938d?w=1200"
+  alt: "Bilhete adesivo amarelo com um desenho de lâmpada preso com alfinete vermelho em um quadro de cortiça"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Durante muito tempo, toda vez que eu precisava guardar alguma coisa dentro de um componente React, minha mão ia direto para o useState. Era um reflexo: preciso lembrar de um valor, então crio um estado. Funcionava, até eu perceber que estava redesenhando a tela inteira por causa de uma informação que ninguém precisava ver. Era como anunciar no alto-falante que eu tinha trocado a caneta de bolso. A informação era minha, privada, e não mudava nada para quem estava olhando.
+
+Foi aí que o useRef fez sentido para mim: guardar um valor entre renderizações sem avisar o React para desenhar a tela de novo. Pense na diferença entre um quadro de avisos e um bilhete grudado na sua mesa. O quadro fica na parede, todo mundo vê, e quando você troca o papel, todo mundo percebe. O bilhete é só seu: você escreve, apaga, reescreve, e ninguém precisa parar para olhar.
+
+Não sou desenvolvedor sênior, nem perto disso. Vim do Exército, onde servi de 2014 a 2022, passei pela gestão de operações de telecom entre 2022 e 2025, e hoje estudo Ciência da Computação e desenvolvimento, geralmente uns 30 minutos por noite. É nesse ritmo, um conceito de cada vez, que o useRef deixou de ser um nome estranho e virou algo que eu sei quando usar.
+
+## Redesenhar ou não redesenhar: essa é a diferença
+
+Quando você atualiza um estado com useState, está dizendo ao React: este valor mudou, desenhe o componente de novo para a tela refletir a novidade. Isso é o que você quer para quase tudo que aparece na interface: o texto digitado num campo, um contador que o usuário vê subindo, um menu que abre e fecha. Se a pessoa precisa enxergar a mudança, o valor mora no estado.
+
+O useRef faz o caminho contrário. Ele guarda um valor, permite ler e alterar esse valor quantas vezes quiser, e não dispara nenhuma nova renderização. Isso parece um defeito na primeira vez que a gente ouve, porque confundimos guardar informação com mostrar informação. Não são a mesma coisa. Existe uma categoria inteira de valores que o componente precisa lembrar, mas que não fazem parte do que o usuário vê: o identificador de um temporizador, o valor anterior de alguma coisa, uma referência para um elemento da página.
+
+Voltando à analogia: o useState é o quadro de avisos. Mudou o papel, todo mundo vê a versão nova, e faz sentido, porque o quadro existe para comunicar. O useRef é o bilhete adesivo grudado na borda do monitor. Ele está ali para você não esquecer, você troca o que está escrito quando quiser, e ninguém mais precisa ser avisado. Confundir os dois gera dois problemas: ou você anuncia no quadro coisas que eram só suas, redesenhando a tela à toa, ou escreve no bilhete algo que todo mundo precisava ver, e a tela nunca atualiza.
+
+## O objeto com .current
+
+A forma de usar é simples, mas tem um detalhe que confunde todo iniciante, e me confundiu também. O useRef não devolve o valor diretamente. Ele devolve um objeto, e o valor mora dentro de uma propriedade chamada current. Imagine uma caixinha: a caixinha é sempre a mesma durante a vida do componente, e o que muda é o conteúdo guardado dentro dela.
+
+```jsx
+import { useRef } from 'react';
+
+function Exemplo() {
+  const contadorInterno = useRef(0);
+
+  function registrarClique() {
+    contadorInterno.current = contadorInterno.current + 1;
+    console.log(contadorInterno.current);
+  }
+
+  return <button onClick={registrarClique}>Registrar</button>;
+}
+```
+
+Cada clique soma um ao valor guardado, e o console mostra a contagem subindo. Mas nada na tela muda, porque nada na tela depende desse valor. Se eu quisesse mostrar a contagem para o usuário, seria trabalho para o useState. Como é só um registro interno, o bilhete adesivo resolve.
+
+Outro detalhe: o valor inicial passado ao useRef só é usado na primeira renderização. Nas seguintes, o React devolve a mesma caixinha, com o conteúdo que você deixou lá. É isso que significa persistir entre renderizações. Uma variável comum, declarada dentro do componente, nasce de novo a cada renderização e perde o que tinha. A caixinha do useRef sobrevive.
+
+<Callout type="info" title="A caixinha é sempre a mesma">
+O objeto que o useRef devolve mantém a mesma identidade durante toda a vida do componente. O que muda é só o conteúdo de current. É por isso que ele guarda coisas que atravessam renderizações sem provocar uma nova.
+</Callout>
+
+## Primeiro uso: falar com um elemento da página
+
+O uso mais famoso do useRef é acessar um elemento real da página, o DOM. O exemplo clássico é focar automaticamente num campo de texto quando a tela abre: a pessoa entra numa tela de busca ou de login e o cursor já está piscando no campo certo. Sem ref, isso é estranho no React, porque ele gosta de descrever o que deve existir, e não de dar ordens diretas a elementos específicos.
+
+Com o useRef, você cria a caixinha, entrega ela ao elemento pela propriedade ref, e o React coloca dentro dela o elemento de verdade. Depois, num efeito que roda quando o componente aparece, você pede o foco.
+
+```jsx
+import { useRef, useEffect } from 'react';
+
+function Busca() {
+  const campoRef = useRef(null);
+
+  useEffect(() => {
+    campoRef.current.focus();
+  }, []);
+
+  return <input ref={campoRef} type="text" placeholder="Buscar..." />;
+}
+```
+
+O valor inicial é null porque, na primeira renderização, o campo ainda não existe na página. Depois que o React monta o elemento, ele preenche current com o elemento real, e o efeito chama o método focus. É uma conversa direta com o navegador, do tipo que o React normalmente evita, mas que às vezes é necessária: focar um campo, rolar até uma seção, medir um elemento, controlar um vídeo. Para essas tarefas, o ref é a ponte oficial.
+
+
+## Segundo uso: guardar valor entre renderizações
+
+O outro uso é guardar qualquer valor que precisa sobreviver entre renderizações sem redesenhar a tela quando muda. O exemplo que mais aparece nos meus estudos é o identificador de um temporizador. Ao iniciar um setInterval, o navegador devolve um número que identifica aquele temporizador, e você precisa guardar esse número para cancelá-lo depois. Esse número não aparece na tela, mas perdê-lo significa não conseguir parar o temporizador.
+
+```jsx
+import { useRef, useState } from 'react';
+
+function Cronometro() {
+  const [segundos, setSegundos] = useState(0);
+  const timerRef = useRef(null);
+
+  function iniciar() {
+    timerRef.current = setInterval(() => {
+      setSegundos((valor) => valor + 1);
+    }, 1000);
+  }
+
+  function parar() {
+    clearInterval(timerRef.current);
+  }
+
+  return (
+    <div>
+      <p>Segundos: {segundos}</p>
+      <button onClick={iniciar}>Iniciar</button>
+      <button onClick={parar}>Parar</button>
+    </div>
+  );
+}
+```
+
+Repare como os dois hooks trabalham juntos, cada um no seu papel. Os segundos vão para o useState, porque o usuário vê a contagem subindo. O identificador do temporizador vai para o useRef, porque é detalhe interno. Numa variável comum, ele se perderia a cada renderização. No estado, cada troca redesenharia a tela sem necessidade.
+
+
+O mesmo vale para guardar o valor anterior de alguma coisa, para comparar com o atual: memória de trabalho, não conteúdo para o usuário.
+
+## Os erros clássicos, incluindo os meus
+
+O primeiro erro é esperar que a tela atualize quando você muda um ref. Eu já fiz isso: alterei o current, olhei para a tela, nada aconteceu, e concluí que o código estava quebrado. Não estava. O useRef foi feito exatamente para não redesenhar. Se a mudança precisa aparecer, o valor pertence ao useState. É a confusão mais comum, e nasce de tratar os dois hooks como variações da mesma coisa.
+
+O segundo erro é ler ou escrever o ref durante a renderização, no corpo do componente, enquanto ele desenha. A renderização deveria ser previsível: mesmos dados, mesmo desenho. Se você mexe no bilhete no meio do desenho, o resultado pode ficar imprevisível, principalmente quando o React renderiza de novo ou descarta uma renderização. O lugar certo de mexer no ref é em eventos, como cliques, e em efeitos, depois que a tela foi montada. Nos exemplos acima, nunca toco no current durante a renderização: só no clique, só no efeito.
+
+O terceiro erro é o inverso do primeiro: usar ref onde estado era o certo, tentando fugir de renderizações por medo de performance. Aí a tela fica desatualizada e o código vira uma bagunça de atualizações manuais. Aprendi que otimizar antes de entender é trocar um problema imaginário por um problema real. Renderizar de novo é o trabalho normal do React, e ele é bom nisso.
+
+<Callout type="warning" title="Ref não é esconderijo de estado">
+Se o usuário precisa ver a mudança, use useState. Guardar no useRef algo que aparece na tela não deixa o app mais rápido: deixa a tela mentindo sobre o que está acontecendo.
+</Callout>
+
+## A regra prática que eu uso para escolher
+
+Depois de errar dos dois lados, cheguei a uma pergunta simples: se este valor mudar, a tela precisa mudar junto? Se a resposta é sim, é useState, sem pensar duas vezes. Texto digitado, item selecionado, aba aberta, dados carregados de uma API: tudo isso o usuário vê, então tudo isso é estado.
+
+Se a resposta é não, e o valor só precisa ser lembrado pelo componente, o useRef é o candidato. Identificador de temporizador, valor anterior, referência para um elemento: memória interna, bilhete adesivo. E se o valor nem precisa ser lembrado, porque pode ser calculado a partir de outras coisas, provavelmente ele não precisa de nenhum dos dois: uma variável comum, calculada na hora, resolve e deixa o código mais simples.
+
+
+## O que fica dessa lição
+
+No Exército, aprendi que nem toda informação vai para o quadro de avisos da companhia. Algumas coisas vão para o quadro, porque todo mundo precisa saber. Outras vão para a caderneta de bolso, porque são controle interno. Misturar os canais gera ruído num caso e silêncio perigoso no outro. Anos depois, estudando React à noite, percebi que useState e useRef são exatamente esses dois canais.
+
+A lição prática é esta: antes de guardar um valor, decida quem precisa saber que ele mudou. Se é o usuário, estado e redesenho. Se é só o componente, ref e silêncio. Essa decisão de dez segundos evita uma classe inteira de bugs estranhos, daqueles em que a tela não atualiza ou atualiza demais, e deixa o código contando a história certa para quem ler depois, incluindo eu mesmo daqui a alguns meses.
+
+Continuo no começo dessa transição e ainda vou confundir os dois. Mas agora sei onde procurar: escrevi no bilhete o que devia estar no quadro, ou o contrário. Saber onde procurar já é metade do conserto.

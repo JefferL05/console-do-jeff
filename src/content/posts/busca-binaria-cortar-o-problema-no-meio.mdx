@@ -1,0 +1,90 @@
+---
+title: "Busca Binária: Cortar o Problema no Meio em Vez de Olhar Um por Um"
+description: "Como funciona a busca binária, por que ela só funciona em lista ordenada, quantas tentativas ela economiza e como implementá-la em Python sem cair nos erros clássicos."
+pubDate: 2026-12-22
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["fundamentos", "algoritmos", "busca-binaria", "python", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?w=1200"
+  alt: "Estantes curvas de uma biblioteca enorme, cheias de livros organizados em ordem nas prateleiras"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Pensa num jogo simples: eu penso num número entre 1 e 100 e você tenta adivinhar. Se chutar 1, depois 2, depois 3, um por um, pode acertar rápido por sorte, mas no pior caso vai precisar de 100 tentativas. Agora pensa em outra estratégia: chutar 50. Se eu disser "maior", você eliminou metade das possibilidades de uma vez. Aí chuta 75. Se eu disser "menor", eliminou metade do que sobrou. Em poucos chutes, você encurrala o número. Essa estratégia tem nome, é um dos primeiros algoritmos que a gente estuda, e eu demorei para perceber o quanto ela aparece fora do computador: busca binária.
+
+Eu sou o Jeff, passei pelo Exército entre 2014 e 2022, depois trabalhei com gestão de operações de telecom entre 2022 e 2025, e hoje estou estudando Ciência da Computação e desenvolvimento, com meus 30 minutos de estudo por noite. Não sou desenvolvedor experiente, estou aprendendo. Foi estudando fundamentos que a busca binária me pegou: não pelo código, que é pequeno, mas pela ideia de cortar o problema no meio repetidas vezes.
+
+## Você já fez busca binária sem saber
+
+Se você já procurou uma palavra num dicionário de papel, já usou busca binária na prática. Ninguém abre o dicionário na primeira página e vai virando folha por folha até a letra M. Você abre mais ou menos no meio, vê em que letra caiu e decide: se passou, volta; se ainda não chegou, avança. Cada abertura elimina uma parte enorme do livro. O mesmo vale para uma lista telefônica antiga ou para procurar um livro numa biblioteca com prateleiras em ordem alfabética: você vai para a seção certa, depois para a estante certa, depois para o trecho certo.
+
+Repara no detalhe que faz tudo funcionar: o dicionário está em ordem. Sem essa ordem, abrir no meio não diz nada. Se as palavras estivessem embaralhadas, cair numa página com a letra T não significaria que a palavra procurada está antes ou depois. Você teria que olhar tudo, página por página. Guarda isso, porque é o ponto mais importante do algoritmo: busca binária só funciona em lista ordenada.
+
+## O jeito lento: busca linear
+
+Antes de valorizar a busca binária, vale entender o jeito mais simples de procurar algo: a busca linear. É olhar o primeiro item, depois o segundo, depois o terceiro, até achar o que você quer ou a lista acabar. É procurar uma chave numa gaveta bagunçada, objeto por objeto.
+
+A busca linear tem uma vantagem real: funciona em qualquer lista, ordenada ou não, e é facílima de escrever. Para listas pequenas, é perfeitamente suficiente. Se tenho dez nomes anotados num papel, olhar um por um não custa nada. O problema aparece quando a lista cresce. Com 1.000 itens, no pior caso são 1.000 comparações. Com 1 milhão de itens, até 1 milhão. O esforço cresce na mesma proporção do tamanho da lista: dobrou a lista, dobrou o trabalho no pior caso. Repetido milhares de vezes por segundo, em listas maiores, isso pesa.
+
+## O jeito esperto: cortar no meio
+
+A busca binária troca a pergunta. Em vez de "é esse aqui?", ela pergunta "o que eu procuro está antes ou depois do meio?". O procedimento é sempre o mesmo: olhe o item do meio da lista. Se ele for o que você procura, acabou. Se o alvo for menor que o item do meio, descarte toda a metade da direita e repita só na metade da esquerda. Se for maior, descarte a metade da esquerda e repita só na direita. A cada passo, o tamanho do problema cai pela metade.
+
+É aqui que os números ficam bonitos. Numa lista ordenada com 1.000 itens, a busca binária precisa de, no máximo, cerca de 10 tentativas. Não 500, não 100: 10. Isso porque 2 elevado a 10 é 1.024, ou seja, cortando no meio dez vezes você reduz mil itens a um. E com 1 milhão de itens? Cerca de 20 tentativas, porque 2 elevado a 20 passa de um milhão. A lista ficou mil vezes maior, de mil para um milhão, e o número de tentativas só dobrou, de 10 para 20. Com 1 bilhão de itens, seriam umas 30. Esse crescimento devagarinho é o comportamento logarítmico, mas você não precisa decorar o termo para sentir a diferença: cada vez que a lista dobra de tamanho, a busca binária ganha só uma tentativa a mais.
+
+## Escrevendo em Python
+
+O código é curto, e isso engana um pouco, porque os detalhes importam. A versão que estudo e pratico é a iterativa, com três variáveis que marcam o trecho da lista onde a busca ainda está viva: o início, o fim e o meio.
+
+```python
+def busca_binaria(lista, alvo):
+    inicio = 0
+    fim = len(lista) - 1
+
+    while inicio <= fim:
+        meio = (inicio + fim) // 2
+
+        if lista[meio] == alvo:
+            return meio
+        elif lista[meio] < alvo:
+            inicio = meio + 1
+        else:
+            fim = meio - 1
+
+    return -1
+
+
+numeros = [2, 5, 8, 12, 16, 23, 38, 56, 72, 91]
+print(busca_binaria(numeros, 23))  # imprime 5, a posição do 23
+print(busca_binaria(numeros, 30))  # imprime -1, porque 30 não está na lista
+```
+
+Vamos passar por ele devagar. A função recebe a lista já ordenada e o valor procurado, o alvo. O `inicio` começa em 0, a primeira posição, e o `fim` começa na última posição, que é o tamanho da lista menos um, porque em Python a contagem das posições começa do zero. Enquanto o início não passar do fim, ainda existe um trecho válido para procurar, então o laço continua.
+
+Dentro do laço, calculamos o `meio` somando início e fim e dividindo por dois com divisão inteira, aquele `//`, que descarta a parte fracionária. Aí comparamos o item do meio com o alvo. Se forem iguais, achamos: retornamos a posição. Se o item do meio for menor que o alvo, o alvo, se existir, está na metade da direita, então movemos o `inicio` para logo depois do meio. Se for maior, o alvo só pode estar na metade da esquerda, então movemos o `fim` para logo antes do meio. Se o laço terminar sem encontrar, porque o início passou do fim e o trecho de busca acabou, retornamos -1, a convenção mais comum para dizer "não achei".
+
+## Os erros clássicos (eu já cometi quase todos)
+
+Por ser curto, esse algoritmo é um ímã de errinhos que custam caro, e falo por experiência de quem está aprendendo e já travou o terminal algumas vezes. O primeiro é o loop infinito. Ele acontece quando você esquece de mover os limites para além do meio. Se, em vez de `inicio = meio + 1`, escrever só `inicio = meio`, em certas situações a janela não encolhe, o meio calculado é sempre o mesmo e o programa fica preso repetindo a mesma comparação para sempre. O `+ 1` e o `- 1` não são enfeite: garantem que o item do meio, já examinado e descartado, saia da janela.
+
+O segundo erro é errar os limites iniciais. Começar o `fim` com o tamanho da lista, sem o menos um, faz o programa tentar acessar uma posição que não existe, porque a última posição válida é sempre o tamanho menos um. E trocar a condição do laço também quebra tudo: usando só "início menor que fim", sem o igual, a busca pode desistir justamente quando sobra um único item para conferir, e esse item poderia ser o alvo.
+
+O terceiro erro é o mais silencioso: aplicar busca binária numa lista que não está ordenada. O código roda, não dá erro nenhum, mas o resultado pode estar errado, porque descartar metade da lista só faz sentido se a ordem garantir que tudo de um lado é menor e tudo do outro é maior. É o dicionário embaralhado de novo: o programa abre no meio, tira uma conclusão falsa e descarta justamente a metade onde o alvo estava. Antes de usar busca binária, a pergunta obrigatória é: esta lista está ordenada, e ordenada pelo critério que estou comparando?
+
+<Callout type="warning" title="Ordenar também custa">
+Se a lista não está ordenada, seria preciso ordená-la antes, e ordenar tem custo próprio. Para uma única busca numa lista bagunçada, olhar um por um pode sair mais barato. A busca binária brilha quando a lista já nasce ordenada ou quando você vai buscar muitas vezes nela, porque aí o custo de ordenar se paga nas buscas seguintes.
+</Callout>
+
+## Onde isso aparece na vida real
+
+Depois que a ideia entra na cabeça, você enxerga busca binária em todo canto. Bancos de dados usam estruturas ordenadas para encontrar registros sem varrer a tabela inteira, e é por isso que uma consulta bem feita responde rápido mesmo com milhões de linhas. Quando você procura um contato no celular e a lista está em ordem alfabética, o aparelho não precisa ler nome por nome. Fora da tecnologia, a estratégia serve para qualquer problema em que dá para testar o meio e descartar metade: achar a página onde um capítulo começa, descobrir em que dia uma torneira começou a pingar olhando as fotos do celular, ou isolar em que trecho de um cano está o vazamento. Na minha época de operações, quando um problema aparecia numa rede grande, dividir o trecho no meio e testar de que lado o defeito estava economizava horas de inspeção um por um. Eu só não sabia que aquilo tinha nome de algoritmo.
+
+## A lição que eu levo daqui
+
+Estudando 30 minutos por noite, aprendi a desconfiar de algoritmo que parece simples demais, porque geralmente a simplicidade está no código e a profundidade está na ideia. A busca binária me ensinou três coisas que uso até fora da programação. Primeira: ordem é um investimento. Manter as coisas organizadas, seja uma lista, um arquivo ou uma prateleira, parece custo no começo, mas é o que permite encontrar rápido depois. Segunda: uma boa pergunta vale mais que muitas tentativas. Perguntar "está antes ou depois do meio?" elimina metade do problema, enquanto perguntar "é esse?" elimina um item só. Terceira: os detalhes pequenos, um mais um aqui, um menos um ali, são exatamente onde o programa quebra, e revisar esses limites com calma faz parte do trabalho.
+
+Se você está começando como eu, pega o código deste post, roda, muda os valores, procura um número que não existe e quebra o algoritmo tirando o `+ 1` para ver o loop infinito, com o dedo pronto para interromper. Entender um algoritmo também é ver como ele falha. E da próxima vez que você abrir um dicionário bem no meio, sem pensar, lembra que você já sabia busca binária muito antes de saber programar. A gente só está aprendendo a escrever, em código, um truque que a vida já tinha ensinado.
