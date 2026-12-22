@@ -1,0 +1,106 @@
+---
+title: "Aprendizado Supervisionado: A IA Que Estuda com Gabarito"
+description: "O que é aprendizado supervisionado, como dados rotulados ensinam um modelo, a diferença entre classificação e regressão e por que o gabarito errado ensina errado."
+pubDate: 2026-12-22
+sameDayOrder: 2
+author: "Jeff"
+category: "IA"
+tags: ["ia", "machine-learning", "aprendizado-supervisionado", "dados", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=1200"
+  alt: "Mesa de estudo com livros empilhados, uma maçã sobre eles e blocos coloridos com as letras A, B e C ao lado"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu já estudei para muita prova com gabarito do lado. No Exército, entre 2014 e 2022, e depois na gestão de operações de telecom, de 2022 a 2025, aprender quase sempre tinha esse formato: alguém mostrava o exemplo certo, eu tentava repetir, errava, corrigia e tentava de novo. Hoje, estudando Ciência da Computação e desenvolvimento nas minhas sessões curtas de estudo, geralmente uns 30 minutos por noite, percebi que uma parte importante da inteligência artificial aprende de um jeito bem parecido. Ela não nasce sabendo. Ela estuda com exemplos já corrigidos. Esse é o aprendizado supervisionado: a IA que estuda com gabarito.
+
+O nome parece complicado, mas a ideia é simples. E, para quem está começando como eu, entender essa ideia ajuda a tirar a IA daquele lugar de caixa mágica. Por trás de muita coisa que parece inteligente, existe uma quantidade enorme de exemplos, respostas certas e repetições. Não é mágica. É treino.
+
+## O que são dados rotulados
+
+No aprendizado supervisionado, o modelo recebe dados rotulados. Rotular significa juntar duas informações: a entrada e a resposta certa para aquela entrada. A entrada pode ser um e-mail, uma foto, uma casa anunciada ou o histórico de compras de alguém. A resposta certa é o rótulo, ou seja, aquilo que queremos que o modelo aprenda a prever.
+
+Imagine uma criança aprendendo a diferenciar um cachorro de um gato. Um adulto mostra uma foto e diz: isto é um cachorro. Mostra outra e diz: isto é um gato. Depois de muitos exemplos, a criança começa a reconhecer sozinha, mesmo diante de uma foto que nunca viu. Com o modelo acontece algo semelhante, só que em escala muito maior e com números no lugar da intuição.
+
+Um exemplo clássico é o filtro de spam. Para treinar esse sistema, mostramos milhares de e-mails já marcados como spam ou como e-mail normal. O modelo observa padrões: certas palavras, remetentes estranhos, muitos links, promessas exageradas. Aos poucos, ele aprende quais combinações costumam aparecer em cada grupo. Quando chega um e-mail novo, sem rótulo, ele usa o que aprendeu para fazer uma previsão.
+
+<Callout type="info" title="Entrada + resposta certa">
+Dado rotulado é o par formado pela entrada e pela resposta esperada. Sem a resposta certa, não existe gabarito. Sem gabarito, não é aprendizado supervisionado.
+</Callout>
+
+É importante perceber que o modelo não entende o mundo como uma pessoa. Ele encontra padrões estatísticos nos exemplos. Se os exemplos forem bons e variados, os padrões tendem a ser úteis. Se os exemplos forem poucos, confusos ou errados, o modelo aprende do mesmo jeito, só que aprende errado. Computador não tem vergonha de decorar um gabarito ruim.
+
+## Treino é uma coisa, uso é outra
+
+Outra distinção que me ajudou foi separar a fase de treino da fase de uso. No treino, o modelo recebe os exemplos com gabarito e ajusta seus parâmetros internos para errar cada vez menos. É como fazer uma lista de exercícios conferindo as respostas e corrigindo o raciocínio a cada questão.
+
+Na fase de uso, que muita gente chama de inferência, o gabarito some. O modelo recebe uma entrada nova e precisa responder sozinho. É o dia da prova. Não adianta ele ter ido bem nos exercícios se, diante de uma pergunta um pouco diferente, ele trava ou chuta sem critério.
+
+Essa comparação com prova explica um cuidado fundamental: não basta testar o modelo nos mesmos exemplos usados no treino. Seria como avaliar um aluno apenas com as questões que ele já decorou. A nota seria alta, mas não provaria que ele aprendeu de verdade. Por isso, os dados costumam ser divididos em uma parte para treino e outra para teste. O modelo estuda com uma parte e é avaliado com exemplos que ele ainda não viu.
+
+Quando o modelo vai muito bem no treino e mal no teste, dizemos que ele decorou em vez de aprender. No vocabulário da área, isso é chamado de overfitting. Eu gosto da analogia da prova porque ela deixa o problema visível: decorar respostas antigas não é o mesmo que entender o assunto. Um bom modelo precisa generalizar, ou seja, aplicar o que aprendeu a situações novas.
+
+## Classificação: escolher uma categoria
+
+Dentro do aprendizado supervisionado, existem duas tarefas principais. A primeira é a classificação. Nela, a resposta é uma categoria, uma etiqueta entre opções conhecidas. Spam ou não spam. Foto de cachorro ou de gato. Cliente que provavelmente vai cancelar o serviço ou cliente que tende a continuar. E-mail urgente ou e-mail comum.
+
+Repare que, na classificação, o modelo não inventa uma resposta livre. Ele escolhe entre classes definidas antes. Em muitos casos, ele também indica uma probabilidade, como dizer que um e-mail tem alta chance de ser spam. Isso ajuda o sistema a decidir o que fazer: mandar para a caixa de spam, deixar passar ou pedir uma revisão humana nos casos duvidosos.
+
+## Regressão: prever um número
+
+A segunda tarefa é a regressão. Aqui, a resposta não é uma categoria, mas um número. Quanto custa este imóvel? Quantas unidades deste produto serão vendidas no próximo mês? Qual será a temperatura amanhã? Quanto tempo esta entrega deve levar?
+
+Para treinar um modelo que estima o preço de um imóvel, por exemplo, mostramos muitos imóveis já vendidos, com suas características e o preço final. Tamanho, bairro, número de quartos, idade da construção e distância de serviços podem fazer parte da entrada. O preço conhecido é o rótulo. Com o tempo, o modelo aprende como essas características se relacionam com o valor e passa a estimar o preço de imóveis novos.
+
+A diferença entre classificação e regressão fica clara com uma pergunta simples: a resposta é uma etiqueta ou um número? Se for etiqueta, classificação. Se for número, regressão. Parece um detalhe pequeno, mas essa escolha muda a forma de treinar, de medir o erro e até de interpretar o resultado. Errar uma categoria é uma coisa. Estimar um preço um pouco acima ou abaixo é outra, porque na regressão o tamanho do erro importa.
+
+<Callout type="info" title="Etiqueta ou número?">
+Classificação responde com uma categoria, como spam ou não spam. Regressão responde com um número, como o preço estimado de um imóvel.
+</Callout>
+
+## Onde isso aparece sem a gente perceber
+
+Depois que entendi o conceito, comecei a enxergar aprendizado supervisionado em vários lugares. O filtro de spam é o exemplo mais direto. Sistemas de recomendação também usam sinais do passado para prever o que pode interessar a cada pessoa, embora a recomendação moderna misture várias técnicas. Quando uma plataforma aprende com o que eu assisti, curti ou ignorei, ela está usando meu comportamento anterior como uma espécie de gabarito sobre meu gosto.
+
+O mesmo vale para previsões de demanda em uma loja, estimativas de tempo de viagem, detecção de transações suspeitas e classificação automática de documentos. Em todos esses casos, alguém reuniu exemplos do passado, marcou a resposta certa e usou esse material para treinar um modelo capaz de lidar com casos novos.
+
+## E o aprendizado não supervisionado?
+
+Vale fazer um contraste rápido. No aprendizado não supervisionado, não há gabarito. O modelo recebe dados sem respostas certas e tenta encontrar estrutura sozinho, por exemplo agrupando itens parecidos. É como entregar uma caixa de peças misturadas para uma criança e pedir que ela separe por semelhança, sem dizer o nome de cada grupo.
+
+Essa abordagem é útil quando não sabemos as categorias de antemão ou quando rotular tudo seria caro demais. Mas ela responde a outro tipo de pergunta. O supervisionado aprende a prever uma resposta conhecida. O não supervisionado ajuda a descobrir padrões escondidos. Saber essa diferença evita usar a ferramenta errada para o problema.
+
+## Gabarito errado ensina errado
+
+Se existe uma lição que eu guardo desse tema, é esta: a qualidade dos rótulos importa tanto quanto a quantidade de dados. Muita gente imagina que o segredo da IA está apenas em um algoritmo sofisticado. Na prática, dados ruins derrubam até um bom algoritmo.
+
+Pense em um professor que corrige uma lista inteira com o gabarito trocado. Os alunos mais dedicados vão estudar, ajustar o raciocínio e, no fim, aprender a resposta errada com muita confiança. Com o modelo acontece o mesmo. Se e-mails importantes forem marcados como spam durante o treino, o filtro pode passar a esconder mensagens legítimas. Se imóveis de uma região estiverem subvalorizados nos dados históricos, a estimativa tende a repetir esse padrão.
+
+Aí entra o problema do viés. Viés, nesse contexto, é quando os exemplos representam mal a realidade ou carregam distorções do passado. Um modelo treinado só com fotos de um tipo de pessoa, de um tipo de bairro ou de um tipo de cliente pode funcionar bem para aquele grupo e mal para todos os outros. Não porque a máquina decidiu ser injusta, mas porque o gabarito que ela recebeu já vinha torto. E quantidade sozinha não resolve: mil exemplos repetidos ensinam menos do que cem variados e bem rotulados.
+
+## Uma forma simples de visualizar
+
+Sem entrar em código de verdade, dá para resumir o processo em um pseudocódigo bem simples:
+
+```text
+para cada exemplo de treino:
+    mostrar a entrada ao modelo
+    comparar a previsão com o rótulo certo
+    ajustar o modelo para errar menos
+
+depois, com dados de teste:
+    mostrar entradas novas, sem revelar o rótulo
+    medir quantas previsões ficaram boas
+```
+
+Esse resumo esconde muita matemática, mas captura a essência. Mostrar, comparar, corrigir e repetir. Depois, testar com material novo para saber se houve aprendizado ou apenas decoreba.
+
+## O que eu levo disso para os meus estudos
+
+Eu ainda estou aprendendo esse assunto, longe de me considerar especialista. Mas o aprendizado supervisionado mudou a forma como eu olho para a IA. Antes, eu via apenas o resultado final: o filtro que acerta, a recomendação que parece adivinhar meu gosto, a estimativa que sai pronta. Agora, eu penso no gabarito por trás daquilo. Quem rotulou esses dados? Os exemplos representam bem o problema? O teste foi feito com casos novos ou com os mesmos do treino?
+
+Essa pergunta vale também para a minha própria rotina de estudo. Não adianta só consumir conteúdo e achar que aprendi. Preciso de exercícios com correção, de testes com questões novas e de exemplos variados. Preciso, no fundo, do mesmo que o modelo: um bom gabarito, prática repetida e uma prova honesta no final.
+
+A lição prática é direta. Se um dia eu for construir algo com IA, mesmo um projeto pequeno de estudo, a primeira pergunta não deve ser qual algoritmo usar. Deve ser: eu tenho exemplos bons, rotulados corretamente e parecidos com os casos reais que o sistema vai enfrentar? Porque modelo nenhum aprende bem com gabarito errado. Nem a máquina, nem eu.

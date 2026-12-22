@@ -1,0 +1,193 @@
+---
+title: "Utility Types no TypeScript: Ferramentas Prontas para Moldar Tipos"
+description: "Como usar Partial, Required, Pick, Omit, Record e Readonly no TypeScript para derivar tipos novos sem copiar e colar a mesma interface em todo lugar."
+pubDate: 2026-12-22
+sameDayOrder: 0
+author: "Jeff"
+category: "TypeScript"
+tags: ["typescript", "utility-types", "tipos", "frontend", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?w=1200"
+  alt: "Ferramentas de oficina organizadas em uma caixa, com alicates e chaves enfileirados em primeiro plano"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu já perdi um bom tempo copiando e colando a mesma interface em vários lugares, mudando só um detalhe aqui e outro ali. Um tipo para o usuário completo, outro para o formulário de edição, outro para o resumo que aparece na tela, outro para o cadastro sem a senha. No começo parecia organização. Depois eu percebi que era só repetição disfarçada: quando um campo mudava, eu tinha que caçar todas as cópias para atualizar uma por uma, e quase sempre esquecia alguma.
+
+Foi estudando TypeScript, naqueles meus 30 minutos por noite, que eu encontrei os utility types. A ideia me lembrou uma caixa de ferramentas de oficina: você não fabrica uma chave nova para cada parafuso, você pega a ferramenta certa para o trabalho. Em vez de escrever cada variação na mão, eu parto de um tipo base, que funciona como um molde, e uso uma ferramenta pronta para gerar a variação de que preciso. O molde continua sendo a fonte única da verdade, e as variações acompanham ele automaticamente.
+
+Neste texto eu vou mostrar as ferramentas que mais uso nos meus estudos: Partial, Required, Pick, Omit, Record e Readonly. Não sou desenvolvedor experiente — venho do Exército (2014 a 2022), depois trabalhei com gestão de operações de telecom (2022 a 2025), e hoje estudo Ciência da Computação e desenvolvimento. Encare isto como o caderno de um estudante que finalmente entendeu para que serve cada ferramenta da caixa.
+
+## O molde: um tipo base chamado Usuario
+
+Tudo começa com um tipo que descreve o usuário completo, do jeito que ele existe no sistema:
+
+```ts
+interface Usuario {
+  id: number;
+  nome: string;
+  email: string;
+  senha: string;
+  idade?: number;
+  ativo: boolean;
+}
+```
+
+Repare que o campo idade é opcional, marcado com o sinal de interrogação, porque nem todo cadastro tem essa informação. Todos os outros são obrigatórios. Esse é o meu molde. A partir dele, cada utility type vai gerar uma peça diferente, sem eu precisar reescrever a lista de campos.
+
+## Partial: quando a atualização é só de um pedaço
+
+Imagine a tela de editar perfil. A pessoa pode trocar só o nome, ou só o email, ou os dois. Exigir o objeto inteiro nessa hora não faz sentido, porque a atualização é parcial por natureza. É aí que entra o Partial, que transforma todos os campos em opcionais:
+
+```ts
+type AtualizacaoUsuario = Partial<Usuario>;
+
+function atualizarUsuario(id: number, dados: AtualizacaoUsuario) {
+  // aqui eu aplico somente os campos que vieram preenchidos
+}
+
+atualizarUsuario(1, { nome: "Jefferson" });
+atualizarUsuario(1, { email: "novo@email.com", ativo: false });
+```
+
+Sem o Partial, eu teria criado uma interface nova com todos os campos repetidos e um ponto de interrogação em cada um. Com ele, a intenção fica escrita no próprio nome do tipo: isto aqui é uma atualização parcial de um usuário. Se amanhã o Usuario ganhar um campo novo, a atualização parcial já nasce sabendo dele, sem eu tocar em mais nada.
+
+<Callout type="info" title="A analogia do molde">
+Pense no tipo base como o molde de uma peça. O Partial não cria um molde novo do zero: ele usa o mesmo molde, mas permite entregar a peça incompleta, só com as partes que você quer trocar. É a diferença entre fabricar outra forma e simplesmente usar a que já existe.
+</Callout>
+
+## Required: o caminho contrário
+
+O Required faz o oposto: ele pega um tipo e torna todos os campos obrigatórios, inclusive os que eram opcionais. No nosso molde, a idade era opcional. Mas imagine um relatório ou uma etapa final de cadastro em que eu preciso garantir que todos os dados estejam presentes, sem exceção:
+
+```ts
+type UsuarioCompleto = Required<Usuario>;
+
+const usuario: UsuarioCompleto = {
+  id: 1,
+  nome: "Jefferson",
+  email: "jefferson@email.com",
+  senha: "segredo",
+  idade: 31,
+  ativo: true,
+};
+```
+
+Se eu esquecer a idade nesse objeto, o TypeScript reclama na hora. É como uma lista de conferência em que nenhum item pode ficar em branco. Eu uso menos o Required do que o Partial, mas ele é ótimo quando uma parte do sistema precisa de uma garantia mais forte do que o tipo original oferece.
+
+## Pick: escolher só o que vai para a vitrine
+
+Nem todo lugar precisa do usuário inteiro. Numa lista de comentários, por exemplo, eu só quero mostrar o nome e talvez o email de quem comentou. Mostrar a senha seria um erro grave, e arrastar o objeto completo para todo canto é desperdício e risco. O Pick me deixa escolher exatamente os campos que quero manter:
+
+```ts
+type UsuarioPublico = Pick<Usuario, "id" | "nome" | "email">;
+
+const resumo: UsuarioPublico = {
+  id: 1,
+  nome: "Jefferson",
+  email: "jefferson@email.com",
+};
+```
+
+Eu gosto de pensar no Pick como montar a vitrine de uma loja: você escolhe o que vai ficar exposto e o resto continua guardado no estoque. O tipo resultante só tem aqueles três campos, e qualquer tentativa de acessar a senha a partir dele é barrada pelo compilador. Para quem está aprendendo, isso é uma proteção concreta contra expor dado sensível sem perceber.
+
+## Omit: tirar o que não pode aparecer
+
+O Omit é o irmão espelhado do Pick. Em vez de listar o que fica, eu listo o que sai, e todo o resto permanece. Ele é perfeito para o caso clássico de remover a senha antes de devolver os dados para a tela:
+
+```ts
+type UsuarioSemSenha = Omit<Usuario, "senha">;
+
+function paraResposta(usuario: Usuario): UsuarioSemSenha {
+  const { senha, ...resto } = usuario;
+  return resto;
+}
+```
+
+A escolha entre Pick e Omit depende de qual lista é menor e mais clara. Se eu quero poucos campos, uso Pick. Se eu quero quase tudo, menos um ou dois itens, uso Omit. Nos dois casos, o ponto importante é que a relação com o molde continua explícita: quem lê o código sabe de onde aquele tipo veio.
+
+## Record: um mapa com chaves e valores bem definidos
+
+Até aqui, todas as ferramentas moldaram variações do mesmo objeto. O Record é diferente: ele cria um mapa, um objeto em que eu defino quais são as chaves permitidas e qual é o tipo dos valores. Um uso que aparece muito nos meus estudos é o mapa de permissões por perfil:
+
+```ts
+type Perfil = "admin" | "editor" | "leitor";
+
+type Permissoes = Record<Perfil, boolean>;
+
+const podeEditar: Permissoes = {
+  admin: true,
+  editor: true,
+  leitor: false,
+};
+```
+
+Se eu esquecer um dos perfis, o TypeScript avisa. Se eu inventar um perfil que não existe, ele também avisa. O mesmo raciocínio serve para traduzir status em texto para a tela:
+
+```ts
+type StatusPedido = "pendente" | "pago" | "enviado" | "entregue";
+
+const rotulos: Record<StatusPedido, string> = {
+  pendente: "Aguardando pagamento",
+  pago: "Pagamento confirmado",
+  enviado: "Saiu para entrega",
+  entregue: "Entregue",
+};
+```
+
+Antes do Record, eu usaria um objeto comum e torceria para não esquecer nenhuma chave. Agora a conferência é automática: adicionou um status novo, o mapa de rótulos é obrigado a acompanhar.
+
+## Readonly: depois de pronto, ninguém mexe
+
+O Readonly marca todos os campos como somente leitura. Depois que o objeto é criado, ninguém consegue alterar as propriedades dele. Isso combina bem com configurações e com dados que representam um fato já registrado:
+
+```ts
+type UsuarioCongelado = Readonly<Usuario>;
+
+const registro: UsuarioCongelado = {
+  id: 1,
+  nome: "Jefferson",
+  email: "jefferson@email.com",
+  senha: "segredo",
+  ativo: true,
+};
+
+// registro.nome = "Outro nome"; // erro: propriedade somente leitura
+```
+
+É como plastificar um documento depois de assinado: dá para ler quantas vezes quiser, mas não dá para rabiscar por cima. Vale um cuidado honesto aqui: o Readonly protege a superfície do objeto. Se dentro dele houver outro objeto ou uma lista, o conteúdo interno ainda pode mudar, a menos que eu aplique a proteção também por dentro. Saber esse limite evita uma falsa sensação de segurança.
+
+## Combinando ferramentas: Partial de Omit
+
+A parte que mais me empolgou foi perceber que as ferramentas se combinam. Volte à tela de editar perfil: a atualização é parcial, mas a senha não deveria ser alterada por esse caminho, porque troca de senha merece um fluxo próprio, com confirmação e cuidados extras. Eu resolvo isso empilhando duas ferramentas:
+
+```ts
+type EdicaoPerfil = Partial<Omit<Usuario, "id" | "senha">>;
+
+function editarPerfil(dados: EdicaoPerfil) {
+  // aceita nome, email, idade e ativo, todos opcionais
+  // id e senha nem sequer existem neste tipo
+}
+
+editarPerfil({ nome: "Jeff" });
+```
+
+Lendo de dentro para fora: primeiro eu tiro o id e a senha do molde, depois torno o que sobrou opcional. O resultado é um tipo que descreve exatamente o que aquela tela pode fazer, nem mais, nem menos. Quando eu era iniciante total, esse tipo de linha me assustava. Hoje eu leio como uma frase: edição de perfil é uma versão parcial do usuário, sem id e sem senha.
+
+<Callout type="warning" title="Combinar demais vira armadilha">
+Empilhar três ou quatro utility types numa linha só pode até funcionar, mas quem lê depois — inclusive você daqui a um mês — vai gastar mais tempo decifrando o tipo do que usando. Se a combinação ficou difícil de explicar em uma frase, provavelmente vale quebrar em tipos intermediários com nomes claros.
+</Callout>
+
+## Quando não usar: tipo derivado confuso demais
+
+Nem tudo precisa nascer de um molde. Se um tipo tem vida própria, com campos que não vêm de nenhum outro lugar, escrever a interface diretamente é mais honesto e mais legível. Utility type é ferramenta para derivar, não para enfeitar.
+
+Também aprendi a desconfiar quando o tipo derivado precisa de um comentário enorme para ser entendido, ou quando mistura regras que mudam por motivos diferentes. Se eu uso Pick e Omit para montar algo quase sem relação com o original, talvez aquele conceito mereça definição própria. A caixa de ferramentas ajuda quem sabe a hora de guardar a chave — inclusive a hora de não usar ferramenta nenhuma e escrever o tipo na mão.
+
+## A lição prática que ficou para mim
+
+O que os utility types mudaram no meu jeito de estudar foi a pergunta que eu faço antes de escrever um tipo novo. Antes era: quais campos eu copio para cá? Agora é: de qual molde isto deriva, e qual ferramenta gera a variação que eu preciso? Essa troca de pergunta eliminou um monte de duplicação dos meus exercícios e, mais importante, fez o compilador trabalhar a meu favor, avisando quando um campo novo quebra alguma variação esquecida.
+
+Se você também está começando, minha sugestão é simples e cabe numa noite de estudo: pegue um tipo que você já tenha, como um usuário ou um produto, e derive dele uma versão parcial, um resumo público e uma versão sem o campo sensível. Escreva os exemplos, erre de propósito e leia as mensagens do TypeScript. Foi assim, ferramenta por ferramenta, que a caixa deixou de ser um monte de nomes estranhos e virou parte do meu jeito de pensar o código. Um molde bem feito, com as ferramentas certas, rende muito mais do que dez cópias espalhadas pelo projeto.
