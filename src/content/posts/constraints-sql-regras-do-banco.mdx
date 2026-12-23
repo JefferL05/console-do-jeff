@@ -1,0 +1,107 @@
+---
+title: "Constraints no SQL: As Regras Que o Banco Defende Mesmo Quando Seu Código Falha"
+description: "O que são constraints no SQL, como funcionam NOT NULL, UNIQUE, CHECK e DEFAULT, e por que deixar o banco defender as regras protege seus dados de verdade."
+pubDate: 2026-12-23
+sameDayOrder: 0
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["banco-de-dados", "sql", "constraints", "postgres", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=1200"
+  alt: "Pessoa assinando um documento com caneta sobre uma mesa"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Existe um tipo de bug que não aparece na tela, não quebra o programa e não gera erro nenhum. Ele só aparece meses depois, quando alguém abre o banco de dados e encontra um cliente sem nome, um produto com preço negativo e dois cadastros com o mesmo e-mail que deveriam ser únicos. O código, em algum momento, deixou passar. E como ninguém conferiu, o dado errado entrou e ficou. Foi estudando esse tipo de problema que eu conheci as constraints, e elas mudaram minha forma de pensar sobre onde as regras de um sistema devem morar.
+
+Eu sou o Jeff, passei pelo Exército entre 2014 e 2022, depois trabalhei com gestão de operações de telecom entre 2022 e 2025, e hoje estou estudando Ciência da Computação e desenvolvimento, com meus 30 minutos de estudo por noite. Não sou especialista em banco de dados, estou aprendendo SQL na prática, e as constraints foram uma daquelas descobertas que fazem a gente olhar para trás e pensar: por que ninguém me mostrou isso antes?
+
+## O que é uma constraint, em português claro
+
+Constraint, em inglês, quer dizer restrição. No banco de dados, é uma regra declarada na própria tabela, que o banco passa a defender automaticamente. Se alguém, ou algum programa, tentar inserir ou alterar um dado que quebra a regra, o banco recusa a operação e devolve um erro. Não importa de onde veio a tentativa: do seu sistema, de um script manual, de outra ferramenta. A regra vale para todos, porque ela mora no lugar onde o dado mora.
+
+A analogia que me ajudou foi pensar na diferença entre um aviso na parede e uma fechadura na porta. Validar só no código da aplicação é o aviso: funciona enquanto todo mundo lê e obedece, mas basta um caminho esquecido, um formulário novo sem a validação, um script de importação apressado, para o dado errado entrar. A constraint é a fechadura: não depende de boa vontade nem de memória, ela simplesmente não deixa passar o que quebra a regra.
+
+Isso não significa abandonar a validação no código. A validação na aplicação continua importante para dar mensagens amigáveis ao usuário, do tipo "o preço precisa ser maior que zero", em vez de um erro cru do banco. O ponto é que a última linha de defesa, aquela que garante que o dado gravado faz sentido, fica no banco. Código valida para orientar; constraint garante para proteger.
+
+## NOT NULL: o campo que não pode ficar vazio
+
+A constraint mais simples é o NOT NULL. Ela diz que aquela coluna precisa ter um valor em toda linha, sem exceção. Nome de cliente, código do produto, data do pedido: são informações sem as quais o registro perde o sentido.
+
+```sql
+CREATE TABLE clientes (
+    id SERIAL PRIMARY KEY,
+    nome TEXT NOT NULL,
+    email TEXT NOT NULL
+);
+```
+
+Com essa tabela, tentar inserir um cliente sem nome gera erro na hora, e nada é gravado. Parece óbvio, mas eu já vi tabela de estudo, inclusive minha, cheia de colunas que aceitavam vazio sem motivo, só porque eu não tinha pensado no assunto. Cada coluna merece a pergunta: esse campo pode ficar vazio alguma vez, de verdade? Se a resposta é não, NOT NULL nela.
+
+Vale um cuidado: vazio e NULL não são a mesma coisa. Uma string vazia, duas aspas sem nada dentro, é um valor, e o NOT NULL aceita. Se você também quer barrar texto vazio, precisa de outra regra, e é aí que entra o CHECK, que veremos já já.
+
+## UNIQUE: esse valor não pode se repetir
+
+A constraint UNIQUE garante que nenhum valor se repita naquela coluna, ou na combinação de colunas indicada. É a regra perfeita para e-mail de usuário, CPF, código de barras, número de pedido: identificadores que perdem o sentido se existirem em duplicidade.
+
+```sql
+CREATE TABLE usuarios (
+    id SERIAL PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    nome TEXT NOT NULL
+);
+```
+
+Sem essa regra, dois cadastros com o mesmo e-mail entram sem ninguém perceber, e o problema só aparece quando o sistema tenta recuperar uma senha ou enviar uma confirmação e encontra dois donos para o mesmo endereço. Com a regra, a segunda tentativa é recusada na hora, e quem está cadastrando descobre o conflito no momento certo, quando ainda dá para corrigir.
+
+Um detalhe que vale saber: na maioria dos bancos, o UNIQUE permite vários valores NULL na mesma coluna, porque NULL significa "desconhecido", e dois desconhecidos não são considerados iguais. Se a coluna também for NOT NULL, como no exemplo, essa brecha nem existe. Combinar as duas constraints é o padrão para identificadores obrigatórios.
+
+## CHECK: a regra que você escreve
+
+O CHECK é a constraint mais flexível: você escreve uma condição, e o banco só aceita linhas em que ela seja verdadeira. Preço maior que zero, quantidade não negativa, data de fim depois da data de início, status dentro de uma lista de valores permitidos. Tudo isso vira regra defendida pelo banco.
+
+```sql
+CREATE TABLE produtos (
+    id SERIAL PRIMARY KEY,
+    nome TEXT NOT NULL,
+    preco NUMERIC NOT NULL CHECK (preco > 0),
+    estoque INTEGER NOT NULL DEFAULT 0 CHECK (estoque >= 0)
+);
+```
+
+Repara que, no exemplo, eu também usei o DEFAULT, que define o valor usado quando nenhum é informado na inserção. Estoque novo começa em zero, sem depender de quem insere lembrar disso. DEFAULT não é exatamente uma constraint de proibição, mas mora na mesma família de regras declaradas na tabela, e ajuda a manter os dados consistentes.
+
+O CHECK também resolve o texto vazio que mencionei antes. Uma condição como CHECK (char_length(trim(nome)) > 0) impede nome feito só de espaços. É o tipo de regra que, no código da aplicação, alguém sempre esquece em algum caminho. No banco, ela vale para todos os caminhos.
+
+<Callout type="info" title="Constraint tem nome, e isso ajuda">
+Você pode dar nome às suas constraints, como CONSTRAINT preco_positivo CHECK (preco > 0). Quando a regra é quebrada, o erro do banco cita esse nome, e você descobre na hora qual regra foi violada, sem precisar adivinhar. Em tabelas com várias regras, esse detalhe economiza um bom tempo de depuração.
+</Callout>
+
+## PRIMARY KEY e FOREIGN KEY também são constraints
+
+Se você já estudou chave primária e chave estrangeira, saiba que elas também fazem parte dessa família. A PRIMARY KEY é, na prática, a combinação de NOT NULL com UNIQUE, aplicada à coluna que identifica cada linha. A FOREIGN KEY garante que um valor aponte para uma linha que existe de verdade em outra tabela: um pedido não pode pertencer a um cliente que não existe, e um cliente com pedidos não some do banco sem deixar rastro, dependendo de como a regra foi configurada.
+
+Ou seja, sem perceber, quem cria tabelas com chaves já está usando constraints. A diferença é que NOT NULL, UNIQUE e CHECK costumam ser esquecidos, porque a tabela funciona sem eles, até o dia em que o dado errado entra. Chave primária todo mundo lembra; o resto fica para quando o problema aparece. Minha sugestão de estudo é inverter isso: pensar nas regras no momento de criar a tabela, quando o custo é quase zero.
+
+## Adicionar regra depois que a tabela já tem dados
+
+E quando a tabela já existe e já tem dados, dá para adicionar constraint depois? Dá, com ALTER TABLE, mas existe uma pegadinha honesta: se já houver dados quebrando a nova regra, o banco recusa a criação da constraint até você limpar a casa. Isso é, na verdade, uma proteção, porque impede você de declarar uma regra que os dados atuais já violam, fingindo que está tudo certo.
+
+```sql
+ALTER TABLE produtos
+ADD CONSTRAINT preco_positivo CHECK (preco > 0);
+```
+
+Se existirem produtos com preço zero ou negativo, esse comando falha e aponta o problema. Aí o trabalho é investigar aqueles registros, corrigir o que for erro e só então aplicar a regra. É um processo que ensina muito sobre a qualidade real dos dados, e eu recomendo fazer esse exercício numa tabela de estudo pelo menos uma vez, para perder o medo do erro e entender a mensagem.
+
+<Callout type="warning" title="Erro de constraint não é o banco sendo chato">
+Quando uma inserção é recusada por uma constraint, a tentação é achar que o banco está atrapalhando e procurar um jeito de contornar. Na maioria das vezes, é o contrário: o banco acabou de te salvar de gravar um dado que causaria um problema maior depois. Trate o erro como um aviso valioso, corrija a origem e siga. Contornar a regra sem entender o motivo é desligar o alarme em vez de apagar o fogo.
+</Callout>
+
+## A lição que ficou
+
+As constraints me ensinaram uma lição de arquitetura que vai além do SQL: regra importante precisa de defesa no lugar certo. Validar na tela ajuda o usuário, validar no código organiza o sistema, mas é no banco, onde o dado finalmente mora, que a garantia precisa estar. É a diferença entre pedir para todo mundo lembrar da regra e construir a regra na estrutura.
+
+Para quem está estudando como eu, o exercício prático é simples: na próxima tabela que você criar, pare em cada coluna e pergunte o que pode e o que não pode acontecer ali. Pode ficar vazio? Pode repetir? Existe um valor mínimo ou uma lista de valores aceitos? Cada resposta vira uma constraint, e sua tabela nasce defendida. Foi o que ficou dos meus 30 minutos de hoje, e é um hábito pequeno que evita problemas grandes.

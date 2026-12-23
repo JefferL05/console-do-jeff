@@ -1,0 +1,100 @@
+---
+title: "useMemo no React: Guardar o Resultado Para Não Recalcular à Toa"
+description: "O que o useMemo faz no React, quando ele realmente ajuda, quando é só enfeite e como o array de dependências decide se o cálculo roda de novo ou não."
+pubDate: 2026-12-23
+sameDayOrder: 1
+author: "Jeff"
+category: "React"
+tags: ["react", "hooks", "usememo", "performance", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200"
+  alt: "Placa de circuito eletrônico com chips e componentes em detalhe"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Quando eu estava aprendendo React, ouvi um conselho que parecia regra de ouro: usa useMemo em tudo, que a aplicação fica rápida. Fui obediente. Enchi meus componentes de estudo com useMemo, sem entender direito o que ele fazia, e o resultado foi um código mais difícil de ler e exatamente a mesma velocidade de antes. Demorou para eu perceber que tinha decorado a ferramenta sem entender o problema que ela resolve. Este post é o que eu gostaria de ter lido naquela época.
+
+Eu sou o Jeff, passei pelo Exército entre 2014 e 2022, depois trabalhei com gestão de operações de telecom entre 2022 e 2025, e hoje estou estudando Ciência da Computação e desenvolvimento, com meus 30 minutos de estudo por noite. Não sou desenvolvedor experiente, estou aprendendo React na prática, e o useMemo foi uma das lições mais úteis sobre a diferença entre otimizar de verdade e otimizar por superstição.
+
+## Primeiro, o comportamento normal do React
+
+Para entender o useMemo, é preciso lembrar como o React funciona por padrão. Toda vez que o estado de um componente muda, a função do componente roda de novo, do começo ao fim, para gerar a nova versão da tela. Isso é normal e, na imensa maioria dos casos, é rápido o bastante. O React foi desenhado para redesenhar sem drama.
+
+O problema aparece quando, dentro dessa função, existe um cálculo pesado: filtrar uma lista enorme, ordenar milhares de itens, fazer uma conta que demora. Como a função roda de novo a cada mudança de estado, o cálculo pesado roda junto, mesmo que os dados dele não tenham mudado. Você digita uma letra num campo de busca e, sem querer, manda o computador reordenar dez mil produtos que continuam os mesmos. É esse desperdício específico que o useMemo ataca.
+
+## A analogia da conta de cabeça
+
+Pensa numa pessoa que precisa, várias vezes ao dia, responder quanto é 347 vezes 28. Na primeira vez, ela faz a conta com calma e anota o resultado num papelzinho. Nas próximas vezes, em vez de refazer a multiplicação, ela só lê o papelzinho. Se os números mudarem, ela joga o papel fora e faz a conta nova.
+
+O useMemo é esse papelzinho. Você entrega para ele duas coisas: uma função que faz o cálculo e uma lista de dependências, que são os valores dos quais o cálculo depende. Na primeira renderização, ele executa a função e guarda o resultado. Nas renderizações seguintes, se as dependências continuarem as mesmas, ele devolve o resultado guardado, sem recalcular. Se alguma dependência mudar, ele recalcula e atualiza o papelzinho.
+
+```jsx
+import { useMemo, useState } from "react";
+
+function ListaDeProdutos({ produtos }) {
+  const [busca, setBusca] = useState("");
+
+  const ordenados = useMemo(() => {
+    return [...produtos].sort((a, b) => a.preco - b.preco);
+  }, [produtos]);
+
+  const visiveis = ordenados.filter((p) =>
+    p.nome.toLowerCase().includes(busca.toLowerCase())
+  );
+
+  return (
+    <div>
+      <input value={busca} onChange={(e) => setBusca(e.target.value)} />
+      {visiveis.map((p) => (
+        <p key={p.id}>{p.nome} - R$ {p.preco}</p>
+      ))}
+    </div>
+  );
+}
+```
+
+Repara no desenho: ordenar a lista é o cálculo guardado, e ele só roda de novo se a lista de produtos mudar. Digitar no campo de busca muda o estado busca, o componente renderiza de novo, mas a ordenação não é refeita, porque produtos continua o mesmo. O filtro, que é barato, roda normalmente. Cada parte paga só o seu preço.
+
+## O array de dependências é o coração da coisa
+
+O segundo argumento do useMemo, aquele array entre colchetes, é onde mora quase todo o comportamento, e também quase todo o erro de iniciante. Ele é a lista de valores que, se mudarem, obrigam o recálculo. Se você esquecer de incluir um valor que o cálculo usa, o resultado guardado fica velho, mostrando dados de um momento que já passou. É o famoso bug do "atualizei e a tela não mudou", que já me custou um bom tempo de estudo até eu aprender a olhar primeiro para as dependências.
+
+A regra que eu sigo hoje é simples: tudo que a função do useMemo lê de fora, vindo de props ou de estado, entra no array. Sem exceção e sem preguiça. Ferramentas de lint do React costumam avisar quando falta alguma dependência, e vale ouvir esses avisos em vez de silenciá-los.
+
+<Callout type="info" title="useMemo não é garantia, é otimização">
+Um detalhe que quase ninguém conta: o React pode, em certas situações, descartar o valor guardado e recalcular mesmo sem mudança de dependência, por exemplo para liberar memória. Ou seja, o useMemo é uma otimização de performance, não um cofre. Seu código precisa continuar correto mesmo se o cálculo rodar de novo. Se a correção do programa depende do useMemo, o desenho está errado.
+</Callout>
+
+## Quando o useMemo realmente ajuda
+
+Depois de errar para o lado do excesso, montei meu critério de estudo. O useMemo ajuda de verdade em dois cenários principais.
+
+O primeiro é o cálculo comprovadamente pesado: listas grandes sendo filtradas, ordenadas ou transformadas a cada renderização, contas matemáticas custosas, processamento de texto longo. A palavra-chave é comprovadamente. Se eu não consigo dizer por que aquele cálculo é pesado, provavelmente ele não é.
+
+O segundo cenário é mais sutil: quando o resultado do cálculo é passado para outro componente ou usado como dependência de outro hook, e a identidade dele importa. No JavaScript, um objeto ou array criado de novo a cada renderização é considerado diferente do anterior, mesmo com o mesmo conteúdo. Isso pode fazer componentes filhos renderizarem sem necessidade ou efeitos rodarem de novo à toa. Guardar o resultado com useMemo mantém a mesma identidade enquanto as dependências não mudam, e isso estabiliza o comportamento do restante. Esse uso eu só fui entender depois de estudar como o React compara valores, e ele é, na prática, tão importante quanto o cálculo pesado.
+
+## Quando ele é só enfeite
+
+Agora o outro lado, que foi onde eu errei. Envolver conta simples em useMemo não acelera nada e ainda cobra um preço: o próprio useMemo tem custo, porque o React precisa guardar o valor, guardar as dependências e comparar tudo a cada renderização. Para uma soma, uma concatenação de texto ou um filtro numa lista de vinte itens, esse custo de administração pode ser maior que o cálculo que você queria economizar. Você trocou um problema que não existia por código mais difícil de ler.
+
+Tem também o custo humano, que eu subestimei. Cada useMemo adiciona uma camada que quem lê precisa atravessar: entender a função, conferir as dependências, perguntar se aquilo precisava estar ali. Num código de estudo ou de trabalho, clareza vale muito. Otimização sem medição é chute, e chute em código costuma cobrar juros em manutenção.
+
+Minha regra atual, aprendida a duras penas: primeiro escrevo o código simples, sem useMemo. Se perceber lentidão real, ou se souber que aquele cálculo é pesado por natureza, aí sim adiciono, e consigo explicar o motivo em uma frase. Se não consigo explicar o motivo, não adiciono.
+
+<Callout type="warning" title="Não confunda useMemo com useCallback">
+Os dois são parentes, mas guardam coisas diferentes. O useMemo guarda o resultado de um cálculo, um valor. O useCallback guarda a própria função, para ela não ser recriada a cada renderização. Eu confundia os dois no começo e usava um no lugar do outro. Pergunta de bolso: quero guardar um valor calculado ou uma função? A resposta escolhe o hook.
+</Callout>
+
+## Um jeito de enxergar o problema antes de otimizar
+
+Uma prática que me ajudou foi colocar, temporariamente, um console.log dentro do cálculo que eu suspeitava ser pesado e interagir com a tela. Se o log aparece a cada tecla digitada, sem o dado ter mudado, achei um candidato a useMemo. Se aparece só quando o dado muda, não há desperdício e não há o que otimizar. Medir antes de mexer virou hábito, e ele vale para muito além do React.
+
+Também vale lembrar que nem toda lentidão mora no cálculo. Às vezes o problema é renderizar itens demais na tela, ou uma imagem pesada, ou uma requisição lenta. O useMemo não resolve nada disso. Ferramenta certa para o problema certo, de novo.
+
+## A lição que ficou
+
+O useMemo me ensinou menos sobre React e mais sobre maturidade de estudo. No começo, eu queria usar tudo que via nos tutoriais, como se quantidade de técnica fosse qualidade de código. Hoje eu entendo que cada ferramenta tem um problema específico que ela resolve, um custo que ela cobra e um momento certo de entrar. O useMemo resolve recálculo desnecessário de algo pesado ou instável. Fora disso, é enfeite.
+
+Se você está aprendendo como eu, minha sugestão é: entenda o mecanismo do papelzinho, saiba montar o array de dependências sem esquecer ninguém, e resista à tentação de espalhar useMemo por todo o código. Escreva simples primeiro, meça depois, otimize onde dói. Foi o que ficou dos meus 30 minutos de hoje, e é um conselho que eu queria ter recebido quando comecei.
