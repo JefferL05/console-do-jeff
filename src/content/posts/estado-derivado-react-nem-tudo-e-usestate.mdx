@@ -1,0 +1,127 @@
+---
+title: "Estado Derivado no React: Nem Tudo Precisa Virar useState"
+description: "Por que guardar em useState um valor que dá para calcular a partir de outro estado gera bugs de sincronização no React, e como derivar durante a renderização."
+pubDate: 2026-12-24
+sameDayOrder: 1
+author: "Jeff"
+category: "React"
+tags: ["react", "usestate", "estado", "frontend", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1522542550221-31fd19575a2d?w=1200"
+  alt: "Esboços coloridos de telas de aplicativo desenhados à mão em folhas de papel sobre uma mesa"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Quando comecei a estudar React, o `useState` parecia a resposta para tudo. Precisa mostrar um total? `useState`. Precisa mostrar uma lista filtrada? Outro `useState`. Precisa mostrar o nome completo a partir do nome e do sobrenome? Mais um, por garantia. Eu tratava cada valor que aparecia na tela como se ele merecesse um estado próprio, e no começo isso até funcionava — até o dia em que a tela começou a mostrar um número que não batia com a lista logo acima dele.
+
+O total dizia uma coisa, os itens diziam outra. Eu tinha atualizado um e esquecido o outro. Foi estudando esse bug, nos meus 30 minutos de estudo à noite, que conheci uma ideia que mudou minha forma de pensar componentes: **estado derivado**. Nem tudo que aparece na tela precisa ser guardado. Muita coisa pode — e deve — ser simplesmente calculada a partir do que eu já tenho, na hora de renderizar.
+
+## O problema: o mesmo dado anotado em dois cadernos
+
+Imagine que você controla as despesas da casa num caderno. Numa página, anota cada compra: mercado, combustível, farmácia. Noutra página, mantém o total do mês, somando à mão toda vez que lança uma compra nova. Funciona enquanto você lembra de atualizar as duas páginas. Mas basta um dia de pressa — você anota a compra e esquece de somar no total — e os dois cadernos passam a discordar. Qual está certo? O da lista, porque é ele que guarda os fatos. O total era só uma conta derivada da lista, e anotá-lo à mão criou uma segunda fonte de verdade que pode ficar desatualizada.
+
+É exatamente isso que acontece quando guardo em `useState` um valor que pode ser calculado a partir de outro estado. Eu crio duas fontes de verdade para a mesma informação. Toda vez que a fonte original muda, preciso lembrar de atualizar a cópia. Se esquecer um caminho — um botão que remove item, um filtro que limpa a busca, uma resposta que chega da rede — a tela mostra dados inconsistentes, e o bug é silencioso: nada quebra, só fica errado.
+
+<Callout type="warning" title="O bug que não faz barulho">
+  Estado duplicado raramente gera erro no console. Ele gera uma tela que mente: um total atrasado, uma lista filtrada com item que já saiu, um contador que não bate. É o tipo de defeito que passa despercebido em teste rápido e aparece na mão de quem usa.
+</Callout>
+
+## O jeito errado: useState mais useEffect para sincronizar
+
+O padrão que eu escrevia — e que vejo em muito código de iniciante, incluindo o meu — era este: guardo os itens num estado, guardo o total em outro, e uso um `useEffect` para manter os dois sincronizados.
+
+```jsx
+function Carrinho() {
+  const [itens, setItens] = useState([]);
+  const [total, setTotal] = useState(0);
+
+  // Tentando manter o total sincronizado com os itens
+  useEffect(() => {
+    const soma = itens.reduce((acc, item) => acc + item.preco, 0);
+    setTotal(soma);
+  }, [itens]);
+
+  return (
+    <div>
+      <p>{itens.length} itens</p>
+      <p>Total: R$ {total.toFixed(2)}</p>
+    </div>
+  );
+}
+```
+
+Repara no trabalho desnecessário: o React renderiza, depois o efeito roda, chama `setTotal`, e o componente renderiza de novo. São duas renderizações para mostrar um número que eu poderia ter calculado na primeira. Pior: entre uma renderização e outra, existe um instante em que a tela pode mostrar o total antigo com a lista nova. E o mesmo padrão aparece com filtro de busca: guardo a lista completa, guardo o texto da busca e guardo ainda a lista filtrada num terceiro estado, sincronizado por efeito. Três estados para uma informação que, no fundo, são duas: a lista e o texto digitado.
+
+Eu escrevia isso porque parecia organizado — "cada coisa no seu estado". Na prática, estava construindo uma máquina de sincronização para resolver um problema que eu mesmo criei ao duplicar o dado.
+
+## O jeito certo: calcular durante a renderização
+
+A correção é quase decepcionante de tão simples: se o valor pode ser calculado a partir de props ou de outro estado, ele não é estado. É uma variável comum, calculada no corpo do componente, toda vez que ele renderiza.
+
+```jsx
+function Carrinho({ itens }) {
+  const total = itens.reduce((acc, item) => acc + item.preco, 0);
+
+  return (
+    <div>
+      <p>{itens.length} itens</p>
+      <p>Total: R$ {total.toFixed(2)}</p>
+    </div>
+  );
+}
+```
+
+Sem efeito, sem segunda renderização, sem risco de dessincronizar. Se `itens` muda, o componente renderiza de novo e o `total` nasce de novo, já correto, porque ele é função dos itens — como o total do caderno deveria ser: uma soma feita na hora de olhar, não um número anotado à parte.
+
+O mesmo vale para a busca. O estado de verdade é a lista original e o texto que a pessoa digitou. A lista filtrada é derivada dos dois:
+
+```jsx
+function ListaDeProdutos({ produtos }) {
+  const [busca, setBusca] = useState('');
+
+  const filtrados = produtos.filter((produto) =>
+    produto.nome.toLowerCase().includes(busca.toLowerCase())
+  );
+
+  return (
+    <div>
+      <input
+        value={busca}
+        onChange={(e) => setBusca(e.target.value)}
+        placeholder="Buscar produto"
+      />
+      <ul>
+        {filtrados.map((produto) => (
+          <li key={produto.id}>{produto.nome}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+```
+
+Se a lista de produtos mudar — porque chegou dado novo, porque um item foi removido — o filtro é reaplicado automaticamente na renderização seguinte, com a busca atual. Não há caminho esquecido, porque não há sincronização manual para esquecer. Essa é a beleza do estado derivado: ele elimina uma categoria inteira de bug, não só um caso dela.
+
+## Então quando o useState é necessário de verdade?
+
+Não estou dizendo para aposentar o `useState` — ele continua essencial. A pergunta é outra: este valor é um **fato novo** ou é uma **conta sobre fatos que já tenho**?
+
+Estado de verdade guarda aquilo que não dá para derivar de mais nada: o texto que a pessoa está digitando, se um menu está aberto ou fechado, qual aba foi selecionada, os itens que vieram de uma busca ou que a pessoa adicionou. Repare nos exemplos acima: `busca` é estado, porque é entrada do usuário — não existe fórmula que produza o que ela digitou. `itens` e `produtos` são dados de origem. Já `total` e `filtrados` são contas. Conta não se guarda; conta se faz.
+
+Um teste prático que passei a usar nos meus estudos: se eu consigo escrever o valor como uma função pura de outros valores que já estão no componente, ele é derivado. Se apagar esse estado e recalcular não perde nenhuma informação, ele nunca deveria ter sido estado.
+
+<Callout type="info" title="E o useMemo?">
+  Se o cálculo derivado for realmente pesado — filtrar ou ordenar uma lista enorme, por exemplo — o `useMemo` pode guardar o resultado e só recalcular quando as dependências mudarem. Mas isso é otimização para caso medido, não o padrão. Para a maioria dos cálculos do dia a dia, derivar direto na renderização é simples, correto e rápido o suficiente.
+</Callout>
+
+Vale um cuidado: derivar não significa recalcular o mundo a cada renderização sem pensar. Significa apenas não duplicar a fonte da verdade. Na prática, somas, filtros e formatações comuns custam tão pouco que a preocupação com performance costuma ser prematura — e o custo de um bug de sincronização é bem mais real do que o de uma soma refeita.
+
+## O que eu levo dessa lição
+
+Vim de anos de operação — Exército, depois gestão de equipes de telecom — e hoje estudo Ciência da Computação e desenvolvimento em transição de carreira, um pouco por noite. Talvez por isso essa ideia tenha me pegado: em operação, a gente aprende que relatório bom é o que nasce da fonte única, não o que depende de alguém lembrar de atualizar a planilha paralela. No React, é a mesma disciplina com outro nome.
+
+Hoje, antes de criar um `useState` novo, eu paro e faço a pergunta-guia: **dá para calcular isso a partir do que já tenho?** Se a resposta for sim, o valor vira uma variável derivada na renderização, e meu componente fica menor, mais previsível e sem aquela segunda página do caderno esperando para ficar desatualizada. Se a resposta for não — se é entrada do usuário ou um fato que só existe ali — aí sim, é estado, e ele merece o `useState` com todas as honras.
+
+Nem tudo precisa virar estado. Às vezes, a melhor forma de guardar um valor é não guardar valor nenhum — só saber fazer a conta.

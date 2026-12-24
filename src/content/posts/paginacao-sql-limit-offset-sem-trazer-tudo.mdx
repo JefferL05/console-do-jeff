@@ -1,0 +1,142 @@
+---
+title: "Paginação no SQL: LIMIT, OFFSET e o Erro de Trazer a Tabela Inteira"
+description: "Como paginar resultados com LIMIT e OFFSET no SQL, por que ORDER BY é obrigatório para páginas estáveis e quando a paginação por cursor vale mais a pena."
+pubDate: 2026-12-24
+sameDayOrder: 0
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["sql", "banco-de-dados", "paginacao", "limit", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=1200"
+  alt: "Parede coberta por páginas de livros antigos abertas lado a lado, formando um mosaico de texto"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu já cometi esse erro mais de uma vez estudando banco de dados: escrevo um `SELECT`, aperto para executar e deixo o banco me devolver tudo o que ele encontrar. Com dez registros, parece inofensivo. Com cem, ainda passa. O problema é que a tabela não promete ficar pequena para sempre — e a tela de quem usa também não precisa mostrar tudo de uma vez.
+
+Paginação é a resposta simples: em vez de trazer a tabela inteira para cortar na aplicação, peço ao banco só a fatia exibida — vinte produtos, dez pedidos. No SQL, quem faz esse trabalho é a dupla `LIMIT` e `OFFSET`. São fáceis de escrever, mas escondem três cuidados: ordenar, calcular o deslocamento direito e saber que `OFFSET` grande cobra um preço.
+
+## A analogia que fez sentido para mim
+
+Penso num catálogo grosso, daqueles com centenas de páginas, ou numa lista de presença encadernada. Se alguém me pede os vinte primeiros nomes, eu não arranco todas as folhas e espalho pela mesa. Eu abro na primeira página, leio vinte linhas e paro. Se pede a segunda página, pulo as primeiras vinte linhas e leio as vinte seguintes. Se pede a terceira, pulo quarenta.
+
+É exatamente isso que acontece numa consulta paginada. O `LIMIT` diz quantas linhas eu quero receber. O `OFFSET` diz quantas linhas eu quero pular antes de começar a receber. A página, portanto, não é um conceito mágico do banco: ela nasce da combinação entre tamanho da página e quantidade pulada.
+
+Essa imagem também mostra por que a ordem importa. Se alguém reorganizar as folhas do catálogo entre uma leitura e outra, a “página dois” deixa de ser a continuação confiável da página um. Posso ver o mesmo item duas vezes ou nunca ver outro. Com banco de dados acontece a mesma coisa quando eu pagino sem definir uma ordem estável.
+
+## O erro de trazer tudo
+
+Imagine uma tabela `produtos` com `id`, `nome` e `preco`. A consulta mais preguiçosa seria esta:
+
+```sql
+SELECT id, nome, preco
+FROM produtos;
+```
+
+Ela funciona, e é justamente por isso que engana. Se houver 30 produtos, recebo 30 linhas. Se um dia houver 30 mil, recebo 30 mil linhas para talvez mostrar só 20 na tela. Gasto rede, memória e tempo de processamento com dados que ninguém pediu. Pior: a aplicação ainda precisa segurar essa lista inteira só para recortar o pedaço visível.
+
+A versão paginada da primeira página já muda a conversa:
+
+```sql
+SELECT id, nome, preco
+FROM produtos
+ORDER BY id
+LIMIT 20;
+```
+
+Agora o banco sabe que só precisa entregar vinte linhas. Eu continuo podendo mostrar a primeira página normalmente, mas sem carregar o catálogo inteiro nas costas. Para quem está estudando como eu — hoje dedico cerca de 30 minutos por noite à Ciência da Computação e ao desenvolvimento, depois de anos no Exército, entre 2014 e 2022, e na gestão de operações de telecom, entre 2022 e 2025 — esse é o tipo de detalhe pequeno que separa “funcionou no meu teste” de “continua funcionando quando os dados crescem”.
+
+<Callout type="info" title="Regra prática que eu uso">
+Se a tela mostra uma lista, a consulta já nasce com limite. Trazer tudo para cortar depois na aplicação só faz sentido quando eu realmente preciso de todos os registros — e, nesse caso, eu preciso saber explicar o porquê.
+</Callout>
+
+## Página dois, página três e a fórmula do OFFSET
+
+Com `LIMIT 20`, cada página tem vinte itens. A primeira página pula zero linhas. A segunda pula as vinte primeiras. A terceira pula quarenta. A fórmula é sempre a mesma:
+
+```text
+offset = (pagina - 1) * tamanho_da_pagina
+```
+
+Aplicando: página 1, `(1 - 1) * 20 = 0`. Página 2, `(2 - 1) * 20 = 20`. Página 3, `(3 - 1) * 20 = 40`. Em SQL, a segunda página fica assim:
+
+```sql
+SELECT id, nome, preco
+FROM produtos
+ORDER BY id
+LIMIT 20 OFFSET 20;
+```
+
+E a terceira:
+
+```sql
+SELECT id, nome, preco
+FROM produtos
+ORDER BY id
+LIMIT 20 OFFSET 40;
+```
+
+Repare que o `LIMIT` não muda; quem muda é o ponto de partida. É como virar as páginas do catálogo: o tamanho de cada página é fixo, mas eu começo cada vez mais adiante. Quando escrevo código que recebe `pagina` e `tamanho` como parâmetros, a primeira coisa que faço é conferir se a página é pelo menos 1 e se o tamanho tem um teto razoável. Sem esse cuidado, alguém pode pedir a página zero, um tamanho negativo ou um limite de um milhão — e a paginação perde o sentido.
+
+## ORDER BY não é enfeite: é o que torna a página estável
+
+O erro mais silencioso é paginar sem `ORDER BY`:
+
+```sql
+SELECT id, nome, preco
+FROM produtos
+LIMIT 20 OFFSET 20;
+```
+
+Sem ordem definida, o banco pode devolver as linhas na ordem que for mais conveniente para ele naquele momento. Isso não significa que ele vai bagunçar tudo de propósito; significa que eu não tenho garantia nenhuma. Entre a página um e a página dois, um item pode repetir, outro pode sumir da navegação, e o defeito aparece só de vez em quando — o tipo mais chato de investigar.
+
+Por isso, toda consulta paginada minha leva `ORDER BY`. E tem um segundo cuidado: a ordenação precisa ser estável, com desempate. Ordenar só por `preco`, por exemplo, deixa vários produtos com o mesmo preço em ordem indefinida entre si. A solução é acrescentar uma coluna única como critério final, normalmente o `id`:
+
+```sql
+SELECT id, nome, preco
+FROM produtos
+ORDER BY preco, id
+LIMIT 20 OFFSET 20;
+```
+
+Agora, mesmo que dois produtos custem o mesmo valor, o `id` decide quem vem antes, sempre do mesmo jeito. A página dois continua exatamente de onde a página um parou. É o equivalente a numerar as linhas da lista de presença: mesmo com nomes parecidos, cada linha tem sua posição.
+
+<Callout type="warning" title="Sem ORDER BY, não existe página dois">
+`LIMIT` e `OFFSET` sem `ORDER BY` cortam uma lista cuja ordem ninguém garantiu. Se a ordem pode mudar, a página pode repetir ou pular itens. Ordene sempre — e desempate por uma coluna única, como o `id`.
+</Callout>
+
+## O custo escondido de um OFFSET grande
+
+Até aqui, tudo parece resolvido. Mas existe um limite para essa simplicidade. Quando peço `LIMIT 20 OFFSET 100000`, o banco não teleporta direto para a linha 100.001. Em geral, ele precisa percorrer e descartar as cem mil linhas anteriores para só então entregar as vinte que eu pedi. Quanto mais fundo a página, mais trabalho jogado fora.
+
+Para um blog, um catálogo pequeno ou uma tela administrativa em que ninguém passa da página dez, isso raramente é problema. O incômodo aparece em listas enormes com navegação profunda, ou em feeds em que o usuário vai descendo sem parar. Nesses casos, continuar aumentando o `OFFSET` é como reler o catálogo desde a primeira página toda vez que quero continuar de onde parei.
+
+Paginar também não responde sozinha “quantas páginas existem?”: para o total, normalmente uso uma contagem separada com `COUNT(*)`, com os mesmos filtros.
+
+## O próximo passo: paginação por cursor
+
+Quando o `OFFSET` começa a pesar, o próximo conceito que estou estudando é a paginação por cursor, também chamada de keyset. A ideia muda a pergunta. Em vez de dizer “pule cem mil linhas”, eu digo “continue depois deste último item que eu já vi”.
+
+Se a última linha da página anterior tinha `id = 5020`, a próxima página pode ser buscada assim:
+
+```sql
+SELECT id, nome, preco
+FROM produtos
+WHERE id > 5020
+ORDER BY id
+LIMIT 20;
+```
+
+O banco usa o índice para começar perto de onde eu parei, sem descartar uma montanha de linhas. Em troca, eu perco a facilidade de pular direto para a página 500, porque o cursor só sabe continuar a partir de um ponto conhecido. É uma troca justa: `OFFSET` é simples e permite ir a qualquer página; cursor é eficiente para rolar continuamente, como num feed infinito.
+
+Não é “um certo e outro errado”: nas telas dos meus estudos, `LIMIT` com `OFFSET` e `ORDER BY` estável resolve com folga. O cursor entra quando volume e navegação pedem.
+
+## A lição que fica
+
+Paginação, para mim, deixou de ser um detalhe de sintaxe e virou uma questão de respeito pelo tamanho real dos dados. A consulta sem limite funciona no exemplo pequeno e cobra a conta no exemplo grande. Já a consulta paginada declara desde o início o que a tela precisa: vinte linhas, nesta ordem, a partir deste ponto.
+
+Se eu tivesse que resumir o que aprendi em quatro frases, seriam estas. Nunca traga a tabela inteira para mostrar uma página. Calcule o `OFFSET` com `(pagina - 1) * tamanho`. Nunca pagine sem `ORDER BY` estável, com desempate por `id`. E, quando as páginas ficarem profundas demais, lembre que existe a paginação por cursor esperando como próximo passo.
+
+É um assunto pequeno, mas é desses que aparecem em todo sistema que lista alguma coisa. Dominar o básico bem feito — em vez de colecionar truques avançados que ainda não entendo — tem sido a minha estratégia nessa transição para a área de tecnologia. Página por página, inclusive no estudo.
