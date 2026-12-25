@@ -1,0 +1,62 @@
+---
+title: "Ouro do Subsolo, bastidores: o jogo mora na logística, não no petróleo"
+description: "Devlog do Ouro do Subsolo: por que partida rápida e campanha pedem equilíbrios diferentes, onde o gargalo aparece e como decido o que ajustar."
+pubDate: 2026-12-25
+sameDayOrder: 5
+author: "Jeff"
+category: "Projetos"
+tags: ["jogos", "javascript", "canvas", "gamedev", "logistica", "ouro-do-subsolo"]
+image:
+  url: "/images/posts/ouro-do-subsolo-bastidores-logistica/capa.svg"
+  alt: "Arte conceitual do Ouro do Subsolo: torre de perfuração ao entardecer numa planície avermelhada. Não é captura do jogo."
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+import { url as siteUrl } from '../../utils/index';
+
+**Encontrar petróleo é a parte fácil de explicar. O jogo de verdade começa depois.** Já apresentei o **Ouro do Subsolo** aqui no blog — o que ele é, os modos e como jogar. Neste devlog, quero abrir a caixa de ferramentas: as decisões de logística e de equilíbrio que fazem a partida funcionar, e por que partida rápida e campanha, apesar de dividirem o mesmo petróleo, pedem tratamentos bem diferentes.
+
+Um aviso honesto sobre a capa deste post: ela é **arte conceitual**, não captura de tela. O jogo de verdade é desenhado em Canvas, com a cara de mapa de operação — e é justamente essa cara que importa para as decisões abaixo. Se quiser ver o jogo rodando, ele está aqui: **<a href={siteUrl('/jogos/petroleo/')}>jogue no navegador</a>**.
+
+## Dois modos, dois relógios
+
+A partida rápida é um relógio curto: poucos minutos para explorar, perfurar, transportar e vender antes que o tempo acabe. Nela, cada segundo de indecisão custa caro, e o equilíbrio precisa perdoar rápido — quem está aprendendo tem que entender o ciclo inteiro numa partida só, mesmo jogando mal.
+
+A campanha é outro relógio: temporadas, regiões, leilões, crédito e rivais disputando a cidade. Nela, o erro pode demorar para aparecer — uma frota pequena demais só dói três temporadas depois — e o equilíbrio precisa punir com justiça: devagar, mas sem deixar o jogador sem saída.
+
+Manter os dois modos saudáveis com as mesmas regras-base é o meu maior exercício de balanceamento. Quando ajusto um número pensando na campanha, preciso perguntar o que ele faz na partida rápida — e vice-versa. Já quebrei um modo consertando o outro mais vezes do que gostaria de admitir.
+
+<Callout type="info" title="A pergunta que guia cada ajuste">
+Este número ajuda o jogador a entender a operação ou só muda a dificuldade? Se for só dificuldade, provavelmente estou mexendo no lugar errado.
+</Callout>
+
+## O gargalo é o verdadeiro chefe
+
+Quem joga descobre rápido: extrair mais nem sempre resolve. Uma bomba mais forte não ajuda se o tubo compartilhado já está no limite. Uma torre cheia pode significar falta de transporte, não falta de extração. O petróleo parado é dinheiro parado — e o jogo inteiro é sobre fazer ele andar.
+
+Por isso investi em diagnósticos dentro da campanha: vazão, capacidade, demanda e estimativa de entrega aparecem para o jogador enxergar **onde** está o gargalo antes de gastar. Na minha vida anterior, gerenciando equipes de campo, a lição era a mesma: sem enxergar o gargalo, a gente contrata, compra e acelera a parte errada da operação.
+
+Os modos de risco mudam o peso disso. No Tranquilo, a torre cheia apenas interrompe a extração — um aviso. No Empresarial, a saturação pode virar perda e multa — uma conta. A mesma válvula fechada é um detalhe num modo e uma decisão séria no outro. Equilíbrio, para mim, é isso: o mesmo sistema, pesos diferentes conforme a promessa de cada modo.
+
+## Decisões que tomei (e o porquê)
+
+**Preço com memória.** Os dois mercados, Oeste e Leste, têm preços que variam e histórico visível. Guardar carga esperando o preço subir é uma estratégia legítima — mas tanque, transporte e prazo cobram aluguel dessa espera. Sem custo de esperar, todo mundo esperaria para sempre e o mercado viraria enfeite.
+
+**Rota planejada não cobra.** Na campanha, desenhar o caminho do tubo mostra a prévia e o custo; a compra só acontece ao confirmar uma rota válida. Errar o desenho não pode custar o orçamento da temporada. Frustração boa é a que nasce da decisão, não da interface.
+
+**Pausar ao sair da aba.** A simulação roda em passos fixos e pausa quando o jogador sai da página, sem acumular tempo em segundo plano. Voltar e descobrir que a operação quebrou enquanto você atendia a porta não é desafio: é traição do relógio.
+
+**Salvar como parte do jogo.** Espaços de salvamento, exportação em arquivo e recuperação de cópia válida existem porque campanha longa sem save confiável é campanha que ninguém termina. Aprendi isso do jeito chato, perdendo progresso de teste — e decidi que o jogador não precisava passar pelo mesmo.
+
+<Callout type="warning" title="Balanceamento não termina">
+Testes automatizados e simulações ajudam a flagrar absurdos, mas não substituem gente jogando. Estratégia que o teste acha ótima pode ser impossível de descobrir na interface.
+</Callout>
+
+## O que estou observando agora
+
+Meu olhar atual está em três pontos: se o jogador novo entende o ciclo sem depender do guia o tempo todo; se a campanha mantém tensão nas temporadas do meio, quando a operação já está montada; e se os rivais — que têm estratégias determinísticas, sem fingir serem jogadores online — pressionam na medida certa, sem virar parede.
+
+Cada ajuste passa pelo mesmo ritual: mudar um número por vez, jogar os dois modos, e anotar o que mudou de comportamento — não só o que mudou de resultado. Número sem comportamento observado é chute com planilha.
+
+Se você já jogou, me conta: **você é do time que vende rápido e gira o capital, ou do que segura a carga esperando o preço — e já se arrependeu de qual dos dois?**
