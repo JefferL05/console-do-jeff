@@ -1,0 +1,111 @@
+---
+title: "useReducer no React: Quando o Estado Cresce e Precisa de Regras Claras"
+description: "Como o useReducer organiza estados complexos no React: ações nomeadas, função reducer pura e quando ele vale mais a pena que vários useState espalhados."
+pubDate: 2026-12-25
+sameDayOrder: 1
+author: "Jeff"
+category: "React"
+tags: ["react", "usereducer", "hooks", "estado", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=1200"
+  alt: "Vista de cima de uma mesa de trabalho com várias pessoas usando notebooks e celulares"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Todo componente React começa inocente: um `useState` para o contador, outro para o texto do campo, outro para saber se está carregando. Aí o projeto de estudo cresce, os estados começam a depender uns dos outros, e de repente mudar uma coisa exige lembrar de mudar outras três, na ordem certa, em lugares diferentes do arquivo. Foi nesse ponto, num exercício de formulário, que eu percebi que o problema não era falta de estado: era falta de regra. O `useReducer` é a ferramenta do React para exatamente esse momento — quando o estado fica complexo o bastante para merecer um manual de instruções.
+
+Contexto, como sempre: não sou desenvolvedor experiente. Vim do Exército (2014 a 2022) e da gestão de operações de telecom (2022 a 2025); hoje estudo Ciência da Computação e desenvolvimento, em blocos de 30 minutos por noite. O que conto aqui é o que aprendi estudando, com os tropeços incluídos.
+
+## O cheiro de que o useState não dá mais conta
+
+O `useState` é perfeito para valores independentes: um interruptor ligado ou desligado, o texto de um campo, a aba selecionada. O sinal de alerta aparece quando vários estados mudam sempre juntos e um depende do outro. Imagine a tela de um pedido: itens no carrinho, total calculado, cupom aplicado, status do pagamento. Adicionar um item muda o total. Aplicar o cupom muda o total de novo. Confirmar o pagamento trava tudo. Com `useState` espalhados, cada botão precisa saber atualizar cada pedaço — e basta um esquecimento para a tela mostrar um total que não bate com os itens.
+
+Na gestão de operações, eu chamava isso de processo sem dono: quando todo mundo pode mexer em tudo, ninguém sabe quem mudou o quê. A solução lá era centralizar as decisões num fluxo com regras claras. No React, a solução tem o mesmo espírito e se chama reducer.
+
+## A ideia: em vez de mudar o estado, você despacha uma ação
+
+Com `useReducer`, o componente não altera o estado diretamente. Ele **despacha uma ação**: um objeto que diz o que aconteceu, com um nome claro. Quem decide como o estado muda é uma função separada, o **reducer**, que recebe o estado atual e a ação, e devolve o estado novo.
+
+```jsx
+function reducer(estado, acao) {
+  switch (acao.tipo) {
+    case 'adicionar':
+      return { ...estado, itens: [...estado.itens, acao.item] };
+    case 'remover':
+      return { ...estado, itens: estado.itens.filter(i => i.id !== acao.id) };
+    case 'limpar':
+      return { ...estado, itens: [] };
+    default:
+      return estado;
+  }
+}
+
+function Carrinho() {
+  const [estado, dispatch] = useReducer(reducer, { itens: [] });
+
+  return (
+    <button onClick={() => dispatch({ tipo: 'adicionar', item: produto })}>
+      Adicionar ao carrinho
+    </button>
+  );
+}
+```
+
+Repare na mudança de mentalidade. O botão não sabe como o carrinho é atualizado por dentro; ele só anuncia "adicionar este item". Toda a lógica de transição mora num lugar só, o reducer, onde dá para ler, de cima a baixo, tudo o que pode acontecer com aquele estado. É a diferença entre gritar ordens soltas para uma equipe e ter um procedimento escrito: o procedimento pode ser revisado, testado e ensinado.
+
+<Callout type="info" title="A ideia em uma frase">
+useReducer troca "mude este valor" por "aconteceu isto": o componente despacha ações nomeadas e uma função central decide, com regras claras, qual é o próximo estado.
+</Callout>
+
+## O reducer é uma função pura — e isso é uma bênção
+
+O reducer recebe estado e ação e devolve um estado novo, sem modificar o antigo e sem efeitos colaterais: nada de chamar API, nada de mexer em variável de fora. Entrada igual, saída igual, sempre. Isso tem duas consequências práticas enormes para quem está estudando.
+
+A primeira é que dá para testar o reducer isolado, sem montar tela nenhuma: você chama a função com um estado e uma ação e confere o resultado. A segunda é que depurar fica mais honesto. Se o estado ficou errado, ou a ação despachada foi errada, ou a regra no reducer está errada. Não existe um terceiro lugar escondido onde alguém mexeu no estado pelas costas.
+
+Um cuidado que aprendi apanhando: nunca modificar o estado recebido diretamente. Escrever `estado.itens.push(item)` e devolver o mesmo objeto parece funcionar, mas o React compara referências para decidir se precisa redesenhar a tela — se o objeto é o mesmo, ele pode concluir que nada mudou. O jeito certo é sempre devolver um objeto novo, copiando o que fica e trocando o que muda, como no exemplo acima com os três pontinhos.
+
+<Callout type="warning" title="O erro que não dá erro">
+Mutar o estado dentro do reducer é o tropeço clássico: o código roda, nenhum aviso aparece, mas a tela não atualiza ou atualiza de forma estranha. Se a interface não reflete a ação que você despachou, a primeira suspeita deve ser mutação escondida no reducer.
+</Callout>
+
+## Um exemplo completo: o formulário que se governa
+
+Onde o `useReducer` mais me ajudou foi num formulário de estudo com vários campos e validações que dependiam umas das outras. Em vez de um `useState` por campo e regras espalhadas pelos botões, concentrei tudo:
+
+```jsx
+const estadoInicial = { nome: '', email: '', enviando: false, erro: null };
+
+function reducer(estado, acao) {
+  switch (acao.tipo) {
+    case 'campo':
+      return { ...estado, [acao.nome]: acao.valor, erro: null };
+    case 'enviar':
+      return { ...estado, enviando: true, erro: null };
+    case 'sucesso':
+      return estadoInicial;
+    case 'falha':
+      return { ...estado, enviando: false, erro: acao.mensagem };
+    default:
+      return estado;
+  }
+}
+```
+
+Lendo esse reducer, eu sei tudo o que o formulário pode fazer: editar campo (e limpar o erro, porque a pessoa está corrigindo), enviar, ter sucesso e resetar, ou falhar mostrando a mensagem. Nenhuma combinação maluca é possível, porque só existem essas transições. É como uma máquina de estados desenhada no papel antes de virar código — e, para quem veio de operações, onde procedimento bem desenhado evita retrabalho, essa clareza vale ouro.
+
+## useState ou useReducer? Meu critério de estudante
+
+Depois de usar os dois, meu critério ficou simples. Valor único e independente, que muda de um jeito só: `useState`, sem pensar duas vezes. Vários valores que mudam juntos, transições com nomes próprios ("enviar", "falhar", "limpar"), ou lógica que eu quero testar separada da tela: `useReducer`.
+
+Também aprendi a não exagerar. Já transformei um interruptor simples em reducer por empolgação, e o código ficou mais difícil de ler, não mais fácil. Ferramenta de organização só ajuda quando existe desorganização para resolver. Se o estado cabe numa frase, ele não precisa de manual.
+
+E um detalhe que fecha o círculo com outros hooks que já estudei: o `useReducer` combina muito bem com o Context API. O estado e o `dispatch` podem ser compartilhados com componentes filhos sem passar propriedades de mão em mão, e cada filho despacha ações nomeadas em vez de mexer no estado alheio. É a mesma arquitetura, em escala maior: decisões centralizadas, intenções claras.
+
+## A lição que fica
+
+O `useReducer` me ensinou que estado complexo não pede mais código espalhado; pede regras explícitas. Nomear o que pode acontecer — adicionar, remover, enviar, falhar — transforma um emaranhado de atualizações num procedimento legível, testável e difícil de quebrar sem perceber.
+
+Se você está estudando React e sente que seus `useState` começaram a brigar entre si, experimente: pegue o componente mais confuso, liste no papel tudo o que pode acontecer com ele e escreva o reducer a partir dessa lista. Foi o exercício que mais clareou minha cabeça nos últimos tempos — e olha que eu só tenho 30 minutos por noite para gastar.
