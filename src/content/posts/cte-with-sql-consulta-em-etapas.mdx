@@ -1,0 +1,111 @@
+---
+title: "CTE no SQL: Quebrar a Consulta Gigante em Etapas Que Dá para Ler"
+description: "O que é uma CTE com WITH no SQL, como ela substitui subconsultas aninhadas, exemplos passo a passo e quando usar CTE em vez de view ou subconsulta."
+pubDate: 2026-12-25
+sameDayOrder: 0
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["banco-de-dados", "sql", "cte", "with", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1537432376769-00f5c2f4c8d2?w=1200"
+  alt: "Mesa de trabalho com monitor grande e notebook exibindo código, teclado e fones de ouvido"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Existe um momento, estudando SQL, em que a consulta deixa de caber na cabeça. Você precisa filtrar, depois agrupar, depois comparar o resultado com outra coisa — e, quando percebe, escreveu uma consulta dentro de outra consulta dentro de outra, com parênteses que só fecham três telas depois. Eu já fiquei olhando para um bloco desses tentando lembrar onde ele começava. A CTE, escrita com a palavra `WITH`, é a ferramenta que resolve esse problema do jeito mais simples possível: ela deixa você quebrar a consulta gigante em etapas nomeadas, uma de cada vez, como quem escreve um passo a passo em vez de um parágrafo sem respiro.
+
+Contexto rápido: sou estudante, não especialista em banco de dados. Vim do Exército (2014 a 2022) e da gestão de operações de telecom (2022 a 2025); hoje estudo Ciência da Computação e desenvolvimento, em blocos de 30 minutos por noite. Este blog é meu caderno público. E a CTE entrou para a lista das coisas que eu queria ter aprendido meses antes.
+
+## O problema: consulta dentro de consulta dentro de consulta
+
+Imagine que eu quero saber quais clientes gastaram acima da média no último mês. Primeiro preciso calcular o total por cliente; depois, comparar cada total com a média geral. Sem CTE, isso costuma sair como uma subconsulta aninhada:
+
+```sql
+SELECT nome, total
+FROM (
+  SELECT c.nome, SUM(p.valor) AS total
+  FROM clientes c
+  JOIN pedidos p ON p.cliente_id = c.id
+  GROUP BY c.nome
+) AS totais
+WHERE total > (SELECT AVG(valor) FROM pedidos);
+```
+
+Funciona. Mas repare no esforço de leitura: para entender o `SELECT` de fora, você precisa primeiro decifrar o de dentro, que está no meio do caminho. Em consultas reais, com três ou quatro níveis, isso vira arqueologia. E depurar, então? Se o resultado vem errado, você não sabe qual camada quebrou sem desmontar tudo.
+
+Na época de operações, relatório bom era relatório em etapas: primeiro o levantamento, depois a consolidação, depois a análise. Ninguém apresentava o número final sem mostrar de onde ele veio. A CTE traz exatamente essa disciplina para dentro do SQL.
+
+## A solução: dar nome a cada etapa com WITH
+
+CTE é a sigla de Common Table Expression — em português, algo como "expressão de tabela comum". Na prática, é uma consulta temporária e nomeada que você define no começo, com `WITH`, e usa em seguida como se fosse uma tabela:
+
+```sql
+WITH totais_por_cliente AS (
+  SELECT c.nome, SUM(p.valor) AS total
+  FROM clientes c
+  JOIN pedidos p ON p.cliente_id = c.id
+  GROUP BY c.nome
+)
+SELECT nome, total
+FROM totais_por_cliente
+WHERE total > (SELECT AVG(total) FROM totais_por_cliente)
+ORDER BY total DESC;
+```
+
+A leitura agora segue a ordem do raciocínio: primeiro calculo os totais por cliente e dou um nome a isso; depois consulto esse resultado nomeado. O nome `totais_por_cliente` faz o papel de um título de etapa — quem lê sabe o que aquela parte faz sem precisar decifrar o código dela de imediato.
+
+<Callout type="info" title="A ideia em uma frase">
+CTE é dar nome a uma etapa da consulta: com WITH, você define resultados intermediários legíveis e depois monta a consulta final sobre eles, como blocos de construção.
+</Callout>
+
+## Várias etapas, uma depois da outra
+
+O ganho de verdade aparece quando a análise tem várias fases. Você pode encadear quantas CTEs precisar, separadas por vírgula, e cada uma pode usar as anteriores:
+
+```sql
+WITH pedidos_do_mes AS (
+  SELECT *
+  FROM pedidos
+  WHERE data >= '2026-12-01'
+),
+totais_por_cliente AS (
+  SELECT cliente_id, SUM(valor) AS total, COUNT(*) AS qtd_pedidos
+  FROM pedidos_do_mes
+  GROUP BY cliente_id
+),
+clientes_frequentes AS (
+  SELECT *
+  FROM totais_por_cliente
+  WHERE qtd_pedidos >= 3
+)
+SELECT c.nome, f.total, f.qtd_pedidos
+FROM clientes_frequentes f
+JOIN clientes c ON c.id = f.cliente_id
+ORDER BY f.total DESC;
+```
+
+Leia de cima para baixo e você lê a história inteira: pedidos do mês, totais por cliente, só os frequentes, e então o resultado final com os nomes. Cada etapa pode ser testada sozinha — basta rodar a consulta parando nela —, o que transforma a depuração num processo ordenado em vez de um chute. Nos meus estudos, esse foi o benefício mais concreto: quando o resultado vinha errado, eu conferia etapa por etapa e achava o problema em minutos.
+
+Outro uso que me salvou mais de uma vez: quando o mesmo resultado intermediário é necessário em dois lugares da consulta, a CTE define uma vez e referencia duas, em vez de copiar e colar a subconsulta inteira — cópia que, cedo ou tarde, alguém edita num lugar e esquece no outro.
+
+## CTE, view ou subconsulta: qual usar?
+
+Já escrevi aqui sobre views, que são consultas salvas no banco com nome permanente, prontas para serem reutilizadas por qualquer pessoa. A diferença é de duração e de intenção. A view mora no banco e serve para todo mundo, sempre. A CTE vive só durante aquela consulta: nasceu para organizar um raciocínio específico e desaparece quando ele termina.
+
+Meu critério de estudante ficou assim: se a etapa é um passo interno de uma análise pontual, CTE. Se é uma definição que o sistema inteiro vai reutilizar por meses — "clientes ativos", por exemplo —, view. E a subconsulta simples continua ótima para o caso pequeno, de um nível só, em que quebrar em etapas seria cerimônia demais. Ferramenta certa para o tamanho do problema, como sempre.
+
+<Callout type="warning" title="CTE não é mágica de desempenho">
+Organizar a consulta em etapas melhora a leitura, mas não garante que ela rode mais rápido. Dependendo do banco de dados e da versão, uma CTE pode até ser calculada separadamente em vez de fundida à consulta principal. Use CTE pela clareza; se desempenho virar problema, meça antes de otimizar.
+</Callout>
+
+## Um degrau a mais: CTE recursiva
+
+Existe uma variação que merece menção, mesmo que eu ainda esteja digerindo: a CTE recursiva, escrita com `WITH RECURSIVE`. Ela serve para percorrer hierarquias — a estrutura de categorias de uma loja, o organograma de uma empresa, comentários e respostas. A ideia é elegante: uma parte inicial pega a raiz da hierarquia, e a parte recursiva vai descendo nível a nível, juntando filhos aos pais, até não restar ninguém. É a árvore, aquela estrutura de dados que já contei por aqui, sendo percorrida dentro do próprio SQL. Fica como próximo tópico da minha lista de estudos; por enquanto, saber que ela existe já me poupa de tentar resolver hierarquia com uma pilha de JOINs manuais.
+
+## A lição que fica
+
+A CTE me ensinou uma lição que vai além do SQL: complexidade não se enfrenta escrevendo mais de uma vez só, e sim quebrando o problema em etapas nomeadas que uma pessoa consegue ler, testar e corrigir separadamente. Consulta boa não é a mais curta nem a mais esperta; é a que o próximo leitor — muitas vezes eu mesmo, na noite seguinte — entende sem precisar desmontar.
+
+Se as suas consultas começaram a virar blocos de parênteses aninhados, experimente reescrever a próxima com `WITH`, uma etapa por nome. O resultado é o mesmo, mas o caminho até ele fica visível. E, estudando 30 minutos por noite, caminho visível é metade do aprendizado.

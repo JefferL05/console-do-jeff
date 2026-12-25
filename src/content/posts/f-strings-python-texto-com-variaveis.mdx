@@ -1,0 +1,113 @@
+---
+title: "f-strings em Python: Texto Com Variáveis Sem Ficar Remendando Frase"
+description: "Como usar f-strings em Python para montar textos legíveis: expressões dentro das chaves, formatação de números e moeda, alinhamento e os erros mais comuns."
+pubDate: 2026-12-25
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "f-strings", "strings", "formatacao", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1550439062-609e1531270e?w=1200"
+  alt: "Vista de cima de uma pessoa trabalhando numa mesa com três monitores, teclado e xícara de café"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Todo programa, mais cedo ou mais tarde, precisa falar com gente. Mostrar um nome, um total, um aviso de que algo deu certo ou errado. E foi exatamente aí, montando mensagens simples nos meus exercícios de Python, que eu escrevi algumas das linhas mais feias da minha vida de estudante: frases remendadas com sinal de mais, vírgulas e conversões no meio do caminho, que eu mesmo não conseguia reler no dia seguinte. A f-string resolveu isso de um jeito tão simples que, quando aprendi, fiquei com a sensação de que alguém tinha escondido a ferramenta boa de mim por meses.
+
+Contexto rápido, para quem chegou agora: não sou desenvolvedor experiente. Vim do Exército (2014 a 2022) e da gestão de operações de telecom (2022 a 2025), e hoje estudo Ciência da Computação e desenvolvimento, geralmente 30 minutos por noite. Este blog é o meu caderno público dessa transição. E poucas coisas melhoraram tanto a leitura do meu código de estudo quanto trocar remendo por f-string.
+
+## O antes: remendar frase com sinal de mais
+
+Sem f-string, montar uma mensagem com variáveis costuma sair assim:
+
+```python
+nome = "Jeff"
+idade = 31
+mensagem = "Olá, " + nome + "! Você tem " + str(idade) + " anos."
+print(mensagem)
+```
+
+Funciona, mas repare no esforço: cada pedaço de texto precisa de aspas próprias, cada variável precisa ser colada com `+`, e número precisa virar texto com `str()` antes de entrar na frase, senão o Python reclama que não sabe somar texto com número. Com duas variáveis já é chato. Com cinco, vira um quebra-cabeça em que um espaço esquecido muda a frase inteira e ninguém percebe.
+
+Existe também o método `.format()`, mais antigo, que separa a frase dos valores. Ele é melhor que o remendo, mas obriga você a ler a frase e depois caçar, no fim da linha, qual valor entra em qual buraco. Em frase longa, é fácil trocar a ordem sem perceber.
+
+## O depois: a variável mora dentro da frase
+
+A f-string coloca um `f` antes das aspas e permite escrever variáveis e expressões entre chaves, direto no lugar onde elas aparecem no texto:
+
+```python
+nome = "Jeff"
+idade = 31
+mensagem = f"Olá, {nome}! Você tem {idade} anos."
+print(mensagem)   # Olá, Jeff! Você tem 31 anos.
+```
+
+A frase se lê como frase. Quem bate o olho entende o resultado final sem montar nada na cabeça, e o número entra sem conversão manual, porque a f-string cuida disso. Parece detalhe cosmético, mas código que se lê fácil é código que se corrige fácil — e, estudando à noite depois do trabalho, eu preciso de toda a facilidade que puder arrumar.
+
+<Callout type="info" title="A ideia em uma frase">
+f-string é um texto com buracos nomeados: você escreve a frase do jeito que ela vai sair e coloca variáveis ou expressões entre chaves nos lugares certos.
+</Callout>
+
+## Dentro das chaves cabe expressão, não só variável
+
+O que me convenceu de vez foi descobrir que entre as chaves não vai só o nome da variável: vai qualquer expressão válida de Python. Conta, chamada de função, acesso a item de lista ou de dicionário:
+
+```python
+preco = 49.9
+quantidade = 3
+print(f"Total: R$ {preco * quantidade:.2f}")        # Total: R$ 149.70
+
+tarefas = ["estudar", "treinar", "descansar"]
+print(f"Você tem {len(tarefas)} tarefas hoje.")     # Você tem 3 tarefas hoje.
+print(f"Primeira tarefa: {tarefas[0].upper()}")     # Primeira tarefa: ESTUDAR
+```
+
+Isso muda o jeito de escrever mensagens de depuração também. Em vez de imprimir variável por variável e tentar adivinhar qual é qual, eu rotulo tudo numa linha só: `print(f"saldo={saldo} limite={limite}")`. Existe até um atalho para isso, o sinal de igual dentro das chaves, que mostra o nome e o valor juntos:
+
+```python
+saldo = 1250.5
+print(f"{saldo=}")   # saldo=1250.5
+```
+
+Parece bobagem, mas em noite de estudo, com o cérebro cansado, esse atalho já me poupou várias rodadas de "qual número era esse mesmo?".
+
+## Formatar número: onde a f-string vira ferramenta de verdade
+
+A parte que mais uso nos meus exercícios de finanças e relatórios é a formatação depois dos dois pontos, dentro das chaves. É ali que você diz como o valor deve ser apresentado: quantas casas decimais, separador de milhar, porcentagem, alinhamento.
+
+```python
+valor = 1234567.891
+print(f"{valor:,.2f}")    # 1,234,567.89  (padrão americano)
+print(f"{valor:.2f}")     # 1234567.89    (duas casas decimais)
+
+taxa = 0.137
+print(f"{taxa:.1%}")      # 13.7%         (porcentagem com uma casa)
+
+for produto, preco in [("Teclado", 199.9), ("Mouse", 89.9), ("Monitor", 1249.0)]:
+    print(f"{produto:<10} R$ {preco:>8.2f}")
+# Teclado    R$   199.90
+# Mouse      R$    89.90
+# Monitor    R$  1249.00
+```
+
+O `<10` reserva dez espaços alinhando o texto à esquerda; o `>8.2f` reserva oito espaços alinhando o número à direita, com duas casas. É assim que uma tabelinha no terminal fica reta sem eu ficar contando espaço na mão. Quem já montou relatório de operação em planilha sabe o valor de coluna alinhada: o olho encontra o número errado em segundos.
+
+Um cuidado honesto: o separador de milhar da f-string segue o padrão americano, com vírgula separando milhar e ponto separando decimal. Para mostrar dinheiro no formato brasileiro, com ponto no milhar e vírgula no decimal, é preciso um pequeno truque de troca de caracteres ou a biblioteca de localização. Nos meus estudos, por enquanto, eu formato e troco os sinais com `replace` quando a saída é para leitura humana em português — sabendo que é um remendo consciente, não a solução final de um sistema de verdade.
+
+<Callout type="warning" title="Armadilhas que já me pegaram">
+Esquecer o `f` antes das aspas faz o Python imprimir as chaves literalmente, sem erro nenhum — você só percebe lendo a saída. E para mostrar uma chave de verdade no texto, é preciso dobrá-la: `f"{{exemplo}}"` imprime `{exemplo}`. São os dois tropeços clássicos de quem está começando, e os dois já me custaram minutos preciosos de estudo.
+</Callout>
+
+## Quando não usar f-string
+
+Nem tudo é f-string. Se o texto é um modelo fixo que será preenchido muitas vezes com valores diferentes — um e-mail padrão, por exemplo —, guardar o modelo separado e preencher depois pode organizar melhor. E em mensagens de log de sistemas maiores, existe um cuidado de desempenho e de estrutura que vai além do meu momento de estudo. Para o meu dia a dia de exercícios, scripts e mensagens ao usuário, porém, a f-string é a escolha padrão: direta, legível e difícil de errar.
+
+Também vale o bom senso: expressão gigante dentro das chaves deixa a frase ilegível do mesmo jeito que o remendo antigo. Se a conta é complicada, eu calculo antes, guardo numa variável com nome claro e coloco só a variável na frase. A f-string deve mostrar o resultado, não esconder a lógica.
+
+## A lição que fica
+
+Aprender f-string me ensinou algo maior que sintaxe: legibilidade é uma funcionalidade. O código que eu escrevo hoje à noite é o código que eu vou reler amanhã, cansado, tentando entender onde errei. Cada frase que se lê como frase é um favor que faço para o meu eu de amanhã.
+
+Se você está começando em Python, meu conselho prático é simples: da próxima vez que for montar uma mensagem com variáveis, resista ao sinal de mais. Escreva a frase inteira, coloque um `f` na frente e encaixe as variáveis entre chaves. Depois brinque com a formatação de números até a tabelinha ficar reta. São dez minutos de prática que mudam a cara de todos os seus programas daí em diante — mudaram a dos meus.
