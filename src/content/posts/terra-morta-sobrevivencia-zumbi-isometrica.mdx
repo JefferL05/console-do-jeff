@@ -1,0 +1,61 @@
+---
+title: "Terra Morta: sobrevivência zumbi isométrica feita a quatro mãos"
+description: "Bastidores do Terra Morta, jogo de sobrevivência zumbi em visão isométrica que dirijo e desenvolvo com o Bolinha: loot, fome, sede, sono e noites longas."
+pubDate: 2026-12-25
+sameDayOrder: 7
+author: "Jeff"
+category: "Projetos"
+tags: ["jogos", "sobrevivencia", "zumbis", "godot", "gamedev", "terra-morta"]
+image:
+  url: "/images/posts/terra-morta-sobrevivencia-zumbi-isometrica/capa.svg"
+  alt: "Captura do Terra Morta: rua de vila em visão isométrica, com casas, mercado, carros abandonados e a interface de vida, fome, sede e sono."
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+**A vila acorda quieta demais.** No **Terra Morta**, o silêncio não é paz: é aviso. Este é um jogo de sobrevivência zumbi em visão isométrica que eu dirijo e desenvolvo junto com o **Bolinha**, meu parceiro de projeto. Neste post conto como ele funciona, o que já está de pé e o que ainda estamos construindo — sem pressa de anunciar o que ainda não está pronto para o público.
+
+Contexto rápido: não sou desenvolvedor experiente. Vim do Exército e da gestão de operações de telecom, estudo Ciência da Computação e desenvolvimento, e aprendo construindo. O Terra Morta é um dos projetos onde esse aprendizado vira jogo de verdade, com outra pessoa dividindo as decisões comigo.
+
+## A ideia: sobreviver ao dia para merecer a noite
+
+A fantasia do jogo é a clássica do gênero, mas com o pé no chão: você está numa vila tomada, precisa vasculhar casas e o mercado, juntar o que der para comer, beber e se defender, e passar mais uma noite. Não existe herói aqui. Existe um sobrevivente cansado, com a mochila pesando e o relógio correndo.
+
+Por isso a interface mostra o tempo todo o que importa: **vida, fôlego, fome, sede e sono**. Cada um desses medidores é uma decisão disfarçada. Correr gasta fôlego. Vasculhar mais uma casa gasta tempo e sono. Comer agora ou guardar para amanhã? O jogo inteiro mora nessas perguntas pequenas que, somadas, viram tensão.
+
+A visão isométrica ajuda muito nesse clima. De cima, você enxerga a rua, os carros abandonados, as cercas e os becos — e enxerga também o zumbi virando a esquina antes dele enxergar você. Planejar a rota vira parte da sobrevivência: por onde entro, por onde fujo, onde deixo uma saída.
+
+<Callout type="info" title="Sobrevivência é gestão de escassez">
+O inimigo principal não é o zumbi: é a soma de fome, sede, sono e tempo. O zumbi só cobra a conta de quem administrou mal o dia.
+</Callout>
+
+## O que já funciona
+
+O esqueleto do jogo já está de pé: movimentação pela vila, interior das casas para vasculhar, sistema de mochila e loot, ciclo de dia e noite, zumbis vagando pelas ruas e combate corpo a corpo. Também já existe a base de construção, para o jogador reforçar o lugar onde pretende passar a noite, e personagens não jogáveis com missões, que dão um motivo para atravessar a vila além de catar lata de comida.
+
+Dirigir também entrou no escopo: encontrar um carro utilizável muda completamente a relação com o mapa. A pé, cada quarteirão é um risco calculado; de carro, o risco vira barulho, combustível e a tentação de ir longe demais.
+
+Trabalhamos com a engine **Godot**, e o projeto já passou por várias versões internas de teste. Cada versão nova responde a uma pergunta: a noite está tensa o bastante? O loot está escasso a ponto de frustrar, ou generoso a ponto de tirar o medo? A resposta quase nunca é a que a gente esperava — e é exatamente por isso que testamos.
+
+## Trabalhar a quatro mãos
+
+Desenvolver com outra pessoa mudou meu jeito de trabalhar. Sozinho, eu decidia e fazia; com o Bolinha, preciso explicar a decisão, ouvir o contraponto e registrar o que foi combinado. Parece burocracia, mas é o contrário: é o que impede o projeto de virar duas metades que não se falam.
+
+Também aprendi que crédito e transparência fazem parte do produto. Quem contribuiu com arte, som ou código merece ser citado corretamente, e quem joga merece saber o estado real do jogo. Por isso, enquanto o Terra Morta estiver em desenvolvimento, o tom por aqui é de devlog: mostrar o processo, não vender uma promessa.
+
+<Callout type="warning" title="Estado atual, sem maquiagem">
+O Terra Morta segue em desenvolvimento e em testes internos. Ainda não há versão pública para baixar ou jogar — quando houver, anuncio aqui com todas as letras.
+</Callout>
+
+## O que ainda falta
+
+Falta o polimento que separa um protótipo jogável de um jogo que a gente mostra com orgulho: balanceamento da escassez, comportamento dos zumbis em grupo, clareza das missões, desempenho em aparelhos mais fracos e a rodada longa de testes com jogadores de fora do projeto. Também faltam decisões de publicação que só fazem sentido quando o jogo estiver redondo o bastante para sustentá-las.
+
+E falta, como em todo projeto meu, tempo. O Terra Morta divide a agenda com trabalho, estudo e outros jogos. A vantagem de trabalhar em dupla é que o projeto não para quando um dos dois precisa respirar — mas o ritmo continua sendo o de quem constrói à noite, não o de um estúdio grande.
+
+## Por que esse jogo importa para mim
+
+Porque ele junta tudo o que estou aprendendo: programação, design de sistemas, direção de projeto e trabalho em equipe. Cada medidor na tela — fome, sede, sono — é uma lição de como sistemas simples, combinados, criam decisões interessantes.
+
+Se você curte sobrevivência, me conta: **qual seria o seu primeiro esconderijo numa vila assim — a casa com cerca, o mercado cheio de loot ou o carro pronto para fugir?**

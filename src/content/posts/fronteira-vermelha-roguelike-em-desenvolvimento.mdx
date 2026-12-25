@@ -1,0 +1,63 @@
+---
+title: "Fronteira Vermelha: o roguelike que estou construindo mapa a mapa"
+description: "Bastidores do Fronteira Vermelha, meu roguelike de ação em português: 15 mapas, 5 personagens, arena Colheita e o que ainda falta para ficar pronto."
+pubDate: 2026-12-25
+sameDayOrder: 8
+author: "Jeff"
+category: "Projetos"
+tags: ["jogos", "roguelike", "gamedev", "indiedev", "fronteira-vermelha"]
+image:
+  url: "/images/posts/fronteira-vermelha-roguelike-em-desenvolvimento/capa.svg"
+  alt: "Arte do Fronteira Vermelha com três personagens de chapéu ao pôr do sol e o título do jogo."
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+**A estrada cobra seu preço de quem ousa atravessá-la.** Essa frase resume o **Fronteira Vermelha**, o roguelike de ação em português que estou construindo aos poucos, entre o trabalho, os estudos de Ciência da Computação e as noites curtas de programação. Não sou desenvolvedor experiente: vim do Exército e da gestão de operações de telecom, e este jogo é, ao mesmo tempo, meu projeto mais ambicioso e minha escola prática de game design.
+
+Neste post de bastidores, conto o que o jogo é, o que já funciona, as decisões que tomei pelo caminho e — com honestidade — o que ainda falta. Ele está em desenvolvimento, sem data de lançamento prometida. Prefiro mostrar a construção como ela é.
+
+## O que é o Fronteira Vermelha
+
+A ideia central é simples de explicar e difícil de equilibrar: você escolhe um viajante, atravessa mapas hostis, monta uma build com armas e relíquias, enfrenta hordas e chefes territoriais, e cada jornada vira uma rota nova. Se cair, recomeça — mas volta sabendo mais do que sabia.
+
+O escopo que desenhei tem **15 mapas**, **5 personagens jogáveis**, relíquias que mudam o jeito de jogar, chefes próprios de cada território e exploração livre em visão 2.5D, com baús escondidos, passagens secretas e eventos que mudam a jornada. Além da campanha, existe um modo arena de partidas rápidas, a **Colheita da Fronteira**, sobre o qual falo mais abaixo.
+
+Os cinco viajantes são o Peão, a Benzedeira, o Caçador de Vento, o Firmino e a Dona Cida. Cada um tem um jeito próprio de atravessar a estrada: tem quem aguente pancada, quem cure e proteja, quem ataque de longe e rápido. Essa variedade não é enfeite — é o coração de um roguelike. Se todo personagem joga igual, a rejogabilidade morre na segunda partida.
+
+<Callout type="info" title="Por que roguelike?">
+Porque o gênero perdoa quem está aprendendo: sistemas pequenos que se combinam (arma + relíquia + mapa + personagem) geram muitas partidas diferentes sem eu precisar desenhar mil fases à mão.
+</Callout>
+
+## O que já funciona
+
+A estrutura principal já roda: menu, seleção de personagem, exploração dos mapas, combate contra hordas, chefes territoriais e a arena. Os 15 mapas têm identidade própria — da Zona Militar Abandonada ao Deserto Extraterrestre, passando por floresta bioluminescente, cordilheira glacial, vale vulcânico e necrópole. Cada bioma pede um cuidado diferente: gelo escorrega, lava pune distração, e a fábrica autônoma não deixa ninguém respirar.
+
+Também já funcionam os conjuntos de itens: juntar peças do mesmo tema libera bônus que mudam a build no meio da partida. E existem as maldições, que são o tipo de decisão que eu mais gosto de desenhar: um poder grande com um preço claro. Dano pela metade, mas ataque três vezes mais rápido — vale o risco? Quem decide é o jogador, e é aí que a partida vira história.
+
+Na arena Colheita, a regra é direta: junte 8 cristais, segure a contagem e não caia. A mina no centro solta cristais enquanto o time rival vem para cima; dá para se esconder no capim alto e emboscar. Caiu, você espalha os cristais e renasce na base. São partidas de dois a três minutos, tensas do começo ao fim.
+
+## Decisões de bastidores
+
+A decisão mais importante não foi técnica, foi de escopo: **terminar sistemas antes de inventar sistemas novos**. No começo, eu queria colocar tudo — e aprendi, do jeito difícil, que cada mecânica nova cobra pedágio em balanceamento, interface e teste. Hoje a regra é: uma frente por vez, jogável de ponta a ponta, antes de abrir a próxima.
+
+Outra decisão foi tratar o celular como plataforma séria desde o início, não como adaptação de última hora. Controle por toque, leitura rápida da tela e partidas que cabem num intervalo do dia guiam várias escolhas de interface. Quem trabalha o dia inteiro, como eu, joga em pedaços de tempo — o jogo precisa respeitar isso.
+
+Também aprendi a desconfiar do meu próprio entusiasmo com números. Dizer que o jogo tem muitas criaturas e mapas é fácil; difícil é cada mapa ter um motivo para existir além de mudar a cor do chão. Por isso, quando um bioma novo entra, ele precisa trazer pelo menos uma pergunta nova para o jogador responder.
+
+<Callout type="warning" title="O que eu não vou prometer">
+Data de lançamento, preço e plataformas finais ainda não estão fechados. Enquanto o jogo estiver em desenvolvimento, este blog mostra bastidores — não anúncio de venda.
+</Callout>
+
+## O que ainda falta
+
+Falta bastante, e prefiro dizer isso com todas as letras. O balanceamento fino — quanto dano, quanta vida, quanta recompensa — é um trabalho que só termina com gente de verdade jogando e me dizendo onde travou, onde entediou e onde viciou. Teste automatizado ajuda a não quebrar o que já funciona, mas não substitui a mão de um jogador no aparelho.
+
+Também faltam polimento de interface, revisão de textos, ajustes de performance e a rodada final de testes em aparelhos diferentes. E falta a decisão mais chata e mais importante: quando parar de adicionar e declarar uma versão pronta para mostrar ao mundo.
+
+## Por que continuo
+
+Porque cada sistema que fecha me ensina algo que nenhum tutorial ensinou do mesmo jeito: estado de jogo, colisão, IA simples de horda, economia de itens, salvamento. Estudando à noite, eu precisava de um projeto que puxasse o aprendizado para a prática — e o Fronteira Vermelha faz isso toda semana.
+
+Se você acompanha o Console do Jeff, vai ver este jogo aparecer de novo por aqui, mapa a mapa, decisão a decisão. E me conta nos comentários ou onde você me encontrar: **qual dos cinco viajantes você escolheria para a primeira travessia — e por quê?**

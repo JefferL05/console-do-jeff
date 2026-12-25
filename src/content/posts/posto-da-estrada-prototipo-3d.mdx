@@ -1,0 +1,63 @@
+---
+title: "Posto da Estrada: um protótipo 3D para validar uma única pergunta"
+description: "Bastidores do Posto da Estrada, protótipo 3D de sobrevivência zumbi: achar gasolina, abastecer o carro e fugir. Codinome provisório, loop em validação."
+pubDate: 2026-12-25
+sameDayOrder: 6
+author: "Jeff"
+category: "Projetos"
+tags: ["jogos", "prototipo", "sobrevivencia", "zumbis", "3d", "gamedev"]
+image:
+  url: "/images/posts/posto-da-estrada-prototipo-3d/capa.svg"
+  alt: "Captura do protótipo Posto da Estrada: personagem em frente ao posto de gasolina, carro laranja, zumbis ao fundo e a estrada de saída."
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+**Ache a gasolina. Abasteça o carro. Fuja pela estrada.** Se um jogo couber numa frase, ele merece um protótipo. O **Posto da Estrada** — codinome provisório, declarado desde o primeiro dia — é o meu protótipo 3D de sobrevivência zumbi, criado para responder a uma única pergunta antes de qualquer investimento maior: esse loop faz o jogador querer voltar?
+
+Não sou desenvolvedor experiente: vim do Exército e da gestão de operações de telecom, estudo Ciência da Computação e construo jogos à noite, aprendendo no caminho. Justamente por isso, aprendi a desconfiar de projeto gigante sem validação. Protótipo bom é o que testa a diversão cedo, barato e sem maquiagem.
+
+## O mapa pequeno é de propósito
+
+O cenário é enxuto: um posto de gasolina, algumas casas, um mercadinho e uma oficina, ligados por uma estrada que é, ao mesmo tempo, cenário e objetivo. Nada de mapa enorme, nada de cidade inteira. Cada prédio existe porque guarda alguma coisa que o jogador precisa — ou porque guarda um zumbi que ele não queria encontrar.
+
+Essa contenção é a decisão mais importante do projeto. Num mapa pequeno, eu consigo observar o comportamento inteiro: onde o jogador vai primeiro, onde ele se perde, onde ele morre achando injusto. Num mapa gigante, esses sinais se diluem e eu passo meses construindo rua que ninguém visita.
+
+O objetivo amarra tudo: o carro está lá, a estrada está lá, mas falta o galão de gasolina. Ele pode estar na oficina ou nos fundos do posto — e entre você e ele tem zumbi, fome, sede e o relógio do dia virando noite.
+
+<Callout type="info" title="A regra do protótipo">
+Se o loop não divertir no mapa pequeno, mapa grande nenhum salva. Primeiro a pergunta, depois o tamanho.
+</Callout>
+
+## O que já funciona no protótipo
+
+A primeira versão jogável já tem o ciclo completo: explorar em terceira pessoa, vasculhar e guardar loot na mochila, cuidar de vida, fome, sede e fôlego, lutar corpo a corpo ou de pistola, enfrentar zumbis durante o dia e a noite, e dirigir o carro depois de abastecer — inclusive com baú para levar o que couber.
+
+Também já existem os ajustes que eu considero essenciais para testar de verdade: salvar o progresso e controlar a quantidade de loot e de zumbis por controles simples. Isso me permite responder perguntas de balanceamento sem recompilar o jogo a cada ideia: com menos loot, a tensão sobe ou só frustra? Com mais zumbis, vira ação ou vira bagunça?
+
+O visual é propositalmente simples, com formas limpas e leitura rápida. Protótipo não é vitrine: cada hora gasta em enfeite antes da validação é uma hora roubada da pergunta principal. Se o loop validar, aí sim o jogo ganha roupa nova.
+
+## O que eu decidi NÃO fazer
+
+Tão importante quanto o que entrou é o que ficou de fora: **sem multiplayer, sem construção de base gigante, sem sistema de crafting enorme** e sem promessa de lançamento em loja nenhuma. Cada um desses itens é um projeto dentro do projeto, e eu já tenho frentes suficientes abertas para saber o preço de abraçar tudo de uma vez.
+
+Também decidi que este protótipo não substitui meus outros jogos. Ele é uma frente separada, com uma pergunta separada. Misturar escopos é o jeito mais rápido de não terminar nenhum dos dois — lição que aprendi administrando operação de campo e que vale igual para código.
+
+<Callout type="warning" title="Codinome provisório">
+"Posto da Estrada" é o nome de trabalho do protótipo. Se o loop validar e o jogo crescer, o nome final pode mudar — e eu conto aqui quando isso acontecer.
+</Callout>
+
+Tem também um aprendizado técnico escondido nesse escopo pequeno. Direção de carro, inventário, ciclo de dia e noite e zumbis perseguindo o jogador são sistemas que eu nunca tinha juntado num ambiente 3D só. Num projeto gigante, cada um deles viraria uma frente de semanas; no protótipo, eles precisam funcionar juntos e rápido, mesmo que de forma simples. Essa pressão boa — fazer funcionar antes de fazer bonito — é exatamente o treino que eu procurava ao desenhar um jogo menor que os outros. Se um sistema quebra, quebra na minha frente, num mapa que eu conheço inteiro, e o conserto ensina mais do que qualquer tutorial assistido sem praticar.
+
+## Como vou saber se validou
+
+O critério é comportamental, não emocional: jogar uma sessão curta, de uns vinte minutos, e observar se a vontade é de jogar outra — tentar a rota diferente, vasculhar a casa que ficou para trás, fugir mais rápido. Se a resposta for "foi legal, mas chega", o protótipo cumpriu o papel dele do mesmo jeito: me poupou meses.
+
+Também quero ouvir quem testar: onde travou, o que ficou confuso, o que deu medo de verdade. Em protótipo, crítica específica vale mais que elogio genérico. "O zumbi da oficina me pegou sem eu ver" é uma informação acionável; "ficou top" é só carinho — bem-vindo, mas não orienta a próxima versão.
+
+## O que vem depois
+
+Se o loop validar, os próximos passos naturais são: mais variedade de loot e de situações no mesmo mapa, zumbis com comportamentos diferentes, e só então pensar em expandir o cenário. Se não validar, guardo o aprendizado — exploração 3D, direção, inventário, ciclo de dia e noite — e aplico nos outros projetos. Nada se perde quando o protótipo é honesto.
+
+E você, diante do posto, do carro sem gasolina e da noite chegando: **fugia direto pelo caminho mais curto ou vasculhava tudo antes de sair?**
