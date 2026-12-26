@@ -1,0 +1,158 @@
+---
+title: "React.lazy e Suspense: Carregar Cada Tela Só Quando o Usuário Precisa Dela"
+description: "Como usar React.lazy e Suspense para dividir o código em pedaços, carregar telas sob demanda e deixar a primeira abertura do app mais leve, com exemplos."
+pubDate: 2026-12-26
+sameDayOrder: 1
+author: "Jeff"
+category: "React"
+tags: ["react", "lazy", "suspense", "performance", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=1200"
+  alt: "Smartphone com ícones de aplicativos ao lado de um notebook"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Imagine que você vai sair para uma caminhada de vinte minutos e, por precaução, coloca na mochila roupa para uma semana, uma barraca, um fogareiro, três livros e um kit completo de ferramentas. Você até chega ao destino, mas chega cansado, suado e se perguntando por que carregou tanto peso para uma tarefa tão simples. Foi exatamente essa imagem que me veio à cabeça quando entendi o que o React faz, por padrão, com uma aplicação grande: ele entrega tudo de uma vez, mesmo aquilo que o usuário talvez nunca abra.
+
+O `React.lazy`, junto com o `Suspense`, inverte essa lógica: deixar parte das coisas guardadas e buscar cada item só quando ele é necessário. Neste post, quero explicar o que aprendi estudando essa dupla, com exemplos pequenos e honestos sobre onde ela ajuda e onde ela só atrapalha. Não é um truque mágico de performance. É uma decisão de organização, parecida com arrumar um estoque: nem tudo precisa ficar na prateleira da frente.
+
+## O problema: um pacote só, pesado demais
+
+Quando você escreve uma aplicação React comum, importa os componentes no topo dos arquivos e o empacotador, como o Vite ou o webpack, junta tudo em um ou poucos arquivos JavaScript. Isso se chama bundle. Na primeira visita, o navegador baixa esse bundle, interpreta o código e só então mostra a interface funcionando.
+
+A técnica de dividir esse pacote em pedaços menores, carregados sob demanda, tem nome: code splitting, ou divisão de código. O `React.lazy` é a maneira mais direta de fazer isso dentro do próprio React, sem precisar configurar o empacotador na mão.
+
+<Callout type="info" title="A ideia em uma frase">
+Code splitting é fatiar o JavaScript em pedaços e baixar cada pedaço só quando ele for usado. O React.lazy cuida do fatiamento por componente, e o Suspense cuida do que mostrar enquanto o pedaço não chega.
+</Callout>
+
+## Import normal versus import preguiçoso
+
+Veja primeiro o jeito tradicional de trazer um componente para dentro de outro arquivo:
+
+```jsx
+import PaginaRelatorios from './PaginaRelatorios';
+
+function App() {
+  return <PaginaRelatorios />;
+}
+```
+
+Com esse import comum, o código de `PaginaRelatorios` entra no bundle principal. Não importa se o usuário vai abrir os relatórios ou não: ele já baixou tudo.
+
+Agora veja a versão preguiçosa, que em inglês se chama lazy, justamente porque ela adia o trabalho:
+
+```jsx
+import { lazy, Suspense } from 'react';
+
+const PaginaRelatorios = lazy(() => import('./PaginaRelatorios'));
+
+function App() {
+  return (
+    <Suspense fallback={<p>Carregando relatórios...</p>}>
+      <PaginaRelatorios />
+    </Suspense>
+  );
+}
+```
+
+A diferença parece pequena, mas muda o comportamento inteiro. Na segunda versão, o empacotador percebe o `import()` dinâmico e separa `PaginaRelatorios` em um arquivo próprio. Esse arquivo só é baixado pelo navegador na primeira vez em que o componente precisa ser exibido. Enquanto ele não chega, o `Suspense` mostra o conteúdo do `fallback`, que aqui é um texto simples de carregamento.
+
+Voltando à mochila: o import normal é colocar a barraca nas costas antes de sair de casa. O import preguiçoso é deixar a barraca guardada e só buscar se você decidir acampar. Se a caminhada for só até a esquina, você nunca carrega aquele peso.
+
+## O detalhe que me pegou: precisa de export default
+
+Um ponto que me fez perder alguns minutos estudando é que o `lazy` espera que o módulo importado tenha um export padrão, o famoso `export default`. Se o seu componente foi exportado com nome, do jeito chamado named export, o carregamento falha.
+
+```jsx
+// PaginaRelatorios.jsx
+export default function PaginaRelatorios() {
+  return <h1>Relatórios</h1>;
+}
+```
+
+Se o arquivo usa export nomeado, existe um truque simples: mapear o resultado do import para um objeto com a chave `default`.
+
+```jsx
+const PaginaRelatorios = lazy(() =>
+  import('./PaginaRelatorios').then((modulo) => ({
+    default: modulo.PaginaRelatorios,
+  }))
+);
+```
+
+Eu prefiro manter o export default nas telas que serão carregadas com lazy, porque o código fica mais legível. Mas é bom conhecer o truque para quando você estiver trabalhando em um projeto que já usa exports nomeados em tudo e não quer sair refatorando arquivo por arquivo.
+
+## Onde isso brilha: divisão por rota
+
+O uso mais natural do `lazy` é separar as telas por rota. Em uma aplicação com várias páginas, faz pouco sentido baixar a tela de configurações, a de relatórios e a de perfil só para mostrar a página inicial. Cada rota vira um pedaço próprio, baixado quando o usuário navega até ela.
+
+```jsx
+import { lazy, Suspense } from 'react';
+import { Routes, Route } from 'react-router-dom';
+
+const Inicio = lazy(() => import('./paginas/Inicio'));
+const Relatorios = lazy(() => import('./paginas/Relatorios'));
+const Configuracoes = lazy(() => import('./paginas/Configuracoes'));
+
+function App() {
+  return (
+    <Suspense fallback={<p>Carregando a página...</p>}>
+      <Routes>
+        <Route path="/" element={<Inicio />} />
+        <Route path="/relatorios" element={<Relatorios />} />
+        <Route path="/configuracoes" element={<Configuracoes />} />
+      </Routes>
+    </Suspense>
+  );
+}
+```
+
+Pense no estoque de uma oficina: ferramentas de uso diário na bancada, peças raras no fundo do depósito. Ninguém coloca tudo na entrada, porque isso trava quem só precisa do básico. Com as rotas é igual: a primeira tela abre leve, e as menos visitadas esperam até serem chamadas. O mesmo vale para um gráfico grande ou um editor pesado que só aparece após um clique.
+
+## Um fallback bem feito não pisca na cara do usuário
+
+O `fallback` é o que aparece enquanto o pedaço de código está sendo baixado. Um fallback mal pensado cria um efeito estranho: a tela pisca, um texto de carregamento aparece por uma fração de segundo e some, e o layout pula de lugar. Em conexões rápidas, o download pode ser tão veloz que mostrar um spinner chega a piorar a sensação.
+
+Algumas práticas ajudam: fazer o fallback ocupar um espaço parecido com o do conteúdo final, como um esqueleto cinza, para a página não dar um salto quando o componente chega; e colocar o `Suspense` perto de onde o carregamento acontece. Se só um painel está carregando, só ele mostra o aviso, e o resto da tela continua utilizável.
+
+```jsx
+function Painel() {
+  return (
+    <section>
+      <h2>Resumo do dia</h2>
+      <Suspense fallback={<div className="grafico-esqueleto" />}>
+        <GraficoPesado />
+      </Suspense>
+    </section>
+  );
+}
+```
+
+## E se o carregamento falhar?
+
+Buscar código pela rede significa que a busca pode falhar. A conexão cai, o arquivo não é encontrado depois de uma nova publicação do site, o servidor demora demais. Se ninguém tratar esse erro, o usuário pode ficar diante de uma tela quebrada.
+
+A forma simples de lidar com isso no React é usar um error boundary, um componente que captura erros dos filhos e mostra uma mensagem amigável no lugar, com a opção de tentar de novo. Você pode escrever um próprio usando classes, ou usar uma biblioteca pronta como a `react-error-boundary`. O conceito é o que importa aqui: todo carregamento sob demanda precisa de um plano B, assim como todo estoque precisa de um procedimento para quando a peça não está onde deveria estar.
+
+<Callout type="info" title="Carregar depois exige pensar no erro">
+Quem usa React.lazy assume duas responsabilidades novas: mostrar algo decente enquanto espera, com o Suspense, e mostrar algo decente quando a espera falha, com um error boundary. Ignorar a segunda parte é deixar o usuário sem saída.
+</Callout>
+
+## Quando não vale a pena
+
+Nem tudo merece virar lazy. Componentes pequenos, como um botão, um cartão ou um cabeçalho, não devem ser separados: o custo de fazer uma requisição extra para buscar um arquivo minúsculo pode ser maior do que o benefício de tirá-lo do bundle principal. É como ir ao depósito buscar um parafuso de cada vez, em vez de trazer a caixinha inteira para a bancada.
+
+Também não faz muito sentido aplicar lazy na primeira tela que o usuário vê, se ela é justamente o conteúdo principal da visita. Nesse caso, você só trocou um carregamento direto por um carregamento com uma etapa a mais, e ainda corre o risco de mostrar um fallback desnecessário. A regra prática que adotei nos meus estudos é simples: lazy para o que é grande, ocasional ou fica atrás de uma navegação; import normal para o que é pequeno e aparece de imediato.
+
+## Um pouco do meu contexto
+
+Para ser transparente: eu estou em transição de carreira. Servi no Exército Brasileiro de 2014 a 2022, depois trabalhei com gestão de operações de telecom, de 2022 a 2025, e hoje estudo Ciência da Computação e desenvolvimento, aprendendo Python e tecnologias web, em sessões curtas de estudo, cerca de trinta minutos por noite. Não escrevo como especialista em React, e sim como alguém que está construindo esse conhecimento com prática constante, um conceito de cada vez. Se você também está nessa fase, saiba que performance não é assunto só de gente experiente: entender por que a tela demora é parte de aprender a programar direito.
+
+## A lição que fica
+
+O `React.lazy` e o `Suspense` me ensinaram uma lição que vai além do React: respeitar o tempo de quem está do outro lado. Cada quilobyte desnecessário na abertura é um pequeno imposto que cobramos do usuário antes de entregar qualquer valor. Dividir o código por rota, adiar o componente pesado, cuidar do fallback e preparar um plano para o erro são gestos simples que, somados, fazem a aplicação parecer mais leve e mais bem pensada.
+
+Na próxima vez que você for importar um componente grande, faça a pergunta da mochila: eu preciso carregar isso agora, ou posso buscar quando for usar? Se a resposta for a segunda, você já sabe o caminho. Comece por uma rota pouco visitada, meça o antes e o depois, e deixe o resultado falar por si. É assim, um pedaço de cada vez, que a gente constrói aplicações melhores e, no caminho, vira um desenvolvedor melhor também.
