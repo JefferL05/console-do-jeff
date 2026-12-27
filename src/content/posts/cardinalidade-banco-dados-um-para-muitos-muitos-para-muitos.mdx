@@ -1,0 +1,132 @@
+---
+title: "Cardinalidade no Banco de Dados: Um para Muitos, Muitos para Muitos e a Tabela do Meio"
+description: "Cardinalidade explicada com exemplos: um para um, um para muitos e muitos para muitos, onde vai a chave estrangeira e por que N:N pede uma tabela do meio."
+pubDate: 2026-12-27
+sameDayOrder: 0
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["banco-de-dados", "sql", "modelagem", "cardinalidade", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1544197150-b99a580bb7a8?w=1200"
+  alt: "Cabos de rede conectados a um painel com muitas portas numeradas"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu já quase guardei uma lista inteira dentro de uma única coluna. Era um exercício simples, desses que faço nos meus 30 minutos de estudo à noite: uma tabela de pedidos e, dentro de cada pedido, vários produtos. A solução mais rápida, na minha cabeça, era escrever os códigos separados por vírgula, algo como "3, 7, 12", e seguir em frente. Funcionava na tela. O problema apareceu quando tentei responder uma pergunta boba: quantos pedidos incluíram o produto 7? De repente eu precisava fatiar texto, torcer para ninguém ter digitado espaço a mais e ainda correr o risco de confundir o produto 7 com o 17 ou o 70. Foi ali que cardinalidade deixou de ser vocabulário de prova e virou ferramenta prática.
+
+Eu sou o Jeff, estou em transição de carreira. Servi no Exército de 2014 a 2022, trabalhei com gestão de operações de telecom de 2022 a 2025 e hoje estudo Ciência da Computação e desenvolvimento, aprendendo um pouco por noite. Não falo como especialista em banco de dados. Falo como quem está modelando as primeiras tabelas e descobrindo que a pergunta mais importante vem antes do código: quantos de um lado podem se relacionar com quantos do outro?
+
+## O erro que eu quase cometi: a lista dentro da coluna
+
+Guardar lista separada por vírgula parece economia, mas é dívida. Pense numa ficha de papel em que, no campo "produtos", eu escrevo vários itens espremidos na mesma linha. Para ler, uma pessoa até entende. Para contar, filtrar, somar preço ou apagar um item específico, vira bagunça. O banco foi feito para trabalhar com linhas e colunas bem definidas. Quando escondo vários valores dentro de um campo só, tiro dele a capacidade de ajudar.
+
+A saída não é complicar. É reconhecer o tipo de relação entre as coisas e dar a cada relação o lugar certo para morar. É isso que a cardinalidade descreve.
+
+## Cardinalidade é só uma pergunta feita dos dois lados
+
+Cardinalidade é o nome que damos para a quantidade de registros de um lado que podem se ligar a registros do outro. Parece termo pesado, mas cabe numa conversa de balcão. Um cliente pode fazer quantos pedidos? Vários. Um pedido pertence a quantos clientes? Normalmente, a um só. Pronto: já descobri uma relação de um para muitos entre cliente e pedido.
+
+## Um para um: quando separar é organização, não necessidade
+
+Na relação um para um, cada registro de um lado se liga a no máximo um do outro. Um usuário tem um perfil detalhado, e cada perfil pertence a um usuário. Uma pessoa tem um documento de identidade, e cada número pertence a uma pessoa.
+
+Quando separo, a chave estrangeira fica na tabela que depende da outra, com restrição de unicidade para impedir dois perfis para o mesmo usuário.
+
+```sql
+CREATE TABLE usuarios (
+  id SERIAL PRIMARY KEY,
+  nome VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NOT NULL UNIQUE
+);
+
+CREATE TABLE perfis (
+  id SERIAL PRIMARY KEY,
+  usuario_id INTEGER NOT NULL UNIQUE REFERENCES usuarios(id),
+  cidade VARCHAR(80)
+);
+```
+
+## Um para muitos: a chave estrangeira mora no lado muitos
+
+Esse é o desenho que mais aparece nos meus estudos. Um cliente faz muitos pedidos, mas cada pedido é de um cliente só. Uma categoria reúne muitos produtos, mas cada produto pertence a uma categoria. Um autor escreve muitos posts, mas cada post tem um autor principal.
+
+A regra que gravei é simples: a chave estrangeira mora no lado muitos. É o pedido que guarda o código do cliente, não o cliente que guarda uma lista de pedidos. Penso numa etiqueta: cada pedido leva colada a etiqueta de quem comprou. O cliente não precisa carregar a lista, porque encontro todos os pedidos dele procurando quem tem a etiqueta dele.
+
+```sql
+CREATE TABLE clientes (
+  id SERIAL PRIMARY KEY,
+  nome VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE pedidos (
+  id SERIAL PRIMARY KEY,
+  cliente_id INTEGER NOT NULL REFERENCES clientes(id),
+  data_pedido DATE NOT NULL,
+  status VARCHAR(30) NOT NULL
+);
+```
+
+Com isso, listar os pedidos de um cliente fica direto, sem fatiar texto.
+
+```sql
+SELECT id, data_pedido, status
+FROM pedidos
+WHERE cliente_id = 42
+ORDER BY data_pedido DESC;
+```
+
+<Callout type="info" title="A pergunta que resolve o lado da chave">
+Se um registro do lado A pode ter vários do lado B, mas cada registro do lado B pertence a um só do lado A, a chave estrangeira vai na tabela B. Quem é "muitos" carrega a etiqueta de quem é "um".
+</Callout>
+
+## Muitos para muitos: nasce a tabela do meio
+
+Agora vem o caso que me fez quase usar a lista com vírgula. Um pedido pode ter muitos produtos, e um produto pode aparecer em muitos pedidos. Um aluno pode estar em muitas turmas, e uma turma pode ter muitos alunos. Dos dois lados, a resposta é "vários".
+
+Nesse desenho, não existe lado único para guardar a etiqueta. Se coloco o código do produto dentro do pedido, só cabe um produto por pedido. Se coloco o código do pedido dentro do produto, só cabe um pedido por produto. Qualquer tentativa de espremer a relação numa das duas tabelas quebra alguma coisa, e é aí que nasce a tentação da vírgula.
+
+A solução é uma terceira tabela, a tabela do meio, também chamada de intermediária ou associativa. Ela guarda pares: este pedido com este produto, este aluno com esta turma. Cada linha representa um encontro entre os dois lados, com duas chaves estrangeiras, uma para cada tabela.
+
+```sql
+CREATE TABLE produtos (
+  id SERIAL PRIMARY KEY,
+  nome VARCHAR(100) NOT NULL,
+  preco NUMERIC(10, 2) NOT NULL
+);
+
+CREATE TABLE pedido_itens (
+  pedido_id INTEGER NOT NULL REFERENCES pedidos(id),
+  produto_id INTEGER NOT NULL REFERENCES produtos(id),
+  quantidade INTEGER NOT NULL,
+  preco_unitario NUMERIC(10, 2) NOT NULL,
+  PRIMARY KEY (pedido_id, produto_id)
+);
+```
+
+A chave primária composta pelos dois códigos impede o mesmo produto de entrar duas vezes no mesmo pedido como linhas separadas. Se a pessoa quer mais unidades, aumento a quantidade na linha que já existe. E a consulta que antes me travava, descobrir os pedidos com certo produto, vira busca comum numa coluna de verdade: basta procurar em pedido_itens onde produto_id é igual a 7.
+
+O mesmo desenho serve para aluno e turma. A tabela aluno_turma guarda aluno_id e turma_id, e cada linha diz que aquele aluno está naquela turma. Nada de lista de turmas dentro do aluno, nada de lista de alunos dentro da turma.
+
+## A tabela do meio não é burocracia, ela guarda fato
+
+No começo, eu olhava para a tabela do meio como pedágio: uma tabela a mais só para ligar duas outras. Estudando com calma, percebi que ela guarda fatos que não pertencem a nenhum dos lados, mas ao encontro dos dois. A quantidade de cada produto não é fato do pedido sozinho nem do produto sozinho. É fato daquele item naquele pedido. O preço cobrado na época também mora ali, porque o preço do produto pode mudar depois e o pedido antigo precisa mostrar o valor que foi pago.
+
+<Callout type="info" title="Sinal de alerta na modelagem">
+Se você está prestes a guardar vários códigos separados por vírgula numa coluna, pare. Isso quase sempre é uma relação muitos para muitos pedindo uma tabela do meio.
+</Callout>
+
+## Como eu descubro a cardinalidade antes de criar a tabela
+
+Antes de qualquer CREATE TABLE, faço algumas perguntas em voz alta, como se estivesse entrevistando o problema. Elas já me economizaram retrabalho.
+
+Primeiro: um registro daqui pode se ligar a quantos de lá, nenhum, um ou vários? Depois, a mesma pergunta ao contrário. Se as respostas forem um e vários, é um para muitos e a chave vai no lado muitos. Se forem vários e vários, já sei que vai nascer uma tabela do meio. Se forem um e um, pergunto se separar traz ganho real ou se é só enfeite.
+
+Também pergunto se a ligação é obrigatória: todo pedido precisa ter cliente, então cliente_id não aceita vazio. Por fim, pergunto se a relação guarda informação própria, como quantidade, data ou nota. Se guarda, provavelmente merece tabela própria. E pergunto o que acontece quando um lado é apagado: se excluo um cliente, os pedidos somem junto, ficam bloqueados ou ficam sem dono? Não há resposta única, mas há a obrigação de decidir antes, não depois que o erro aparece.
+
+## O que eu levo daqui
+
+Cardinalidade, para mim, deixou de ser definição decorada e virou conversa com o problema. Um para um pede unicidade e um motivo para separar. Um para muitos pede a chave estrangeira no lado muitos, como etiqueta em cada pedido. Muitos para muitos pede a tabela do meio, que guarda o encontro e os fatos dele, como quantidade e preço da época.
+
+A lição prática é curta: nunca esconda uma lista dentro de uma coluna. Se vários valores querem morar no mesmo campo, o banco está me dizendo que existe uma relação que ainda não modelei. Em vez de brigar com vírgula, faço as duas perguntas, descubro a cardinalidade e dou a cada relação o seu lugar. É um passo pequeno nos meus estudos de cada noite, mas é o tipo de passo que faz as consultas seguintes ficarem simples em vez de virarem remendo.

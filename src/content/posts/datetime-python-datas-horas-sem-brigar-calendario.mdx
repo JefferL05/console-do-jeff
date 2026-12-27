@@ -1,0 +1,205 @@
+---
+title: "datetime em Python: Datas e Horas Sem Brigar com o Calendário"
+description: "Como usar o datetime do Python: date, datetime, timedelta, formatar com strftime, ler texto com strptime e calcular prazos sem contar dias no dedo."
+pubDate: 2026-12-27
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "datetime", "datas", "prazos", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1506784365847-bbad939e9335?w=1200"
+  alt: "Calendário desenhado à mão em um caderno, com marcador amarelo ao lado"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu já contei prazo no dedo mais vezes do que gostaria de admitir. E já errei. Não por falta de atenção, mas porque calendário é uma armadilha disfarçada de papel quadriculado: tem mês com 30 dias, mês com 31, fevereiro que de vez em quando inventa um dia a mais, e a gente no meio tentando responder uma pergunta simples — "daqui a 45 dias cai em que dia?".
+
+Quem já trabalhou com escala conhece esse sofrimento. No Exército (2014–2022), era serviço, folga e retorno contados em dias que não podiam escorregar. Na gestão de operações de telecom (2022–2025), prazo de instalação e vencimento de contrato. Hoje, estudando Ciência da Computação e aprendendo Python nos meus 30 minutos por noite, descobri que o computador resolve essa conta em uma linha — desde que a gente trate data como data, não como texto.
+
+É isso que o módulo `datetime` faz. Neste post eu mostro o que aprendi até aqui: as três peças principais, como pegar o dia de hoje, somar e subtrair dias, calcular quanto falta para um prazo e converter data para texto e texto para data sem brigar com o formato brasileiro.
+
+## As três peças: date, datetime e timedelta
+
+O módulo se chama `datetime`, e dentro dele moram três classes que resolvem quase tudo no começo:
+
+- **`date`** guarda só a data: ano, mês e dia. É o quadradinho do calendário, sem relógio.
+- **`datetime`** guarda data e hora juntas: ano, mês, dia, hora, minuto e segundo. É o quadradinho com o horário escrito dentro.
+- **`timedelta`** guarda uma duração: 7 dias, 3 horas, 45 minutos. Não é um dia específico, é um pedaço de tempo que você soma ou subtrai de uma data.
+
+Numa escala: o dia do plantão é um `date`, o plantão das 19h de sexta é um `datetime` e os dois dias de folga são um `timedelta`. Entendida essa separação, metade da confusão some.
+
+Para usar, o import mais comum no começo é este:
+
+```python
+from datetime import date, datetime, timedelta
+```
+
+## Pegando o dia de hoje e o agora
+
+A primeira coisa que todo mundo quer saber: que dia é hoje, segundo o computador?
+
+```python
+from datetime import date, datetime
+
+hoje = date.today()
+print(hoje)          # algo como 2026-12-27
+print(hoje.year)     # 2026
+print(hoje.month)    # 12
+print(hoje.day)      # 27
+
+agora = datetime.now()
+print(agora)         # algo como 2026-12-27 20:15:30.123456
+print(agora.hour)    # 20
+print(agora.minute)  # 15
+```
+
+A impressão padrão vem em ano-mês-dia, o formato ISO. Estranhei no começo, mas ele tem uma vantagem enorme: ordena certo até como texto. Com dia/mês/ano, 02/01 vem antes de 10/12 na ordenação, mesmo sendo depois no calendário. Regra: por dentro, ISO; na tela, a gente formata.
+
+Também dá para criar uma data específica na mão, passando ano, mês e dia nessa ordem:
+
+```python
+vencimento = date(2027, 1, 8)
+print(vencimento)  # 2027-01-08
+```
+
+## Somando e subtraindo dias com timedelta
+
+Aqui mora a mágica que aposenta o dedo. Para descobrir uma data futura ou passada, você soma ou subtrai um `timedelta`:
+
+```python
+from datetime import date, timedelta
+
+hoje = date.today()
+
+daqui_a_uma_semana = hoje + timedelta(days=7)
+ha_tres_dias = hoje - timedelta(days=3)
+prazo_45_dias = hoje + timedelta(days=45)
+
+print(daqui_a_uma_semana)
+print(ha_tres_dias)
+print(prazo_45_dias)
+```
+
+O Python cuida da virada de mês e de ano sozinho. Se hoje é 27 de dezembro e você soma 7 dias, ele atravessa para janeiro sem você precisar lembrar que dezembro tem 31 dias. Se o prazo cair em fevereiro de ano bissexto, ele sabe que existe 29 de fevereiro. É exatamente o tipo de detalhe que humano erra contando no dedo e que a máquina nunca erra.
+
+O `timedelta` aceita outras unidades também: `weeks`, `hours`, `minutes`, `seconds`. Dá para combinar:
+
+```python
+from datetime import datetime, timedelta
+
+inicio = datetime(2026, 12, 27, 20, 0)
+fim_da_janela = inicio + timedelta(hours=2, minutes=30)
+print(fim_da_janela)  # 2026-12-27 22:30:00
+```
+
+<Callout type="info" title="Regra de bolso">
+Data mais duração dá data nova. Data menos data dá duração. Duração sozinha não é um dia no calendário, é só um intervalo esperando uma data para encostar.
+</Callout>
+
+## Quanto tempo falta? A diferença entre duas datas
+
+O caminho inverso também funciona: subtrair uma data da outra devolve um `timedelta`, e dele a gente pega o número de dias com o atributo `days`.
+
+```python
+from datetime import date
+
+hoje = date(2026, 12, 27)
+vencimento = date(2027, 1, 8)
+
+diferenca = vencimento - hoje
+print(diferenca)       # 12 days, 0:00:00
+print(diferenca.days)  # 12
+```
+
+Doze dias. Sem contar quadradinho, sem esquecer que dezembro vai até 31. E o sinal importa: se a data final já passou, o resultado vem negativo, o que é ótimo para detectar atraso:
+
+```python
+from datetime import date
+
+hoje = date(2026, 12, 27)
+prazo = date(2026, 12, 20)
+
+dias = (prazo - hoje).days
+if dias >= 0:
+    print(f"Faltam {dias} dias.")
+else:
+    print(f"Venceu há {abs(dias)} dias.")
+```
+
+Esse padrão é a base de qualquer lembrete de vencimento ou controle de escala que eu monte nos meus projetos de estudo.
+
+## Mostrando a data do jeito brasileiro: strftime
+
+Por dentro, a data fica em ISO. Na hora de mostrar para uma pessoa no Brasil, a gente formata com `strftime`, que transforma data em texto seguindo um molde com códigos de porcentagem:
+
+```python
+from datetime import date
+
+hoje = date(2026, 12, 27)
+print(hoje.strftime("%d/%m/%Y"))  # 27/12/2026
+print(hoje.strftime("%d de %m de %Y"))  # 27 de 12 de 2026
+```
+
+Os códigos que mais uso:
+
+- `%d` — dia com dois dígitos
+- `%m` — mês com dois dígitos
+- `%Y` — ano com quatro dígitos
+- `%H` — hora em formato 24h
+- `%M` — minuto
+- `%S` — segundo
+
+Com hora fica assim:
+
+```python
+from datetime import datetime
+
+agora = datetime(2026, 12, 27, 20, 15, 30)
+print(agora.strftime("%d/%m/%Y às %H:%M"))  # 27/12/2026 às 20:15
+```
+
+Detalhe que já me pegou: `%m` é mês e `%M` é minuto. Um é minúsculo, o outro maiúsculo. Trocar os dois gera uma data que parece certa e está errada — o pior tipo de erro, porque ninguém percebe até alguém reclamar.
+
+## Lendo texto e transformando em data: strptime
+
+O caminho de volta é o `strptime`: ele lê um texto e monta a data, desde que você diga qual é o molde daquele texto.
+
+```python
+from datetime import datetime
+
+texto = "08/01/2027"
+data = datetime.strptime(texto, "%d/%m/%Y").date()
+print(data)        # 2027-01-08
+print(type(data))  # classe date
+```
+
+Repara no `.date()` no final: o `strptime` devolve um `datetime` (com hora zerada), e eu converto para `date` quando só me interessa o dia. Se o texto vier em ISO, o molde muda:
+
+```python
+from datetime import datetime
+
+data = datetime.strptime("2027-01-08", "%Y-%m-%d").date()
+print(data)  # 2027-01-08
+```
+
+Se o texto não bater com o molde, o Python levanta `ValueError` em vez de chutar — melhor reclamar do que aceitar data torta em silêncio.
+
+## As armadilhas que já me pegaram
+
+A primeira e maior: **data como texto não calcula**. Se você guarda "27/12/2026" numa string, não consegue somar 7 dias, não consegue comparar direito, não consegue saber quantos dias faltam. Texto é para mostrar; `date` e `datetime` são para calcular. Toda vez que eu me peguei fatiando string para extrair dia e mês, era sinal de que eu tinha guardado a data do jeito errado.
+
+A segunda: **formato brasileiro contra formato americano e ISO**. No Brasil, 08/01 é 8 de janeiro. Nos Estados Unidos, 08/01 costuma ser 1º de agosto. Se um sistema espera um formato e recebe outro, a data entra trocada sem erro nenhum — porque os dois lados são números válidos. A defesa é simples: por dentro do programa e no banco de dados, usar ISO (ano-mês-dia), que não tem ambiguidade; formatar para dia/mês/ano só na hora de exibir; e, ao ler texto de fora, declarar o molde explicitamente no `strptime`, nunca torcer para o Python adivinhar.
+
+A terceira deixo como próximo passo, sem fingir que domino: **fuso horário**. O `datetime.now()` usa o horário local e não carrega fuso. Para script pessoal basta, mas com pessoas em lugares diferentes — moro numa fronteira, onde atravessar a rua muda o relógio — entram `timezone` e `zoneinfo`. Fica para um próximo post.
+
+<Callout type="info" title="Resumo para colar no caderno">
+Guarde e calcule com date e datetime. Some e subtraia com timedelta. Mostre com strftime no formato brasileiro. Leia texto com strptime declarando o molde. Nunca faça conta com data em string.
+</Callout>
+
+## A lição prática
+
+O que levo desse estudo é uma mudança de postura: a conta certa começa em representar a informação do tipo certo. Data guardada como data calcula, compara e ordena sozinha. Data como texto só parece data.
+
+Se você está começando como eu, pegue um prazo real — um vencimento, uma folga — e escreva o script que calcula quantos dias faltam. Cinco linhas. Quando o número sair certo sem contar quadradinho, o `datetime` vira ferramenta. Foi assim comigo, um dia de cada vez — agora sem brigar com o calendário.

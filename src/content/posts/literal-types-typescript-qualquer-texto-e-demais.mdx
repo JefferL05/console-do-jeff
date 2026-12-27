@@ -1,0 +1,112 @@
+---
+title: "Literal Types no TypeScript: Quando 'Qualquer Texto' É Texto Demais"
+description: "Literal types no TypeScript: trocar string solta por valores exatos como 'pendente' ou 'pago', unir com union types e deixar o compilador barrar o erro de digitação."
+pubDate: 2026-12-27
+sameDayOrder: 1
+author: "Jeff"
+category: "TypeScript"
+tags: ["typescript", "literal-types", "tipos", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1607799279861-4dd421887fb3?w=1200"
+  alt: "Tela de notebook com código colorido em editor escuro"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu já perdi um bom tempo procurando um erro que, no fim, era uma letra a mais. Não era lógica complicada, não era banco de dados, não era rede. Era um status escrito como `"pagoo"`, com dois "o", num lugar em que o resto do código esperava `"pago"`. O programa não quebrou de forma dramática: ele só seguiu a vida como se aquele pedido nunca tivesse sido pago, e eu fiquei olhando para a tela tentando entender por que a conta não fechava.
+
+Essa cena resume o problema deste post. Quando declaro um status como `string`, estou dizendo ao TypeScript: "aceita qualquer texto aqui". Qualquer texto mesmo: `"pago"`, `"pagoo"`, `"PAGO"`, `"pago "` com espaço no fim, até `"banana"`. Para o compilador, está tudo certo, porque tudo isso é texto. Para o meu programa, que só conhece três situações possíveis, está tudo errado — só que ninguém me avisa.
+
+Foi estudando TypeScript, nos meus 30 minutos por noite, que conheci os literal types. A ideia é simples: em vez de aceitar qualquer texto, eu digo exatamente quais textos são permitidos. É a diferença entre um campo livre e um cardápio.
+
+## O campo livre: quando `string` aceita demais
+
+Pensa num restaurante. Tem lugar em que você pede "o que tiver" e a cozinha improvisa. Tem lugar em que existe um cardápio fechado: são aqueles pratos, com aqueles nomes, e se você pedir algo fora da lista, o garçom responde na hora que aquilo não existe ali. Nenhum modelo é errado em si. O problema é usar campo livre onde a realidade é fechada.
+
+Status de pedido é realidade fechada. Num sisteminha de estudo, o pedido só pode estar pendente, pago ou cancelado. Não existe um quarto estado chamado "pagoo". Mas, se escrevo o tipo como `string`, abro a porta para qualquer invenção, inclusive a que nasce de um dedo escorregando no teclado:
+
+```ts
+type Pedido = {
+  id: number;
+  status: string;
+};
+
+const pedido: Pedido = { id: 1, status: "pagoo" };
+
+function mostrarStatus(pedido: Pedido) {
+  if (pedido.status === "pago") return "Pagamento confirmado";
+  if (pedido.status === "pendente") return "Aguardando pagamento";
+  return "Status desconhecido";
+}
+```
+
+Repara: o TypeScript não reclama de nada. O objeto é válido, a função é válida, e o erro só aparece no comportamento — o pedido cai no "Status desconhecido" e eu caço o motivo na mão. Em projeto de estudo, isso custa minutos. Num sistema de verdade, com tela, relatório e cliente esperando, custa bem mais. E esse tipo de erro não faz barulho: ele se esconde.
+
+Eu venho de outra área — Exército de 2014 a 2022 e gestão de operações de telecom de 2022 a 2025 — e essas experiências me ensinaram que processo bom barra o erro cedo, na entrada, e não depois que ele virou problema lá na frente. Checklist existe para isso. No código, o literal type faz papel parecido: confere quando eu escrevo, não depois que o usuário clica.
+
+## O cardápio: valores exatos com literal types
+
+Um literal type é um tipo que representa um valor específico, e não uma família inteira de valores. Quando escrevo `'pago'` como tipo, não estou dizendo "um texto qualquer"; estou dizendo "exatamente este texto, letra por letra". Sozinho, ele é restritivo demais para quase tudo. O truque é juntar vários com o union type, a barra vertical que significa "ou":
+
+```ts
+type Status = "pendente" | "pago" | "cancelado";
+
+type Pedido = {
+  id: number;
+  status: Status;
+};
+
+const pedido: Pedido = { id: 1, status: "pagoo" };
+```
+
+Agora o compilador reclama, e reclama no lugar certo: bem em cima do `"pagoo"`, dizendo que aquele valor não é atribuível ao tipo `Status`. Não precisei rodar o programa nem esperar o relatório sair errado. O erro morreu no editor, enquanto eu ainda escrevia a linha. Para quem está aprendendo, como eu — hoje estudo Ciência da Computação e desenvolvimento, construindo a transição de carreira aos poucos —, esse retorno imediato vale ouro. É como ter alguém do lado apontando: "ó, isso aqui não está no cardápio".
+
+<Callout type="info" title="Literal type é valor virando tipo">
+  Quando você escreve "pago" entre aspas num tipo, aquilo deixa de ser só um texto e passa a ser a própria regra: só esse valor exato é aceito. Juntando vários com a barra vertical, você monta a lista fechada de opções válidas.
+</Callout>
+
+## O ganho escondido: autocomplete e leitura
+
+O primeiro ganho é barrar o erro de digitação. O segundo, que só percebi usando, é o autocomplete. Quando o campo é `string`, o editor não tem o que sugerir: qualquer texto serve, então ele fica quieto. Quando o campo é `Status`, o editor conhece as três opções e mostra a lista assim que abro as aspas. Escolho com a seta e o Enter, sem digitar a palavra inteira e sem chance de errar a grafia.
+
+## Usando em funções e objetos
+
+O uso mais comum, nos meus exercícios, é em parâmetro de função e em campo de objeto. Na função, o literal type deixa claro o que ela aceita receber:
+
+```ts
+type Status = "pendente" | "pago" | "cancelado";
+
+function corDoStatus(status: Status): string {
+  if (status === "pago") return "verde";
+  if (status === "pendente") return "amarelo";
+  return "vermelho";
+}
+
+corDoStatus("pago"); // funciona
+corDoStatus("pagoo"); // erro no editor, antes de rodar
+```
+
+Nos objetos vale o mesmo: o campo com tipo fechado barra qualquer objeto montado fora da lista já na criação. Dentro da função, depois de testar `"pago"` e `"pendente"`, o TypeScript sabe que só sobrou `"cancelado"`. Isso se chama estreitamento de tipo: o compilador raciocina junto comigo — se não é um nem outro, só pode ser o terceiro. Com `string`, esse raciocínio não existe, porque sempre pode ser qualquer outra coisa.
+
+<Callout type="info" title="E os dados que vêm de fora?">
+  Literal type protege o código que você escreve, mas não valida sozinho o que chega de uma API ou de um banco de dados. Dado externo continua precisando de conferência em tempo de execução; o tipo ajuda depois que essa conferência é feita.
+</Callout>
+
+## Dois próximos passos: `as const` e discriminated unions
+
+Duas ideias vizinhas eu ainda estou digerindo, então vou pincelar com honestidade, sem fingir domínio. A primeira é o `as const`. Às vezes declaro uma constante com um texto e o TypeScript, por precaução, entende o tipo dela como `string` genérico, porque imagina que o valor pode mudar. Com `as const`, digo "esse valor é exatamente este e não muda", e o tipo vira o literal. Isso aparece quando montamos listas de opções a partir de um array e queremos derivar o tipo dele. Ainda estou praticando, mas a intuição é essa: `as const` congela o valor para o tipo enxergar o literal.
+
+A segunda é a discriminated union, o próximo degrau natural. Em vez de um objeto com vários campos opcionais e um status solto, cada estado vira um formato próprio de objeto, e o campo de status é quem discrimina — quem diz qual formato é aquele. Um pedido pago poderia ter a data do pagamento como campo obrigatório, enquanto um pendente teria o vencimento. Assim, não dá para montar um pedido "pago" sem data, porque o formato exige. Ainda não uso isso com fluidez nos meus projetos de estudo, mas já enxergo o caminho: o literal type é a peça que torna essa engrenagem possível.
+
+## Onde eu uso — e onde eu não uso
+
+Nem tudo merece lista fechada. Nome de cliente é campo livre de verdade: qualquer texto é válido, e tentar fechar isso seria loucura. Descrição, observação e endereço também são `string` com orgulho. O literal type entra onde o conjunto de opções é conhecido, curto e estável: status, categoria fixa, tipo de movimentação, nível de prioridade, tema da interface.
+
+A pergunta que passei a me fazer antes de declarar um campo é simples: "consigo listar todas as opções válidas agora, de cabeça?" Se sim, e a lista cabe numa linha, provavelmente é caso de literal type. Se a resposta é "depende, o usuário inventa", é `string` e está tudo certo. Essa pergunta sozinha já me poupou de vários campos soltos que depois viraram caça ao erro de digitação.
+
+## A lição que fica
+
+O literal type me ensinou algo maior que a sintaxe dele: tipo bom é tipo que representa a realidade, e não só o formato do dado. Dizer que um status é `string` descreve o formato — é texto. Dizer que ele é `"pendente" | "pago" | "cancelado"` descreve a realidade — são aqueles três estados e nenhum outro. Quanto mais o tipo se parece com o problema real, mais o compilador trabalha por mim, barrando o `"pagoo"` antes que ele vire um relatório errado e uma tarde perdida.
+
+Para quem está começando, como eu, a prática que recomendo é pequena e direta: pegue um campo de texto do seu projeto de estudo que só aceita poucas opções, troque o `string` por um tipo com os valores exatos e veja o editor começar a conversar com você — autocomplete aparecendo, erro de digitação apontado na hora. É um recurso que custa uma linha para adotar e paga de volta toda vez que o dedo escorrega no teclado. E dedo escorrega. O meu escorregou, e foi assim que eu aprendi.
