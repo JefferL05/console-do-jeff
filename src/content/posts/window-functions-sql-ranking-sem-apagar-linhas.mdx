@@ -1,0 +1,136 @@
+---
+title: "Window Functions no SQL: Fazer Ranking Sem Apagar as Linhas da Tabela"
+description: "Aprenda window functions no SQL com ROW_NUMBER, RANK e OVER: ranking por grupo, comparação com a média e a diferença para o GROUP BY."
+pubDate: 2026-12-28
+sameDayOrder: 0
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["sql", "banco-de-dados", "window-functions", "postgres", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1543286386-713bdd548da4?w=1200"
+  alt: "Folha com gráfico de linha desenhado sobre mesa de madeira, com régua e canetas"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu já perdi um bom tempo tentando responder uma pergunta simples com SQL: "quem foram os três vendedores que mais venderam em cada mês, sem perder o detalhe de cada venda?" Com `GROUP BY`, eu conseguia o total por vendedor. Com `ORDER BY` e `LIMIT`, eu conseguia o topo geral. Mas juntar as duas coisas — ranking dentro de cada grupo, mantendo as linhas originais — parecia exigir uma gambiarra atrás da outra. Foi aí que eu conheci as **window functions**, e confesso que a ficha demorou a cair.
+
+Para contextualizar: eu não sou um especialista em banco de dados. Vim do Exército Brasileiro, onde servi de 2014 a 2022, depois trabalhei com gestão de operações de telecom entre 2022 e 2025, e hoje estou em transição de carreira, estudando Ciência da Computação e desenvolvimento nos meus 30 minutos por noite. Window functions são algo que estou aprendendo e praticando agora, não uma técnica que domino há anos em produção. Dito isso, foi um dos conceitos que mais mudaram minha forma de enxergar uma consulta, então vale registrar o que entendi até aqui.
+
+## O problema do GROUP BY: resumir apaga o detalhe
+
+O `GROUP BY` é como o relatório resumido que um supervisor recebe no fim do mês: uma linha por equipe, com o total consolidado. Útil, mas você perde quem fez o quê. Se eu tenho uma tabela `vendas` com as colunas `vendedor`, `mes` e `valor`, e quero o total por vendedor, escrevo:
+
+```sql
+SELECT vendedor, SUM(valor) AS total
+FROM vendas
+GROUP BY vendedor;
+```
+
+O resultado tem uma linha por vendedor. As vendas individuais sumiram — foram "dobradas" dentro da soma. Isso é exatamente o que o `GROUP BY` promete fazer, e ele faz bem. O problema aparece quando a pergunta mistura detalhe e resumo: "mostre cada venda e, ao lado, o total daquele vendedor" ou "numere as vendas de cada vendedor da maior para a menor". Com `GROUP BY` puro, não dá: ou você tem o detalhe, ou tem o resumo.
+
+A window function resolve isso com uma ideia elegante: ela calcula algo **olhando para um conjunto de linhas relacionadas** — a "janela" — mas **devolve um resultado para cada linha**, sem apagar nenhuma. É como colar uma coluna nova ao lado da tabela original, onde cada linha enxerga as vizinhas antes de receber seu número.
+
+<Callout type="info" title="A diferença em uma frase">
+`GROUP BY` colapsa várias linhas em uma. Window function mantém todas as linhas e acrescenta um cálculo que enxerga as outras linhas da janela.
+</Callout>
+
+## OVER(): onde a janela nasce
+
+Toda window function tem a mesma assinatura: uma função, seguida de `OVER (...)`. Dentro dos parênteses do `OVER` você descreve a janela: quais linhas entram nela e em que ordem elas são consideradas. O exemplo mais simples é comparar cada venda com a média geral:
+
+```sql
+SELECT
+  vendedor,
+  mes,
+  valor,
+  AVG(valor) OVER () AS media_geral
+FROM vendas;
+```
+
+Repare: `AVG(valor)` sozinho, sem `OVER`, seria uma função de agregação comum e exigiria `GROUP BY` ou resumiria a tabela inteira em uma linha. Com `OVER ()` — janela vazia, ou seja, a tabela toda — cada linha continua existindo e ganha uma coluna com a média de todas as vendas. De repente fica fácil filtrar depois quem vendeu acima da média, ou calcular a diferença de cada venda para essa média.
+
+## PARTITION BY: uma janela para cada grupo
+
+Janela vazia é só o começo. O `PARTITION BY` divide a tabela em grupos — as partições — e a função passa a olhar só para as linhas do mesmo grupo. É o equivalente a separar a planilha em abas: uma aba por mês, uma aba por vendedor, e calcular dentro de cada aba sem misturar com as outras.
+
+```sql
+SELECT
+  vendedor,
+  mes,
+  valor,
+  AVG(valor) OVER (PARTITION BY mes) AS media_do_mes,
+  SUM(valor) OVER (PARTITION BY vendedor) AS total_do_vendedor
+FROM vendas;
+```
+
+Aqui, cada venda carrega duas informações novas: a média das vendas daquele mês e o total acumulado daquele vendedor. Nenhuma linha foi apagada. Na minha época de telecom, eu montava esse tipo de visão em planilha com fórmulas arrastadas e muito `PROCV`; no SQL, é uma consulta só, e o banco faz o trabalho pesado.
+
+## ORDER BY dentro da janela: ranking de verdade
+
+Até aqui, a ordem das linhas dentro da janela não importava. Para ranking, importa — e muito. É o `ORDER BY` **dentro** do `OVER` que define quem vem primeiro. Não confunda com o `ORDER BY` no fim da consulta, que só organiza como o resultado é exibido. Um define a posição na competição; o outro, a ordem de leitura da lista.
+
+```sql
+SELECT
+  vendedor,
+  mes,
+  valor,
+  ROW_NUMBER() OVER (
+    PARTITION BY mes
+    ORDER BY valor DESC
+  ) AS posicao_no_mes
+FROM vendas;
+```
+
+Leio essa consulta assim: "para cada mês, ordene as vendas da maior para a menor e numere as posições". O `ROW_NUMBER()` entrega 1, 2, 3... sem repetir, mesmo se houver empate nos valores — quem desempatar primeiro na ordenação fica na frente, e se os valores forem idênticos, a ordem entre os empatados não é garantida. É como numerar as fichas de uma fila: cada ficha tem um número único, goste você ou não.
+
+## ROW_NUMBER, RANK e DENSE_RANK: o que fazer com empates
+
+É nos empates que as três funções de ranking se separam, e escolher errado muda o significado do relatório. Imagine valores 100, 90, 90 e 80 dentro de um mesmo mês:
+
+- **ROW_NUMBER()** numera 1, 2, 3, 4. Empate não existe para ele; cada linha recebe um número único.
+- **RANK()** numera 1, 2, 2, 4. Os empatados dividem a posição, e a próxima posição "pula" o número que seria dos empatados — igual ao pódio de uma competição esportiva, onde dois segundos lugares significam que não há terceiro.
+- **DENSE_RANK()** numera 1, 2, 2, 3. Os empatados dividem a posição, mas sem pular números: é o ranking "denso", comum em relatórios comerciais.
+
+Nenhuma é "a certa". Se a pergunta é "quais são as três maiores vendas do mês?", `ROW_NUMBER` com filtro até 3 entrega exatamente três linhas. Se a pergunta é "quem ficou no pódio, respeitando empates?", `RANK` é mais honesto, mesmo que devolva quatro linhas. Eu aprendi a decidir isso antes de escrever a consulta, porque a função errada não gera erro nenhum — só gera um número bonito e mentiroso.
+
+<Callout type="info" title="Regra prática que uso">
+Preciso de exatamente N linhas por grupo? `ROW_NUMBER`. Empate merece a mesma posição e o salto seguinte faz sentido? `RANK`. Empate merece a mesma posição, sem buracos na numeração? `DENSE_RANK`.
+</Callout>
+
+## Top N por grupo: a CTE entra em cena
+
+Agora a pergunta que me travou no começo: os três maiores vendedores de cada mês. O detalhe é que **não dá para filtrar pela posição no `WHERE` da mesma consulta**, porque o `WHERE` é avaliado antes das window functions — a coluna `posicao_no_mes` ainda não existe naquele momento. A solução padrão é calcular o ranking numa subconsulta ou CTE (a cláusula `WITH`) e filtrar na consulta de fora:
+
+```sql
+WITH ranking AS (
+  SELECT
+    vendedor,
+    mes,
+    valor,
+    ROW_NUMBER() OVER (
+      PARTITION BY mes
+      ORDER BY valor DESC
+    ) AS posicao
+  FROM vendas
+)
+SELECT vendedor, mes, valor, posicao
+FROM ranking
+WHERE posicao <= 3
+ORDER BY mes, posicao;
+```
+
+A CTE funciona como uma tabela temporária com nome: primeiro eu monto o ranking completo, depois filtro. Esse padrão — "calcula dentro, filtra fora" — aparece em quase todo uso real de window function, então vale internalizar. Foi depois de entender isso que várias consultas que eu escrevia com subconsultas correlacionadas e `JOIN` comigo mesmo ficaram bem mais curtas.
+
+## Um cuidado honesto: desempenho
+
+Window functions não são mágica gratuita. Para montar cada janela, o banco geralmente precisa ordenar as linhas conforme o `PARTITION BY` e o `ORDER BY` da janela, e ordenação em tabela grande custa tempo e memória. Um índice que combine as colunas da partição e da ordenação — por exemplo, em `vendas(mes, valor DESC)` para a consulta acima — pode ajudar o PostgreSQL a evitar uma ordenação extra, mas isso depende do tamanho da tabela, da distribuição dos dados e do plano que o banco escolher. Eu não vou inventar números de ganho aqui: o caminho certo é rodar `EXPLAIN ANALYZE` na sua consulta, com os seus dados, e comparar. Nos meus estudos, com tabelas pequenas de prática, nunca foi problema; em produção, com milhões de linhas, é o tipo de coisa que se mede antes de otimizar.
+
+Também vale o cuidado inverso: não usar window function onde um `GROUP BY` simples resolve. Se a pergunta é só "total por vendedor", o resumo direto é mais legível para quem vier depois. Ferramenta boa é a que o próximo leitor entende.
+
+## O que eu levo disso
+
+A lição prática que ficou para mim é uma mudança de pergunta. Antes, eu perguntava "como resumo isso?"; agora pergunto "preciso do detalhe junto com o cálculo?". Se a resposta for sim — ranking por grupo, comparação com a média, posição dentro do mês, top N de cada categoria —, window function provavelmente é a ferramenta, e o padrão é sempre o mesmo: função, `OVER`, `PARTITION BY` para separar os grupos, `ORDER BY` dentro da janela para definir a posição, e CTE quando precisar filtrar pelo resultado.
+
+Estou longe de dominar o assunto — ainda tropeço em janelas com moldura (`ROWS BETWEEN`), que é o próximo degrau dos meus estudos noturnos. Mas sair do `GROUP BY` para tudo já destravou um tipo inteiro de pergunta que antes eu resolvia na planilha. Para quem está aprendendo SQL, como eu, esse é um daqueles conceitos que pagam o esforço de estudo rápido: uma sintaxe nova, e um monte de relatórios que finalmente cabem numa consulta só.
