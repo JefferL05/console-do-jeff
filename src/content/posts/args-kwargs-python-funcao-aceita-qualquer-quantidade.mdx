@@ -1,0 +1,127 @@
+---
+title: "*args e **kwargs em Python: A Função Que Aceita Qualquer Quantidade de Ingredientes"
+description: "Aprenda *args e **kwargs em Python com exemplos simples: argumentos variáveis, desempacotamento de listas e dicionários e quando essa flexibilidade vira bagunça."
+pubDate: 2026-12-28
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "funcoes", "args", "kwargs", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1484417894907-623942c8ee29?w=1200"
+  alt: "Notebook aberto com código na tela sobre uma mesa ao lado de livros"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Imagine uma receita que só funciona para exatamente dois ingredientes. Se você quiser acrescentar um terceiro, precisa escrever outra receita. Se quiser fazer a versão simples, com um ingrediente só, precisa de mais uma. No começo dos meus estudos de Python, era assim que eu escrevia funções: uma para somar dois números, outra para somar três, outra para somar quatro. Funcionava, mas eu sentia que estava repetindo trabalho à toa. Foi aí que conheci o `*args` e o `**kwargs`, e a sensação foi a de trocar uma receita engessada por uma panela que aceita o que tiver na geladeira.
+
+Eu falo como estudante, não como desenvolvedor experiente. Minha trajetória passou pelo Exército entre 2014 e 2022 e pela gestão de operações de telecom entre 2022 e 2025. Hoje estudo Ciência da Computação e desenvolvimento, aprendendo Python em blocos curtos, muitas vezes 30 minutos por noite. Nesse ritmo, cada conceito que destrava uma repetição boba vale ouro. O `*args` e o `**kwargs` foram exatamente isso: uma forma simples de dizer para a função "recebe o que vier, que eu organizo aqui dentro".
+
+## O problema: e se eu não souber quantos valores vêm?
+
+Pense numa função que calcula o total de uma compra. Às vezes são dois itens, às vezes são dez. Se eu declarar cada preço como um parâmetro separado, a função fica presa a uma quantidade fixa. Eu poderia passar uma lista, e isso também funciona. Mas o Python oferece um caminho mais direto para quando a quantidade de argumentos varia: o asterisco antes do nome do parâmetro.
+
+```python
+def somar_tudo(*args):
+    total = 0
+    for numero in args:
+        total += numero
+    return total
+
+print(somar_tudo(10, 20))        # 30
+print(somar_tudo(10, 20, 30, 5)) # 65
+print(somar_tudo())              # 0
+```
+
+Repare que a mesma função aceita dois, quatro ou nenhum número. O segredo está no `*args`: tudo o que eu passo a mais, sem nome, é empacotado automaticamente numa **tupla** chamada `args`. Dentro da função, `args` se comporta como uma tupla comum: posso percorrer com `for`, medir com `len(args)`, acessar por índice. A analogia que uso para lembrar é a da mochila: você joga os itens lá dentro sem etiqueta, na ordem em que entregou, e depois abre a mochila para conferir o que veio.
+
+<Callout type="info" title="O asterisco empacota">
+Na definição da função, `*args` junta todos os argumentos posicionais extras numa tupla. Se nenhum valor for passado, a tupla vem vazia — e a função continua funcionando.
+</Callout>
+
+## **kwargs: a caixa com etiquetas
+
+E quando os valores vêm com nome? Pense num cadastro em que cada pessoa informa coisas diferentes: uma passa nome e cidade, outra passa nome, cidade e profissão. Para isso existe o `**kwargs`, com dois asteriscos. Ele empacota os argumentos nomeados num **dicionário**, onde cada chave é o nome do argumento e cada valor é o que foi passado.
+
+```python
+def mostrar_ficha(nome, **kwargs):
+    print("Nome:", nome)
+    for chave, valor in kwargs.items():
+        print(chave, "->", valor)
+
+mostrar_ficha("Jeff", cidade="Ponta Porã", foco="Python")
+mostrar_ficha("Ana", cidade="Dourados")
+```
+
+Na primeira chamada, `kwargs` vira `{"cidade": "Ponta Porã", "foco": "Python"}`. Na segunda, vira só `{"cidade": "Dourados"}`. Se a mochila do `*args` guarda itens sem etiqueta, o `**kwargs` é a caixa organizadora com divisórias nomeadas: cada coisa entra com um rótulo, e eu recupero pelo nome, não pela posição. Isso é muito útil para opções extras e configurações opcionais, quando nem todo mundo precisa informar tudo.
+
+Um detalhe que me confundiu no início: os nomes `args` e `kwargs` são apenas **convenção**. O que manda é o asterisco. Eu poderia escrever `*numeros` e `**detalhes` que o Python funcionaria igual. Mas quase todo código que você vai ler usa `args` e `kwargs`, então adotar a convenção facilita a leitura — sua e dos outros. É como o padrão de uma ordem de serviço: o formato conhecido poupa tempo de todo mundo.
+
+## A ordem dos parâmetros importa
+
+Quando misturo parâmetros normais, `*args` e `**kwargs`, existe uma ordem que o Python espera. A regra prática que memorizei é esta: primeiro os parâmetros comuns, depois o `*args`, depois os parâmetros que só podem ser passados pelo nome, e por último o `**kwargs`.
+
+```python
+def montar_pedido(cliente, *itens, entrega=False, **extras):
+    print("Cliente:", cliente)
+    print("Itens:", itens)
+    print("Entrega:", entrega)
+    print("Extras:", extras)
+
+montar_pedido("Jeff", "café", "pão", entrega=True, observacao="sem açúcar")
+```
+
+Aqui, `"Jeff"` preenche `cliente`, `"café"` e `"pão"` caem na tupla `itens`, `entrega=True` é um parâmetro que só aceita valor pelo nome (porque vem depois do `*itens`), e `observacao="sem açúcar"` vai para o dicionário `extras`. Se eu tentasse colocar `**extras` antes do `*itens`, o Python reclamaria com erro de sintaxe. Faz sentido pensando na leitura: primeiro o essencial e nomeado, depois a mochila sem etiqueta, depois os ajustes pelo nome, e no fim a caixa de etiquetas para o que sobrar.
+
+## Desempacotar: o asterisco também abre a mochila
+
+Até aqui, o asterisco serviu para empacotar. Mas ele também faz o caminho inverso na hora de chamar a função. Se eu já tenho uma lista de valores, posso desempacotá-la com `*` para passar cada item como um argumento separado. O mesmo vale para dicionários com `**`.
+
+```python
+def apresentar(nome, cidade, foco):
+    print(nome, "mora em", cidade, "e estuda", foco)
+
+dados_lista = ["Jeff", "Ponta Porã", "Python"]
+apresentar(*dados_lista)
+
+dados_dict = {"nome": "Jeff", "cidade": "Ponta Porã", "foco": "Python"}
+apresentar(**dados_dict)
+```
+
+As duas chamadas imprimem a mesma frase. Na primeira, a lista é aberta e os itens preenchem os parâmetros na ordem. Na segunda, o dicionário é aberto e as chaves precisam combinar com os nomes dos parâmetros. É como despejar a mochila sobre a mesa na ordem certa, ou abrir a caixa etiquetada e entregar cada item pelo nome. Quando entendi que o mesmo símbolo empacota na definição e desempacota na chamada, o conceito finalmente clicou para mim.
+
+## Repassar argumentos: o truque dos wrappers
+
+O uso que mais me impressionou foi repassar argumentos sem saber quais são. Imagine que quero registrar toda vez que uma função é chamada, sem alterar a função original. Posso criar uma função embrulho, um *wrapper*, que recebe `*args` e `**kwargs` e repassa tudo adiante:
+
+```python
+def registrar(funcao):
+    def embrulho(*args, **kwargs):
+        print("Chamando", funcao.__name__, "com", args, kwargs)
+        return funcao(*args, **kwargs)
+    return embrulho
+
+@registrar
+def saudar(nome, pontuacao="!"):
+    return "Olá, " + nome + pontuacao
+
+print(saudar("Jeff"))
+print(saudar("Ana", pontuacao="?"))
+```
+
+Isso é a base dos decoradores em Python, aqueles `@alguma_coisa` que aparecem acima das funções. O embrulho não precisa conhecer os parâmetros da função original: ele recebe a mochila e a caixa do jeito que vierem e entrega intactas, desempacotando na chamada. Para quem está estudando, é uma porta de entrada elegante para entender como bibliotecas fazem registro de chamadas, medição de tempo e outras mágicas sem tocar no seu código.
+
+## A armadilha: flexibilidade demais vira bagunça
+
+Nem tudo é festa. A mesma flexibilidade que resolve a repetição pode esconder a assinatura da função. Se eu defino `def processar(**kwargs)` e dentro dela espero `kwargs["nome"]`, quem chama não tem como saber, só olhando a definição, que `nome` é obrigatório. O erro só aparece na execução, quando a chave falta. É como uma caixa sem lista de conteúdo: você só descobre o que faltava quando abre.
+
+<Callout type="info" title="Regra que adotei nos estudos">
+Se um dado é obrigatório e conhecido, ele ganha parâmetro com nome próprio. `*args` e `**kwargs` ficam para o que realmente varia: quantidades imprevisíveis e opções extras.
+</Callout>
+
+Nos meus exercícios, passei a usar essa regra simples: parâmetro explícito para o essencial, `*args` quando a quantidade muda de verdade, `**kwargs` para opções que podem ou não vir. Assim a função continua flexível sem virar uma caixa-preta. Quem lê o código — inclusive eu, duas semanas depois, nos meus 30 minutos da noite — entende de imediato o que a função espera.
+
+## A lição que fica
+
+O `*args` e o `**kwargs` me ensinaram algo maior que sintaxe: uma boa função, como uma boa receita, declara o que é essencial e aceita variação no resto. A mochila guarda o que vem sem nome, a caixa etiquetada guarda o que vem com nome, e o asterisco tanto empacota quanto desempacota. Se você está começando como eu, o exercício prático é simples: pegue uma função sua que soma ou lista valores fixos, reescreva com `*args`, depois brinque de desempacotar uma lista e um dicionário na chamada. Em poucos minutos, o conceito sai da teoria e vira ferramenta — e é assim, um conceito testado por vez, que a transição de carreira vai se construindo.

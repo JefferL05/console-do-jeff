@@ -1,0 +1,142 @@
+---
+title: "Error Boundaries no React: Quando um Pedaço Quebra Sem Derrubar a Tela Inteira"
+description: "Entenda Error Boundaries no React: como isolar erros de renderização, mostrar uma tela reserva e evitar que um componente quebre o aplicativo inteiro."
+pubDate: 2026-12-28
+sameDayOrder: 1
+author: "Jeff"
+category: "React"
+tags: ["react", "erros", "componentes", "frontend", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?w=1200"
+  alt: "Mão desenhando o esboço de uma interface em papel com caneta"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Tem poucas coisas mais frustrantes, para quem está aprendendo React, do que abrir a página e encontrar uma tela completamente branca. Nenhum botão, nenhum texto, nenhum sinal de vida. Só o vazio. Aí eu abro o console e descubro que o culpado era um componentezinho só: um gráfico que recebeu um dado no formato errado, um card que tentou ler uma propriedade de algo que ainda não existia. Um pedaço quebrou — e levou a tela inteira junto.
+
+Foi estudando esse tipo de problema que eu conheci os **Error Boundaries**, que em português dá para traduzir como "fronteiras de erro". A ideia é simples de entender e muda bastante a forma de pensar uma interface: em vez de deixar um erro de renderização derrubar o aplicativo inteiro, eu desenho uma fronteira em volta de uma parte da tela. Se algo dentro dela quebrar, só aquela parte é substituída por uma tela reserva. O resto continua de pé, funcionando.
+
+## O disjuntor e o compartimento do navio
+
+Eu gosto de duas analogias para guardar esse conceito. A primeira é a do quadro de disjuntores de uma casa. Quando dá um curto na cozinha, o disjuntor daquele circuito desarma e só a cozinha fica sem luz. Seria absurdo se um problema na torradeira apagasse a casa inteira, o banheiro, o quarto e a sala junto. Cada circuito tem sua proteção, e a falha fica contida onde aconteceu.
+
+A segunda é a dos compartimentos estanques de um navio. O casco é dividido em seções separadas por paredes. Se uma seção enche de água, as portas se fecham e o navio continua flutuando, porque o problema não se espalha para o todo. Um Error Boundary faz exatamente esse papel no React: ele é a parede que impede o erro de inundar o aplicativo inteiro.
+
+Sem essa parede, o comportamento padrão do React diante de um erro de renderização é desmontar a árvore de componentes. É por isso que a tela fica branca: não é que só o gráfico sumiu, é que tudo sumiu. Com a fronteira no lugar, o erro é capturado, aquela região mostra uma mensagem amigável e o usuário continua usando o resto — o menu, o formulário, a lista ao lado.
+
+## O que é um Error Boundary, afinal
+
+Um Error Boundary é um componente de classe que implementa um ou os dois métodos especiais que o React reconhece para isso: `getDerivedStateFromError` e `componentDidCatch`. Sim, componente de classe. Eu sei que hoje quase tudo no React é função e hook, e foi justamente aí que eu tropecei no começo: procurei um hook oficial para capturar erro de renderização e não encontrei, porque ele não existe. Até hoje, a forma oficial de criar uma fronteira de erro é com classe. Bibliotecas populares que oferecem uma versão "com hooks" fazem, por baixo dos panos, exatamente essa classe.
+
+Cada método tem um papel. O `getDerivedStateFromError` roda quando um componente filho lança um erro durante a renderização; ele serve para atualizar o estado e dizer "deu problema, mostra a tela reserva". Já o `componentDidCatch` recebe o erro e informações sobre onde ele aconteceu, e é o lugar certo para registrar o ocorrido — mandar para um serviço de monitoramento, por exemplo. Um cuida do que o usuário vê, o outro cuida do que eu, desenvolvedor, preciso saber.
+
+<Callout type="info" title="A ideia em uma frase">
+Error Boundary é uma fronteira que captura erros de renderização dos componentes dentro dela e troca só aquele pedaço da tela por uma interface reserva, sem derrubar o resto do aplicativo.
+</Callout>
+
+## Escrevendo a minha primeira fronteira
+
+Este é um exemplo completo e simples, do jeito que venho praticando nos meus estudos:
+
+```jsx
+import { Component } from "react";
+
+export class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError(error) {
+    // Atualiza o estado para a próxima renderização mostrar a reserva.
+    return { hasError: true };
+  }
+
+  componentDidCatch(error, info) {
+    // Lugar de registrar o erro: console no estudo,
+    // serviço de monitoramento num projeto real.
+    console.error("Erro capturado pela fronteira:", error);
+    console.error("Onde aconteceu:", info.componentStack);
+  }
+
+  handleRetry = () => {
+    this.setState({ hasError: false });
+  };
+
+  render() {
+    if (this.state.hasError) {
+      if (this.props.fallback) {
+        return this.props.fallback;
+      }
+
+      return (
+        <div role="alert">
+          <h2>Algo deu errado por aqui</h2>
+          <p>Esta parte da tela não carregou, mas o resto continua funcionando.</p>
+          <button type="button" onClick={this.handleRetry}>
+            Tentar de novo
+          </button>
+          <button type="button" onClick={() => window.location.reload()}>
+            Recarregar a página
+          </button>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+```
+
+E o uso é envolver o pedaço que eu quero proteger:
+
+```jsx
+import { ErrorBoundary } from "./ErrorBoundary";
+import { GraficoDeVendas } from "./GraficoDeVendas";
+
+export function Painel() {
+  return (
+    <main>
+      <h1>Meu painel</h1>
+
+      <ErrorBoundary>
+        <GraficoDeVendas />
+      </ErrorBoundary>
+
+      <p>Esta parte continua na tela mesmo se o gráfico quebrar.</p>
+    </main>
+  );
+}
+```
+
+Repare em alguns detalhes. O botão "Tentar de novo" só limpa o estado de erro, o que faz o React tentar renderizar os filhos outra vez. Se a causa do problema continuar lá — o dado continua no formato errado, por exemplo —, o erro acontece de novo e a tela reserva volta. Isso não é defeito: tentar de novo faz sentido quando a falha pode ter sido passageira. Já o botão de recarregar é o plano B mais radical, para quando nada mais resolve. E se eu quiser uma reserva personalizada para um lugar específico, passo pela propriedade `fallback`, como um aviso mais discreto para um widget pequeno.
+
+Também vale notar o que a tela reserva **não** mostra: nada de mensagem técnica, nada de pilha de erro, nada de código assustador. Para o usuário, basta saber que aquela parte falhou, que o resto segue funcionando e o que ele pode fazer. O detalhe técnico vai para o registro, no `componentDidCatch`, onde eu consigo investigar depois sem expor ninguém a uma tela de erro de programador.
+
+## Onde colocar as fronteiras
+
+Essa foi a parte que mais me fez pensar, porque colocar fronteira em tudo também não é a resposta. Envolver cada botãozinho num Error Boundary só gera ruído e telas reservas espalhadas sem critério. O que venho aprendendo é pensar em camadas, como os disjuntores da casa: um geral, e alguns por circuito.
+
+A primeira camada é uma fronteira em volta do aplicativo inteiro, como último recurso. Se tudo der errado, pelo menos o usuário vê uma mensagem decente em vez da tela branca. A segunda camada é por rota ou por página: se a tela de relatórios quebrar, o usuário ainda consegue navegar para as outras telas. E a terceira é em volta de partes independentes e mais arriscadas — um gráfico que depende de dados externos, um mapa, uma caixa de comentários, um widget de terceiros. Se um deles cair, o restante da página nem percebe.
+
+A pergunta que eu me faço é: "se isto aqui quebrar, o que ainda deveria continuar funcionando?" A resposta desenha a fronteira. Se a resposta for "nada, sem isso a página perde o sentido", a fronteira pode ficar mais acima. Se for "todo o resto", ela merece ser pequena e localizada.
+
+## O que a fronteira NÃO captura
+
+Aqui mora a pegadinha que mais me confundiu no início: Error Boundary não é uma rede que pega qualquer erro. Ele captura erros que acontecem durante a **renderização** dos componentes filhos, nos métodos de ciclo de vida e nos construtores deles. Fora isso, há situações importantes que passam direto.
+
+A primeira são os erros em manipuladores de evento, como o clique de um botão. Se a função do `onClick` lançar um erro, a fronteira não fica sabendo, porque aquilo não é renderização. Para esses casos, o caminho continua sendo o bom e velho `try/catch` dentro da própria função, tratando o problema e avisando o usuário do jeito certo.
+
+A segunda são os erros assíncronos: código dentro de um `setTimeout`, ou uma promessa rejeitada numa busca de dados com `fetch`. Esses erros acontecem fora do momento da renderização, então também não são capturados. Numa busca de dados, por exemplo, eu trato a falha com o `.catch` ou com `try/catch` no `async/await` e guardo um estado de erro para mostrar na tela. A terceira é o erro dentro do próprio Error Boundary: se a tela reserva tiver um defeito, ela não consegue se proteger de si mesma — quem captura é uma fronteira acima dela, o que reforça a ideia das camadas.
+
+<Callout type="info" title="Fronteira não substitui tratamento de erro">
+Error Boundary cuida de erro de renderização. Clique de botão pede try/catch, busca de dados pede tratamento da promessa. São ferramentas diferentes para problemas diferentes — e um projeto bem cuidado usa as três.
+</Callout>
+
+## O que eu levo disso para os meus estudos
+
+Eu estou em transição de carreira: passei anos no Exército e depois na gestão de operações de telecom, e hoje estudo desenvolvimento, com o tempo que tenho, um pouco por noite. Não sou um desenvolvedor experiente falando do alto de anos de produção; sou alguém aprendendo, testando em projetos pessoais e errando bastante no caminho. Justamente por isso, conceitos como esse me chamam a atenção: eles não são sobre escrever código mais esperto, e sim sobre assumir que o erro vai acontecer e decidir, antes, o tamanho do estrago.
+
+A lição prática que fica para mim é esta: não esperar a tela branca aparecer para pensar em erro. Ao montar uma tela, eu já me pergunto quais pedaços podem quebrar sozinhos, onde ficam as fronteiras, o que a tela reserva vai dizer e para onde o registro do erro vai. É o mesmo raciocínio do disjuntor: ninguém instala proteção esperando o curto-circuito, instala porque sabe que, um dia, ele vem. E quando ele vem, a diferença entre uma casa inteira no escuro e só a cozinha apagada é o que separa um aplicativo frágil de um aplicativo que respeita quem está usando.
