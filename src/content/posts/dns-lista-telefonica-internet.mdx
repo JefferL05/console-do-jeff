@@ -1,0 +1,96 @@
+---
+title: "DNS Explicado: A Lista Telefônica Que Traduz Nome de Site em Endereço"
+description: "Entenda o DNS sem mistério: como o navegador traduz o nome de um site em endereço IP, o papel do cache, os tipos de registro e por que a propagação demora."
+pubDate: 2026-12-30
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["dns", "internet", "redes", "fundamentos", "iniciantes"]
+image:
+  url: "https://images.pexels.com/photos/373543/pexels-photo-373543.jpeg?auto=compress&cs=tinysrgb&w=1200"
+  alt: "Rede de pontos e linhas azuis luminosas representando conexões entre computadores"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Você digita o nome de um site, aperta Enter e a página aparece. Parece simples, mas nesse intervalo aconteceu uma tradução que a gente quase nunca percebe. O navegador sabe o nome que você digitou — e nome, sozinho, não leva ninguém a lugar nenhum. Antes de carregar a página, ele precisa descobrir o endereço numérico daquele servidor. Quem faz essa tradução é o DNS.
+
+Eu só fui prestar atenção nisso estudando, nas minhas sessões de 30 minutos à noite. Antes, DNS era só uma sigla em tela de configuração de roteador, daquelas que a gente ignora com medo de quebrar alguma coisa. Quando entendi a ideia, percebi que ela explica situações estranhas, tipo o site que não abre para você, mas abre para todo mundo.
+
+## Nome é para gente, número é para máquina
+
+Computadores se encontram na internet por endereços IP: sequências de números que identificam cada servidor, mais ou menos como o endereço de uma casa identifica um imóvel numa rua. Um endereço IPv4 tem aquele formato conhecido, com quatro números separados por pontos. O problema é óbvio: nenhum ser humano decoraria os números de todos os sites que visita, e ainda por cima esses números podem mudar quando um site troca de servidor.
+
+Então a internet resolveu o problema como a gente resolve na vida real: com nomes e uma agenda. Você não decora o número de telefone de ninguém; salva o contato pelo nome e o celular guarda o número por trás. Se a pessoa trocar de número, você atualiza o contato uma vez e continua chamando pelo mesmo nome. O DNS — Domain Name System, sistema de nomes de domínio — é essa agenda em escala planetária: traduz nomes legíveis nos endereços IP que as máquinas entendem.
+
+<Callout type="info" title="A ideia em uma frase">
+DNS é a lista telefônica da internet: você pergunta pelo nome, ele responde com o número — o endereço IP — e só então a conversa de verdade pode começar.
+</Callout>
+
+Repara: nome e endereço são coisas separadas. O nome é a identidade que fica; o endereço é só onde o site está hospedado no momento. Por isso um site pode trocar de servidor sem você perceber: só a linha na agenda é atualizada.
+
+## Como a consulta acontece: quem pergunta para quem
+
+Beleza, mas quem guarda essa agenda gigante? Ninguém guarda tudo num lugar só — seria impossível e perigoso. O DNS é distribuído em camadas, e a consulta funciona como uma cadeia de perguntas, parecida com pedir uma informação numa cidade desconhecida: você pergunta para alguém próximo, que não sabe tudo, mas sabe quem pode saber.
+
+Na prática, o aparelho primeiro verifica se já conhece a resposta de uma consulta recente. Se não conhece, pergunta a um servidor chamado resolvedor — geralmente o do provedor de internet, ou um resolvedor público configurado por você. Ele é o faz-tudo da história: recebe a sua pergunta e sai atrás da resposta. É a consulta recursiva: você pergunta uma vez e recebe a resposta pronta.
+
+Atrás dos bastidores, o resolvedor conversa com outros servidores em ordem. Começa pelos servidores raiz, que sabem quem cuida de cada terminação, como .com ou .br. Depois pergunta ao servidor daquela terminação, que sabe quem responde pelo domínio específico. Por fim, chega ao servidor autoritativo daquele domínio — a fonte oficial, que guarda os registros verdadeiros e responde com o endereço IP.
+
+Parece muita volta, mas tudo isso leva milissegundos. E ninguém guarda a agenda inteira num servidor central por um bom motivo: se ele caísse, a internet ficaria sem saber o endereço de nada. Cada domínio cuida dos próprios registros, e nenhum ponto único concentra tudo.
+
+## Cache e TTL: a agenda que fica no bolso
+
+Se cada visita a um site exigisse essa cadeia inteira de perguntas, a navegação seria bem mais lenta e os servidores viveriam sobrecarregados. Por isso o DNS usa cache em praticamente todas as etapas: o navegador guarda respostas recentes, o sistema operacional guarda, e o resolvedor também guarda. É como anotar no bolso o endereço que você acabou de consultar: da próxima vez, você nem precisa abrir a agenda.
+
+Mas cópia guardada pode ficar velha. Se o site trocar de servidor e o aparelho continuar usando o endereço antigo, você vai parar no lugar errado — ou em lugar nenhum. Para controlar isso, cada registro carrega um prazo de validade chamado TTL (time to live, tempo de vida): quantos segundos aquela resposta pode ser reaproveitada antes de ser consultada de novo.
+
+O TTL é um equilíbrio. Prazo longo significa menos consultas e navegação mais rápida, mas demora mais para uma mudança fazer efeito. Prazo curto significa que mudanças aparecem rápido, ao custo de perguntar mais vezes. Quem administra um site costuma baixar o TTL antes de uma troca planejada de servidor, justamente para a novidade se espalhar depressa — um daqueles detalhes que só fazem sentido depois que você entende o mecanismo.
+
+## Os tipos de registro: nem toda linha da agenda é um endereço
+
+Até aqui eu falei como se a agenda só guardasse endereços de sites, mas ela guarda vários tipos de informação, chamados de registros. Cada tipo responde a uma pergunta diferente. Os mais comuns são estes:
+
+| Registro | Para que serve |
+| --- | --- |
+| A | Liga um nome a um endereço IPv4 |
+| AAAA | Liga um nome a um endereço IPv6, a versão mais nova e longa dos endereços |
+| CNAME | Aponta um nome para outro nome, como um apelido que remete ao nome oficial |
+| MX | Diz quais servidores recebem os e-mails daquele domínio |
+| TXT | Guarda textos livres, muito usados para provar posse do domínio e configurar segurança de e-mail |
+
+O CNAME merece um exemplo. Imagina que o nome principal de um site é o oficial, e a versão com "www" é só um apelido apontando para ele. Em vez de repetir o endereço IP em dois lugares — e atualizar um esquecendo o outro —, o apelido diz: "pergunta lá no nome oficial".
+
+Já o MX mostra que domínio não é só site: é ele que diz para onde entregar os e-mails. Se estiver errado, o site pode estar perfeito e nenhum e-mail chegar.
+
+## Propagação: por que a mudança não é instantânea
+
+Quem já mexeu com domínio conhece a frase: "aguarda a propagação do DNS". Soa como desculpa de suporte, mas é real. Quando um registro muda, não há botão que atualize o mundo de uma vez: são milhares de caches, cada um com sua cópia e seu prazo. A mudança só aparece quando a cópia vence e uma consulta nova busca o valor atualizado.
+
+É por isso que, logo depois de uma troca, o site pode abrir no celular de um amigo e não no seu, ou abrir na rede de casa e não na do trabalho. Não é que um de vocês esteja errado: vocês estão consultando cópias diferentes da agenda, uma já atualizada e outra ainda dentro do prazo. Com o tempo — limitado pelo TTL que estava valendo —, todas as cópias vencem e todo mundo converge para a resposta nova.
+
+<Callout type="warning" title="O erro clássico de quem está começando">
+Mudou um registro de DNS e "não funcionou"? Antes de desfazer tudo, espera o prazo do TTL antigo e testa de outra rede ou de outro aparelho. Metade dos problemas de propagação é só cache velho ainda dentro da validade.
+</Callout>
+
+## Quando a agenda falha — ou mente
+
+Como quase tudo passa pelo DNS, ele é um ponto sensível. Se o resolvedor cair, os sites param de abrir mesmo com a internet funcionando: os servidores estão lá, mas ninguém traduz os nomes. É a sensação de "a internet caiu" quando só a lista telefônica sumiu. Por isso testar se o nome resolve é um dos primeiros passos de qualquer diagnóstico de rede.
+
+Existe ainda a segurança. Se alguém fizer o seu aparelho aceitar uma resposta falsa — apontando um nome conhecido para um endereço controlado por outra pessoa —, você pode cair numa página falsa sem perceber, porque o nome digitado continua o mesmo. Esse ataque é o envenenamento de cache, e motivou proteções como o DNSSEC, que assina as respostas para provar a origem, e o DNS sobre HTTPS, que protege a consulta no caminho. A lógica é simples: quem controla a tradução dos nomes controla, em boa parte, para onde você vai.
+
+Para enxergar a tradução acontecendo, uso nos estudos duas ferramentas simples de terminal:
+
+```bash
+nslookup exemplo.com
+dig exemplo.com
+```
+
+Os dois fazem, de forma visível, a pergunta que o navegador faz escondido. Ver nome de um lado e endereço do outro foi o que tirou o conceito do abstrato para mim.
+
+## A lição que fica
+
+O DNS me ensinou algo além de redes: sistemas grandes dividem responsabilidades e reaproveitam respostas, aceitando que nem todo mundo terá a informação mais nova no mesmo instante. Nome separado de endereço, consulta em camadas, cópia com prazo — ideias que reaparecem em cache, banco de dados e arquitetura de software.
+
+Na prática, da próxima vez que um site não abrir, vale fazer a pergunta certa antes de culpar a conexão inteira: o problema é chegar ao servidor ou é descobrir onde ele fica? Quem entende a lista telefônica da internet diagnostica em minutos o que, sem esse mapa, parece mistério. E é assim, um fundamento de cada vez, que o estudo de 30 minutos por noite vai virando repertório de verdade.
