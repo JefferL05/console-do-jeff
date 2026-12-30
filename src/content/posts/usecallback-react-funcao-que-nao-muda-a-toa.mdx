@@ -1,0 +1,144 @@
+---
+title: "useCallback no React: A Função Que Não Precisa Nascer de Novo a Cada Render"
+description: "Entenda o useCallback no React: por que funções novas a cada render quebram o React.memo, quando memorizar ajuda de verdade e quando é otimização à toa."
+pubDate: 2026-12-30
+sameDayOrder: 1
+author: "Jeff"
+category: "React"
+tags: ["react", "hooks", "usecallback", "performance", "iniciantes"]
+image:
+  url: "https://images.pexels.com/photos/4164418/pexels-photo-4164418.jpeg?auto=compress&cs=tinysrgb&w=1200"
+  alt: "Tela com código React em destaque, mostrando um componente com React.Fragment"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu passei um bom tempo achando que performance no React era uma questão de escrever código "mais rápido". Aí, estudando à noite, naqueles meus 30 minutos que eu tento proteger todos os dias, eu esbarrei numa ideia que mudou minha forma de enxergar um componente: no React, uma função pode nascer de novo a cada render, mesmo que o texto dela seja exatamente o mesmo. E essa função recém-nascida, que para mim parecia idêntica à anterior, para o React é uma pessoa completamente diferente.
+
+É aqui que entra o useCallback. Não como um botão mágico de velocidade, que foi como eu imaginei no começo, mas como uma forma de dizer: "React, guarda essa função e me devolve a mesma referência enquanto nada importante mudar". Parece detalhe bobo. Não é. Esse detalhe é a diferença entre um componente filho que fica quieto e um que renderiza de novo à toa, dezenas de vezes, sem ninguém ter pedido.
+
+## O problema que eu não enxergava: função nova a cada render
+
+Quando um componente renderiza, o corpo dele roda de novo. Tudo que está declarado ali dentro é criado outra vez: variáveis, objetos e, claro, funções. Olha este exemplo simples:
+
+```jsx
+function Contador() {
+  const [valor, setValor] = useState(0);
+
+  function aumentar() {
+    setValor(valor + 1);
+  }
+
+  return (
+    <div>
+      <p>Valor: {valor}</p>
+      <Botao onClick={aumentar} />
+    </div>
+  );
+}
+```
+
+Cada vez que o valor muda, o componente renderiza novamente e a função aumentar é recriada. Para o olho humano, é a mesma função. Para o JavaScript, é um objeto novo na memória, com outra referência. É como se eu trocasse o número de telefone de um contato toda vez que conversasse com ele: a pessoa é a mesma, mas o cadastro vive mudando, e todo mundo que dependia daquele número precisa se atualizar.
+
+## React.memo e a comparação que quebra em silêncio
+
+O React.memo é uma forma de dizer: "filho, se as suas props forem iguais às da vez anterior, você pode pular o render". Ele faz uma comparação rasa, prop por prop. Se tudo for igual, ele reaproveita o resultado anterior.
+
+```jsx
+const Botao = React.memo(function Botao({ onClick }) {
+  console.log('Botao renderizou');
+  return <button onClick={onClick}>Aumentar</button>;
+});
+```
+
+Repara no detalhe: o Botao só fica quieto se a prop onClick for a mesma referência de antes. Mas, no exemplo anterior, a função aumentar nasce de novo a cada render do pai. Então, para o React.memo, a prop mudou. Resultado: o filho renderiza de novo, mesmo sem nenhuma mudança real no que ele mostra na tela.
+
+Eu gosto de pensar nisso como uma portaria bem-intencionada. O porteiro confere a identidade de quem chega. Se todo dia a mesma pessoa aparece com um crachá novo, com outro número, o porteiro não tem como saber que é a mesma pessoa. Ele barra, confere tudo de novo e faz o trabalho inteiro outra vez. Não é culpa do porteiro. É o crachá que vive mudando.
+
+<Callout type="info" title="A ideia central">
+  O React.memo compara referências, não intenções. Se a função muda de referência a cada render, o memo entende que a prop mudou, mesmo que o comportamento da função seja idêntico.
+</Callout>
+
+Foi entendendo isso que o useCallback finalmente fez sentido para mim. Ele não serve para deixar a função "mais rápida". Ele serve para manter o mesmo crachá.
+
+## O que o useCallback faz, sem mistério
+
+O useCallback memoriza a função e devolve a mesma referência entre renders, até que alguma dependência mude. A sintaxe é direta:
+
+```jsx
+function Contador() {
+  const [valor, setValor] = useState(0);
+
+  const aumentar = useCallback(() => {
+    setValor((v) => v + 1);
+  }, []);
+
+  return (
+    <div>
+      <p>Valor: {valor}</p>
+      <Botao onClick={aumentar} />
+    </div>
+  );
+}
+```
+
+Aqui, a função aumentar é criada uma vez e guardada. Nos renders seguintes, o React devolve a mesma referência. Como a prop onClick não muda mais, o React.memo consegue fazer o trabalho dele e o Botao para de renderizar à toa.
+
+Repara também num detalhe que eu aprendi apanhando: usei a forma funcional do setValor, recebendo o valor anterior. Isso me permite deixar o array de dependências vazio, porque a função não depende diretamente da variável valor. Se eu tivesse escrito setValor(valor + 1), a função dependeria de valor, e eu teria que declarar isso. Do contrário, ela ficaria presa a um valor antigo, um erro clássico que já me fez perder uma noite inteira de estudo achando que o botão tinha quebrado.
+
+## Dependências: a parte que não dá para fingir que não existe
+
+O segundo argumento do useCallback é o array de dependências. Ele responde à pergunta: "o que, se mudar, obriga essa função a nascer de novo?" Tudo que a função usa de fora e que pode mudar precisa estar ali.
+
+```jsx
+const salvar = useCallback(() => {
+  enviarParaApi(usuarioId, formulario);
+}, [usuarioId, formulario]);
+```
+
+Se o usuarioId mudar, a função precisa ser recriada, porque ela passaria a salvar os dados da pessoa errada. Se o formulario mudar, idem. Memorizar não é congelar para sempre; é guardar enquanto fizer sentido e renovar quando o contexto mudar. É igual a uma ordem de serviço bem escrita: vale enquanto as condições são as mesmas, e precisa ser refeita quando o cenário muda. Quem já trabalhou com operação, como eu trabalhei anos com equipes em campo, sabe o estrago que uma instrução desatualizada faz.
+
+## Quando a função vira dependência de um efeito
+
+Outro lugar onde o useCallback aparece muito é junto do useEffect. Quando um efeito depende de uma função, e essa função muda a cada render, o efeito roda de novo e de novo. Às vezes isso só gera trabalho repetido. Outras vezes, gera requisição atrás de requisição, ou um loop que deixa a tela piscando.
+
+```jsx
+const buscarDados = useCallback(async () => {
+  const resposta = await fetch('/api/itens?categoria=' + categoria);
+  const dados = await resposta.json();
+  setItens(dados);
+}, [categoria]);
+
+useEffect(() => {
+  buscarDados();
+}, [buscarDados]);
+```
+
+Nesse desenho, buscarDados só muda quando a categoria muda. Logo, o efeito só roda quando realmente precisa. Sem o useCallback, a função seria nova a cada render, o efeito entenderia que a dependência mudou e buscaria os dados sem parar. É um daqueles bugs que parecem assombração até a gente entender a causa, e depois viram óbvios.
+
+<Callout type="warning" title="Cuidado com o efeito em cascata">
+  Se um useEffect depende de uma função recriada a cada render, ele pode rodar muito mais vezes do que você planejou. Antes de culpar a API ou a rede, confira a estabilidade das dependências.
+</Callout>
+
+## O outro lado: memorizar também custa
+
+Aqui vem a parte que eu demorei para aceitar. No começo, eu saí colocando useCallback em tudo, achando que estava sendo profissional. Não estava. Eu estava só enfeitando o código.
+
+Memorizar tem custo. O React precisa guardar a função, guardar as dependências e comparar esse array a cada render. Para uma função simples, passada para um filho que nem usa React.memo, esse custo não compra nada. É como contratar um arquivista para guardar um papel que ninguém vai consultar de novo: o arquivo fica organizado, mas você pagou por um serviço sem uso.
+
+Então, quando o useCallback realmente ajuda? Na minha experiência de estudo até aqui, ele faz sentido em três situações bem concretas. Primeiro, quando a função é prop de um componente filho protegido com React.memo, e esse filho é pesado o bastante para o render extra importar. Segundo, quando a função é dependência de um useEffect ou de outro hook memorizado, e a instabilidade dela causa repetições indesejadas. Terceiro, quando a função é passada para muitos lugares e a estabilidade dela evita uma cadeia de renders em componentes otimizados.
+
+Fora desses casos, a função comum, declarada do jeito simples, costuma ser a escolha certa. Simples não é sinônimo de amador. Simples, quando resolve, é sinal de que a gente entendeu o problema.
+
+## Medir antes de otimizar: a lição que ficou
+
+Se eu tivesse que resumir tudo que aprendi estudando esse hook numa frase, seria esta: otimização sem medição é chute com roupa bonita. Antes de memorizar qualquer função, eu tento responder a três perguntas. Existe um filho com React.memo recebendo essa função? Essa função dispara algum efeito repetido? Eu consigo ver, no console ou no profiler, um render que não deveria acontecer?
+
+Se a resposta for não para tudo, eu deixo a função como está e sigo em frente. Meu tempo de estudo é curto, e eu prefiro gastar esses minutos entendendo um conceito novo a polir um trecho que já funciona. Essa disciplina de medir antes de mexer, curiosamente, eu trouxe da minha vida anterior, da gestão de operações: ninguém melhora um processo que não mediu, e mexer no que não é gargalo só cria trabalho novo.
+
+Minha regra prática ficou assim: só memorizo uma função quando consigo apontar o render desnecessário que ela está causando, ou o efeito que ela está disparando à toa. Sem evidência, sem useCallback.
+
+No fim, o useCallback me ensinou algo maior do que ele mesmo. Ele me mostrou que, no React, identidade importa tanto quanto conteúdo. Uma função pode fazer exatamente a mesma coisa e, ainda assim, ser tratada como nova só porque nasceu de novo. Entender isso me fez ler o código dos outros com outros olhos e escrever o meu com mais intenção.
+
+A função não precisa nascer de novo a cada render. Mas a gente também não precisa guardar todas elas para sempre. Saber a diferença é o trabalho.

@@ -1,0 +1,85 @@
+---
+title: "Precisão e Recall na IA: Acertar o Alvo Sem Deixar Nada Importante Passar"
+description: "Precisão e recall explicados com exemplos do dia a dia: por que a acurácia sozinha engana, a matriz de confusão e como escolher a métrica conforme o custo do erro."
+pubDate: 2026-12-30
+sameDayOrder: 2
+author: "Jeff"
+category: "IA"
+tags: ["ia", "machine-learning", "metricas", "precisao", "recall"]
+image:
+  url: "https://images.pexels.com/photos/265087/pexels-photo-265087.jpeg?auto=compress&cs=tinysrgb&w=1200"
+  alt: "Notebook exibindo gráficos de barras e de pizza ao lado de um tablet sobre a mesa"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Um modelo pode acertar 98% das vezes e ser inútil. Eu demorei para entender essa frase. Na minha cabeça, se um sistema acerta quase tudo, ele deveria ser bom. Ponto final. Mas, estudando inteligência artificial nos meus 30 minutos por noite, percebi que a pergunta certa não é apenas quantas vezes o modelo acertou. É: quando ele errou, que tipo de erro cometeu? E quanto esse erro custa?
+
+É aí que entram duas palavras que eu via em todo material de machine learning e fingia entender: precisão e recall. Elas só fizeram sentido quando parei de pensar nelas como fórmula e comecei a pensar nelas como decisões do dia a dia. Antes de estudar Ciência da Computação, passei anos trabalhando com operações, primeiro no Exército e depois na gestão de operações de telecom. Na operação, errar para um lado ou para o outro nunca custou a mesma coisa. Na IA, também não.
+
+## A acurácia sozinha pode enganar
+
+Imagine um filtro de spam bem preguiçoso. Ele recebe 1.000 e-mails, dos quais apenas 20 são spam de verdade e 980 são mensagens legítimas. Com medo de errar, o filtro decide não marcar nada como spam e deixa tudo passar para a caixa de entrada.
+
+No papel, o resultado parece ótimo: ele acertou os 980 e-mails legítimos e errou só os 20 spams. A acurácia, que é a proporção de acertos sobre o total, fica em 98%. Um número bonito para uma apresentação. Mas o filtro não serviu para nada, porque a única função dele era pegar spam, e ele não pegou nenhum.
+
+Quando uma classe é rara, a acurácia pode esconder o fracasso justamente no que importa. É como avaliar um vigia só pelas noites tranquilas em que nada aconteceu. Ele parece perfeito até o dia em que algo importante passa pela porta e ele não percebe. Por isso, aprendi a separar os tipos de acerto e de erro. É para isso que serve a matriz de confusão.
+
+## A matriz de confusão, sem mistério
+
+O nome assusta, mas a ideia é pé no chão. Quando um modelo classifica algo em duas categorias, como spam ou não spam, só existem quatro resultados possíveis.
+
+O verdadeiro positivo, ou VP: o e-mail era spam e o modelo marcou como spam. Acertou o alvo. O falso positivo, ou FP: o e-mail era legítimo, mas foi marcado como spam. É o alarme que toca sem motivo, a mensagem importante que vai parar na lixeira. O falso negativo, ou FN: o e-mail era spam, mas o modelo deixou passar. É o erro silencioso. E o verdadeiro negativo, ou VN: o e-mail era legítimo e ficou na caixa de entrada, como deveria.
+
+<Callout type="info" title="O resumo que eu uso para não confundir">
+Verdadeiro positivo é acertar o alvo. Falso positivo é dar alarme à toa. Falso negativo é deixar o problema passar. Verdadeiro negativo é deixar em paz o que estava certo. Com essas quatro frases, as fórmulas param de parecer código secreto.
+</Callout>
+
+Vamos aos números. Dos mesmos 1.000 e-mails, agora 200 são spam de verdade e 800 são legítimos. O filtro marca 180 mensagens como spam. Dessas, 150 eram spam mesmo e 30 eram mensagens boas na pasta errada. Então VP é 150 e FP é 30. Como existiam 200 spams e ele pegou 150, sobraram 50 soltos na caixa de entrada: FN é 50. Dos 800 e-mails legítimos, 30 foram marcados por engano, então 770 ficaram no lugar certo: VN é 770. Somando 150, 30, 50 e 770, chegamos exatamente a 1.000. As contas fecham.
+
+A acurácia desse filtro é 92%, porque ele acertou 150 mais 770, ou seja, 920 de 1.000. É menos que os 98% do filtro preguiçoso, mas esse aqui pelo menos faz o trabalho dele. Só que a acurácia ainda não conta a história inteira. Para isso, preciso de precisão e recall.
+
+## Precisão: quando o modelo aponta, ele acerta?
+
+A precisão responde: de tudo que o modelo marcou como positivo, quanto era positivo de verdade? A fórmula é precisão igual a VP dividido por VP mais FP. No exemplo, 150 dividido por 180, aproximadamente 83,3%.
+
+Traduzindo: quando esse filtro joga um e-mail na pasta de spam, está certo em cerca de 83% das vezes. Nas outras, está escondendo uma mensagem boa. Se um boleto importante ou um retorno de vaga sumir, provavelmente foi um falso positivo.
+
+Precisão alta significa pouca acusação injusta. Pense num sistema que bloqueia uma compra suspeita no cartão. Se ele bloqueia compras legítimas toda hora, o cliente perde a confiança. Nesse caso, eu quero que, quando o sistema apontar o dedo, esteja quase sempre certo. Precisão é a métrica da confiança no alarme.
+
+## Recall: de tudo que existia, quanto ele pegou?
+
+O recall, também chamado de revocação ou sensibilidade, responde a outra pergunta: de tudo que era positivo de verdade, quanto o modelo encontrou? A fórmula é recall igual a VP dividido por VP mais FN. No exemplo, 150 dividido por 200, ou seja, 75%.
+
+Existiam 200 spams e o filtro pegou 150. Um quarto do problema passou batido. Recall alto significa deixar pouca coisa importante escapar. Pense, de forma genérica, num sistema de alerta que sinaliza casos para uma revisão mais cuidadosa. Nesse cenário, o erro mais caro costuma ser não sinalizar algo que merecia atenção, mesmo que isso signifique sinalizar alguns casos a mais para conferir depois. Não é conselho médico nem decisão de saúde, é só a lógica do custo do erro: às vezes, um alarme a mais é barato perto de um problema despercebido.
+
+Precisão olha para a qualidade do que foi marcado. Recall olha para a cobertura do que existia. Um modelo pode ser muito preciso e deixar metade do problema passar. Outro pode pegar quase tudo, mas marcando muita coisa errada junto.
+
+## O trade-off: apertar de um lado solta do outro
+
+Quase todo modelo de classificação trabalha com um limiar, um nível de exigência. É como ajustar a sensibilidade de um alarme. Se deixo o filtro mais desconfiado, ele marca mais mensagens: pega mais spam, mas joga mais e-mail bom na lixeira. Se deixo mais tranquilo, ele só marca o que tem muita certeza, mas deixa mais spam passar.
+
+Com os mesmos 1.000 e-mails, 200 spams e 800 legítimos, um modo bem desconfiado poderia pegar 190 spams, mas marcar 120 e-mails legítimos por engano. VP é 190, FP é 120, FN é 10 e VN é 680. A precisão cai para 190 dividido por 310, cerca de 61,3%. O recall sobe para 190 dividido por 200, ou 95%. Quase nenhum spam passa, mas preciso procurar mensagem importante na pasta de spam toda semana.
+
+No modo cauteloso, o filtro pega só 120 spams e marca apenas 5 e-mails legítimos por engano. VP é 120, FP é 5, FN é 80 e VN é 795. A precisão sobe para 120 dividido por 125, exatamente 96%. O recall cai para 120 dividido por 200, ou 60%. Quando ele marca algo, quase sempre acerta, mas 80 spams continuam chegando.
+
+<Callout type="warning" title="Não existe ajuste grátis">
+Melhorar o recall costuma derrubar a precisão, e melhorar a precisão costuma derrubar o recall. Antes de mexer no limiar, preciso decidir qual erro dói mais no meu caso concreto. Sem isso, qualquer número bonito pode ser só maquiagem.
+</Callout>
+
+Nem todo erro tem o mesmo peso. Um alarme falso gera retrabalho. Um problema não detectado pode virar prejuízo. Escolher o limiar é escolher qual dor prefiro administrar.
+
+## E o F1, onde entra?
+
+Quando quero um número único que equilibre precisão e recall, entra o F1-score. Ele é a média harmônica das duas métricas: duas vezes precisão vezes recall, dividido por precisão mais recall. No primeiro filtro, com precisão de cerca de 83,3% e recall de 75%, o F1 fica em torno de 78,9%. Ele pune o modelo quando uma das métricas está muito baixa, em vez de deixar a outra esconder o problema.
+
+Gosto do F1 para comparar modelos rapidamente, principalmente com classes desbalanceadas. Mas não trato esse número como verdade absoluta. Um modelo com precisão altíssima e recall mediano pode ter F1 parecido com outro de recall altíssimo e precisão mediana. Se o custo de um tipo de erro for muito maior, eles não são equivalentes para a minha decisão. O número resume, mas quem decide sou eu.
+
+## A lição prática que eu levo daqui
+
+Hoje, quando estudo um modelo ou leio sobre um sistema de IA, tento fazer três perguntas antes de comemorar qualquer porcentagem. Qual é a classe rara e importante aqui? O que acontece quando o modelo dá um alarme falso? E o que acontece quando ele deixa algo importante passar? Se não sei responder, ainda não entendi o problema, por mais bonito que o gráfico pareça.
+
+Também passei a desconfiar de acurácia apresentada sozinha, principalmente quando o evento que importa é raro. Um sistema que nunca aponta nada pode parecer excelente nas estatísticas e ser inútil na vida real. Precisão me diz se posso confiar no alarme. Recall me diz se o alarme cobre o que deveria. E o F1 ajuda a comparar, sem substituir o julgamento sobre o custo de cada erro.
+
+Estou aprendendo isso como estudante, um conceito de cada vez, nos intervalos que a rotina permite. Não é experiência de especialista, é estudo com as contas feitas à mão até fazerem sentido. Foi assim que precisão e recall deixaram de ser palavras decoradas e viraram uma ferramenta de pensamento: acertar o alvo importa, mas não deixar nada importante passar importa também. O equilíbrio entre os dois é onde mora a decisão de verdade.
