@@ -1,0 +1,79 @@
+---
+title: "Code Review para Quem Está Começando: Ler o Código dos Outros Sem Vergonha de Perguntar"
+description: "Code review para iniciantes em transição de carreira: como ler o código dos outros, perguntar sem vergonha e aprender com cada pull request."
+pubDate: 2026-12-31
+sameDayOrder: 1
+author: "Jeff"
+category: "Carreira"
+tags: ["carreira", "code-review", "pull-request", "transicao-de-carreira", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1553877522-43269d4ea984?w=1200"
+  alt: "Duas pessoas conversando diante de notebooks em uma mesa, em foto preto e branco de um ambiente de trabalho"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+A primeira vez que abri um pull request de outra pessoa para revisar, eu travei. Não foi por falta de vontade. Foi por uma mistura de vergonha e medo: medo de comentar uma bobagem, de não entender uma linha sequer, de expor, na frente de todo mundo, que eu ainda estou aprendendo. Fechei a aba, abri de novo, li o título três vezes e pensei a frase que todo iniciante já pensou: "quem sou eu para revisar o código dos outros?"
+
+Eu estou em transição de carreira. Passei pelo Exército entre 2014 e 2022, depois trabalhei com gestão de operações de telecom entre 2022 e 2025, e hoje estudo Ciência da Computação e desenvolvimento, reservando uns 30 minutos por noite para estudar e praticar nos meus projetos pessoais. Não trabalho como desenvolvedor. Então, quando falo de code review aqui, falo de algo que estudo e pratico nos meus projetos e em código aberto, não de uma rotina de emprego que eu não tenho. E foi justamente praticando que percebi: revisar código não é um prêmio para quem já sabe tudo. É uma das formas mais rápidas de aprender.
+
+## O que é code review, sem mistério
+
+Code review é a revisão de uma alteração de código antes de ela entrar no projeto. Na prática, alguém propõe uma mudança — geralmente num pull request — e outra pessoa lê essa mudança, faz perguntas, aponta problemas, sugere melhorias e, no fim, aprova ou pede ajustes. Parece simples, e a mecânica é simples mesmo. O difícil é o que acontece na cabeça de quem está começando: a sensação de que todo comentário precisa ser genial.
+
+Não precisa. Um bom review não é uma prova de inteligência. É uma conversa sobre uma mudança específica: ela resolve o problema que promete resolver? Ela quebra alguma coisa que já funcionava? Dá para entender o que foi feito lendo o código daqui a três meses? Se você consegue fazer essas três perguntas com honestidade, já está revisando de verdade, mesmo que ainda não conheça todos os detalhes da linguagem ou do framework usado.
+
+<Callout>
+Revisar código não exige que você saiba mais do que quem escreveu. Exige que você leia com atenção e pergunte com clareza. Atenção e clareza estão ao alcance de quem está começando.
+</Callout>
+
+## A analogia que destravou minha cabeça: conferência antes de sair
+
+Na minha vida anterior, em operações, existia um ritual que ninguém pulava: a conferência antes de a equipe sair. Escala conferida, equipamento checado item a item, passagem de serviço registrada. Ninguém achava que conferir era desconfiança de quem montou a escala ou separou o material. Conferir era parte do trabalho, porque um erro pequeno — um nome trocado na escala, um item faltando na viatura — virava um problema grande lá na rua, longe de quem poderia corrigir rápido.
+
+Code review é exatamente isso. Não é um julgamento sobre a pessoa que escreveu o código. É a conferência do equipamento antes de sair: mais um par de olhos, num momento em que corrigir ainda é barato. Quando passei a enxergar assim, a vergonha diminuiu. Na passagem de serviço, quem recebe não precisa saber mais do que quem entrega; precisa confirmar que entendeu o que está recebendo e apontar o que ficou confuso. No pull request, é a mesma coisa: se eu, lendo, não entendi uma parte, isso já é uma informação útil para quem escreveu. Código que só o autor entende é escala que só quem montou consegue ler — funciona até o dia em que essa pessoa não está.
+
+## Ler código dos outros é aula gratuita
+
+Tem outro lado que eu subestimei no começo: revisar é estudar. Quando leio o código de alguém mais experiente num projeto aberto, vejo como essa pessoa nomeia variáveis, como organiza funções, como trata erros, como escreve testes. É como assistir a um colega experiente trabalhando, só que com pausa e replay. Nos meus 30 minutos de estudo por noite, nem sempre consigo escrever código novo, mas quase sempre consigo ler um pull request inteiro e sair dele com uma ideia que não tinha antes.
+
+E o contrário também ensina. Quando reviso o meu próprio código, dias depois de escrever, com a cabeça fria, encontro trechos que eu mesmo não entendo mais. Isso me ensinou a escrever pensando em quem lê — inclusive no meu eu do futuro. Nomear melhor, quebrar função grande em pedaços menores, deixar um comentário curto explicando o porquê de uma decisão estranha. Tudo isso nasceu de me colocar no lugar do revisor.
+
+## Como eu reviso hoje, passo a passo
+
+Com o tempo, montei um roteiro simples para não travar diante de um diff grande. Ele não é regra de nenhum time, é o que funciona para mim nesta fase de estudo e prática.
+
+Primeiro, eu entendo o problema antes de ler o código. Leio a descrição do pull request e, se houver, a issue ligada a ele. O que essa mudança tenta resolver? Se a descrição não responde isso, minha primeira pergunta já nasceu — e é uma pergunta legítima, não um atestado de ignorância.
+
+Segundo, eu rodo e testo quando consigo. Baixo a branch, executo o projeto, sigo os passos descritos para reproduzir o comportamento. Código lido no papel é uma coisa; código rodando mostra outra. Quando não consigo rodar — por falta de ambiente ou de tempo —, digo isso no comentário, em vez de fingir que testei. Honestidade sobre o que foi verificado vale mais do que uma aprovação automática.
+
+Terceiro, leio em camadas. Na primeira passada, só o desenho geral: quais arquivos mudaram, qual é o fluxo principal. Na segunda, os detalhes: nomes, condições, tratamento de erro, casos extremos. Na terceira, se houver testes, confiro se eles cobrem o comportamento novo ou só repetem o caminho feliz. Ler em camadas evita que eu me perca numa linha e perca o conjunto — o mesmo erro de conferir o equipamento olhando só para um item e esquecendo a lista inteira.
+
+Quarto, comento no código, não na pessoa. Em vez de "você fez isso errado", escrevo "nesta linha, se a lista vier vazia, o que acontece?". A diferença parece pequena, mas muda tudo: a primeira frase fecha a conversa, a segunda abre. Também aprendi a separar o que é problema do que é gosto pessoal. Se é só preferência minha de estilo, digo que é preferência — ou nem comento. Review não é lugar de impor mania.
+
+Quinto, pergunto com hipótese. Em vez de "não entendi nada disso aqui", tento: "minha leitura é que esta função guarda o resultado para não recalcular depois. É isso mesmo?" Perguntar com hipótese mostra que eu li, que tentei, e dá à outra pessoa algo concreto para confirmar ou corrigir. Na maioria das vezes, a resposta vem com uma explicação que vale mais que um capítulo de livro. E quando minha hipótese está errada, aprendo duas vezes: o conceito certo e o caminho que me levou ao errado.
+
+<Callout>
+Pergunta boa de iniciante não é a que esconde a dúvida. É a que mostra onde a dúvida mora: "li esta parte assim, entendi isto, travei aqui". Isso ajuda quem responde e acelera seu aprendizado.
+</Callout>
+
+## E quando é o meu código sendo revisado?
+
+A outra metade da vergonha aparece quando o pull request é meu. Receber comentário apontando erro dói um pouco, principalmente quando a gente passou a noite anterior lutando com aquele trecho. O que me ajuda é lembrar da conferência de equipamento: quem aponta o item faltando não está me atacando, está evitando que o problema apareça na rua. Respondo agradecendo, corrijo o que faz sentido e, quando discordo, explico meu raciocínio com calma, sem transformar discordância técnica em disputa de ego.
+
+Também aprendi a facilitar a vida de quem revisa o meu código: pull request pequeno, descrição clara do problema e da solução, passos para testar. Quanto menor e mais claro o pacote, melhor a revisão que recebo. Isso, aliás, é uma habilidade de comunicação, não de programação — e comunicação eu trouxe da minha experiência anterior. Quem já fez passagem de serviço sabe: o registro bem feito poupa retrabalho de todo mundo.
+
+## O que eu levo daqui
+
+Se eu pudesse voltar e falar comigo mesmo naquela primeira vez em que fechei a aba do pull request, diria o seguinte: você não precisa merecer o direito de revisar. Revisar é parte de aprender, e perguntar é parte de revisar. A vergonha de perguntar custa caro, porque ela troca uma dúvida de dois minutos por meses de entendimento torto.
+
+Para fechar, deixo o checklist curto que uso hoje, colado mentalmente do lado do monitor:
+
+- Entender o problema antes de ler o código: o que esta mudança resolve?
+- Rodar e testar quando possível — e dizer com honestidade quando não foi possível.
+- Ler em camadas: desenho geral, detalhes, testes.
+- Comentar no código, não na pessoa; separar problema de preferência.
+- Perguntar com hipótese: mostrar o que entendi e onde travei.
+
+Não é um método de especialista. É o método de alguém em transição, estudando um pouco toda noite, que descobriu que ler o código dos outros sem vergonha de perguntar é uma das aulas mais baratas e mais honestas que existem. Se você também está começando, abra um pull request hoje — nem que seja o seu, relido com olhos de revisor. A conferência antes de sair nunca foi sobre desconfiança. Sempre foi sobre voltar para casa sem problema. Com código, é igual: revisar bem é o que evita o problema lá na frente, quando corrigir já ficou caro.

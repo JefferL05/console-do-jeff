@@ -1,0 +1,84 @@
+---
+title: "Tool Use na IA: Quando o Modelo Pede uma Ferramenta em Vez de Inventar a Resposta"
+description: "Tool use e function calling explicados de forma simples: como a IA pede ferramentas, consulta fontes reais e evita inventar respostas."
+pubDate: 2026-12-31
+sameDayOrder: 2
+author: "Jeff"
+category: "IA"
+tags: ["ia", "tool-use", "function-calling", "agentes", "llm"]
+image:
+  url: "https://images.unsplash.com/photo-1531746790731-6c087fecd65a?w=1200"
+  alt: "Mão robótica branca estendida, com dedos articulados, ao lado do corpo de um robô"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+A resposta veio rápida, bonita e completamente errada. Eu tinha perguntado algo que dependia de uma informação atual, daquelas que mudam com o tempo, e o modelo respondeu com uma confiança de quem tinha acabado de consultar a fonte. Não tinha. Ele fez o que modelos de linguagem fazem por natureza: completou o texto da forma mais plausível. O problema é que plausível não é o mesmo que verdadeiro, e foi aí que um conceito finalmente fez sentido para mim: tool use, também chamado de function calling. É o mecanismo que permite ao modelo, em vez de chutar, pedir uma ferramenta.
+
+Eu falo disso como estudante, não como especialista. Minha trajetória passou pelo Exército, de 2014 a 2022, e pela gestão de operações de telecom, de 2022 a 2025. Hoje estudo Ciência da Computação e desenvolvimento, em blocos curtos, muitas vezes 30 minutos por noite. Nesse ritmo, uso IA para aprender e testar ideias, e foi justamente tropeçando em respostas inventadas que percebi a diferença entre um modelo que fala de memória e um sistema que consulta a fonte antes de falar.
+
+## O atendente que consulta o sistema
+
+Imagine dois atendentes numa loja. O primeiro é simpático, fala bem e responde tudo de cabeça. Você pergunta se um produto tem em estoque, e ele diz "tem sim, pode ir tranquilo", porque na semana passada tinha. Você atravessa a cidade e descobre que acabou. O segundo atendente faz algo menos impressionante e muito mais útil: ele pausa, digita no sistema, confere a quantidade real e só então responde. Se o sistema estiver fora do ar, ele admite que não consegue confirmar.
+
+Um modelo de linguagem sem ferramentas é o primeiro atendente. Ele foi treinado com uma quantidade enorme de texto e aprendeu padrões: como frases se conectam, como explicações costumam ser montadas, que tipo de resposta faz sentido para cada pergunta. Isso é poderoso para explicar conceitos, resumir, traduzir e ajudar a escrever código. Mas ele não "sabe" o que aconteceu depois do treinamento, não enxerga o seu banco de dados e não faz contas com a confiabilidade de uma calculadora. Quando a pergunta exige um fato atual ou um dado específico, responder de memória vira chute bem escrito.
+
+Tool use é a virada para o segundo atendente. Em vez de apenas gerar texto, o modelo pode dizer, de forma estruturada: "para responder isso, eu preciso consultar tal ferramenta, com tais informações". Quem executa a consulta é o programa ao redor dele. O resultado volta, e só então o modelo monta a resposta final, agora apoiado num dado real.
+
+<Callout>
+Responder de memória é completar texto de forma plausível. Usar ferramenta é consultar uma fonte antes de falar. A diferença parece pequena, mas é a diferença entre chutar e conferir.
+</Callout>
+
+## O modelo não executa nada sozinho
+
+Esse é o ponto que mais me surpreendeu quando entendi: o modelo, sozinho, não executa coisa nenhuma. Ele não abre navegador, não acessa banco de dados, não roda código por conta própria. O que ele faz é emitir uma chamada estruturada, um pedido organizado dizendo qual ferramenta quer usar e com quais argumentos. Quem recebe esse pedido, decide se pode atender e executa de verdade é o programa que envolve o modelo, escrito por um desenvolvedor.
+
+Pense no atendente de novo. Ele não é o sistema de estoque; ele apenas sabe que o sistema existe, sabe o que digitar nele e sabe ler o resultado na tela. Se o sistema não estiver disponível, ou se ele não tiver permissão para acessá-lo, a consulta simplesmente não acontece. Com a IA é igual: as ferramentas são oferecidas pelo programa, e o modelo só pode pedir aquilo que foi colocado à disposição dele.
+
+Isso muda a forma de enxergar a responsabilidade. Quando um sistema com IA consulta um dado errado, apaga um arquivo ou envia uma mensagem indevida, quase nunca foi "a IA que decidiu sozinha". Foi um programa que ofereceu aquela ferramenta, com aquela permissão, sem as travas necessárias. O modelo pede; o código executa. Entender essa divisão é o primeiro passo para usar a tecnologia com os pés no chão.
+
+## Como uma ferramenta é descrita
+
+Para o modelo saber que uma ferramenta existe, o programa precisa apresentá-la: um nome, uma descrição do que ela faz e quais informações ela espera receber. É como um cardápio de possibilidades. Quanto mais clara a descrição, melhor o modelo escolhe. Um esquema simplificado seria algo assim:
+
+```json
+{
+  "nome": "consultar_clima",
+  "descricao": "Retorna a previsão do tempo atual para uma cidade. Use quando a pergunta depender do clima de hoje ou dos próximos dias.",
+  "parametros": {
+    "cidade": { "tipo": "texto", "obrigatorio": true },
+    "unidade": { "tipo": "texto", "opcoes": ["celsius", "fahrenheit"] }
+  }
+}
+```
+
+Repare que a descrição não serve só para documentar: ela orienta a decisão do modelo. Se a descrição for vaga, do tipo "ferramenta de informações", o modelo pode chamá-la na hora errada, ou deixar de chamá-la quando deveria. Se os parâmetros estiverem mal definidos, ele pode preencher os campos de um jeito que o programa não espera. Descrever bem uma ferramenta é, no fundo, escrever uma instrução clara para um colega novo: o que isto faz, quando usar e o que preciso que você me passe.
+
+## O ciclo: pergunta, chamada, resultado, resposta
+
+Na prática, uma conversa com tool use segue um ciclo bem definido. Primeiro, a pessoa faz a pergunta: "Vai chover amanhã na minha cidade? Preciso decidir se levo guarda-chuva." O modelo percebe que não tem esse dado de memória, porque previsão do tempo muda todo dia. Então, em vez de responder direto, ele emite a chamada estruturada pedindo a ferramenta de clima, com a cidade como argumento.
+
+O programa recebe esse pedido, executa a consulta de verdade, seja numa API de meteorologia, seja em outro serviço, e devolve o resultado para o modelo, algo como "probabilidade de chuva de 80% no período da tarde". Só aí o modelo escreve a resposta final, em linguagem natural: "Leva o guarda-chuva: a previsão indica chuva forte à tarde." A pessoa vê uma conversa simples, mas por baixo houve quatro passos: pergunta, chamada, resultado e resposta.
+
+Esse mesmo ciclo serve para muitos casos. Uma calculadora como ferramenta evita que o modelo erre uma conta longa tentando fazê-la "de cabeça". Uma busca permite consultar informações recentes em vez de depender só do treinamento. Uma consulta ao banco de dados permite responder "quantos pedidos entraram hoje?" com o número real, e não com uma estimativa inventada. Em todos os casos, a lógica é a mesma: o modelo reconhece o limite da própria memória e pede ajuda a uma fonte confiável.
+
+<Callout>
+O ciclo do tool use tem quatro passos: a pessoa pergunta, o modelo pede a ferramenta, o programa executa e devolve o resultado, e o modelo responde com base no dado real.
+</Callout>
+
+## Onde as coisas dão errado
+
+Nem tudo são flores, e estudar os riscos foi tão importante quanto entender o conceito. O primeiro risco é a ferramenta mal descrita. Se a descrição não deixa claro quando usar, o modelo pode chamar a ferramenta sem necessidade, gastando tempo e recursos, ou pior: pode não chamar quando deveria e voltar a responder de memória, que era justamente o problema que queríamos evitar.
+
+O segundo risco são os argumentos errados. O modelo preenche os campos da chamada, e pode preencher mal: uma cidade com nome trocado, uma data no formato errado, um identificador que não existe. Por isso, o programa que executa a ferramenta precisa validar as entradas antes de agir, do mesmo jeito que qualquer sistema sério valida o que recebe de um formulário. Confiar cegamente no que o modelo pediu é um erro de projeto, não um destino inevitável.
+
+O terceiro risco, e o mais sério, é permissão. Nem toda ferramenta deveria estar disponível sem confirmação. Consultar o clima é inofensivo; apagar registros, enviar e-mails em nome de alguém ou movimentar dinheiro são ações destrutivas ou irreversíveis. Para esse tipo de ferramenta, o desenho correto é pedir confirmação humana antes de executar, mostrando exatamente o que será feito. É a mesma lógica de um atendente que pode consultar o estoque sozinho, mas precisa do gerente para autorizar um desconto grande ou cancelar uma venda.
+
+Também vale lembrar que a ferramenta pode falhar: a API pode estar fora do ar, a busca pode não retornar nada, o banco pode demorar. Um sistema bem feito trata esses casos e faz o modelo admitir a limitação, em vez de preencher o vazio com invenção. A honestidade do segundo atendente, o que diz "não consigo confirmar agora", precisa estar programada no fluxo.
+
+## O que eu levo disso para os meus estudos
+
+Como estudante em transição de carreira, o tool use me ensinou uma lição que vai além da IA: saber reconhecer o limite do que você sabe de cabeça e consultar a fonte certa é uma habilidade profissional, não uma fraqueza. No Exército e nas operações de telecom, eu já tinha visto isso na prática: quem confere o procedimento antes de agir erra menos do que quem confia só na memória e na confiança. Com modelos de linguagem, acontece o mesmo.
+
+Para quem está aprendendo a construir com IA, minha lição prática é esta: antes de deixar um modelo responder, pergunte de onde a resposta deveria vir. Se é conceito e explicação, a memória do modelo costuma bastar. Se é fato atual, número exato ou dado do seu sistema, ofereça uma ferramenta, descreva-a com clareza, valide os argumentos, limite as permissões e peça confirmação para qualquer ação destrutiva. O modelo pede, o programa executa, e a responsabilidade pelo desenho continua sendo nossa. É assim que a IA deixa de ser um atendente que chuta com confiança e vira um parceiro que confere antes de falar.
