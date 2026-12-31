@@ -1,0 +1,100 @@
+---
+title: "Cookies e Sessões: Como um Site Lembra de Você Depois do Login"
+description: "Cookies e sessões explicados: como o site lembra do seu login, o que fazem HttpOnly, Secure e SameSite e por que limpar cookies te desloga."
+pubDate: 2026-12-31
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["cookies", "sessoes", "login", "web", "fundamentos"]
+image:
+  url: "https://images.unsplash.com/photo-1584433144859-1fc3ab64a957?w=1200"
+  alt: "Celular sobre uma mesa exibindo um cadeado de segurança em tela verde-azulada, ao lado de óculos, lápis e uma planta"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Você faz login num site de manhã, fecha a aba, volta à tarde e continua logado. Aí um dia você limpa os dados do navegador para "dar uma geral" e, de repente, está deslogado de tudo: e-mail, banco, rede social, loja. Senha por senha de novo, com código de verificação em metade delas.
+
+Eu achava que o site simplesmente "sabia" quem eu era. Não sabe. Quem lembra de você é um bilhetinho guardado no seu navegador, chamado cookie, junto com um registro chamado sessão. Nas minhas sessões de estudo de 30 minutos à noite, percebi que esse tema sustenta praticamente todo login da internet — e a ideia por trás é bem mais simples do que o nome assusta.
+
+## O problema: a web não tem memória
+
+A comunicação entre o navegador e um site acontece por um protocolo chamado HTTP, e ele é sem memória, o que os programadores chamam de *stateless*. Cada pedido que o navegador faz ao servidor é tratado como se fosse o primeiro da vida. O servidor responde e, logo em seguida, esquece que você existe.
+
+Imagina um porteiro com amnésia: você mostra o documento, ele libera a entrada; sai um minuto e, ao voltar, ele te trata como estranho. Agora imagina isso a cada clique, com o site pedindo sua senha a cada passo. Insuportável.
+
+Então como você continua logado de uma página para outra? Com um truque elegante: já que o servidor não lembra, o navegador se apresenta sozinho, automaticamente, a cada pedido, mostrando um bilhete que o próprio servidor entregou a ele antes. Esse bilhete é o cookie.
+
+## Cookie: o bilhete que o navegador guarda e devolve
+
+Cookie é um pequeno pedaço de texto que o servidor pede para o navegador guardar: um nome, um valor e algumas regras de validade. Não é um programa, não executa nada. Quando você faz login e o servidor confirma sua senha, ele responde com um cabeçalho chamado `Set-Cookie`:
+
+```http
+HTTP/1.1 200 OK
+Set-Cookie: sessao=8f3ka9x2m7q1; HttpOnly; Secure; SameSite=Lax; Max-Age=604800; Path=/
+```
+
+Traduzindo: "navegador, guarda um cookie chamado `sessao` com esse código, e me mostra ele nas próximas visitas". A partir daí, em todo pedido àquele site, o navegador anexa o bilhete automaticamente:
+
+```http
+GET /minha-conta HTTP/1.1
+Host: exemplo.com
+Cookie: sessao=8f3ka9x2m7q1
+```
+
+O servidor confere a quem aquele código pertence e responde já sabendo que é você. Repare no detalhe mais importante: o cookie de login normalmente **não guarda sua senha**. Ele guarda um código aleatório, um número de protocolo que prova que você já passou pela porta uma vez.
+
+A analogia que fez isso clicar para mim foi a pulseira de evento. Você mostra ingresso e documento uma única vez na entrada, e a equipe coloca uma pulseira no seu pulso. Depois, ninguém pede documento de novo: basta levantar o braço para entrar, sair e voltar. O login é a conferência na portaria; o cookie é a pulseira; cada clique é você levantando o braço. Se a pulseira rasgar, você volta a ser um estranho na porta — guarde essa imagem.
+
+<Callout type="info" title="A ideia em uma frase">
+O servidor não lembra de você entre um clique e outro; é o navegador que se apresenta a cada pedido, mostrando o cookie que o próprio servidor entregou depois do login.
+</Callout>
+
+## Sessão: onde ficam as anotações de verdade
+
+Se o cookie é só um código, onde ficam seu nome, seu carrinho e suas permissões? Na maioria dos sistemas, no servidor, num registro chamado sessão. O código do cookie é apenas a chave que aponta para esse registro, como o número da comanda de um restaurante: na sua mão só há um número, mas é no sistema da casa que está anotado tudo o que você pediu.
+
+Isso dá controle ao servidor. Se você trocar a senha ou ele detectar um acesso estranho, pode invalidar aquela sessão na hora, e a pulseira no seu pulso vira papel sem valor. É o botão "desconectar de todos os dispositivos": ele não apaga nada no seu celular, só rasga as anotações do lado de lá.
+
+Existe uma alternativa bastante usada hoje: em vez de guardar a sessão no servidor, ele entrega um **token** assinado, um bilhete mais completo que carrega dentro dele dados como "usuário 42, válido até amanhã", com uma assinatura digital que impede adulteração. O servidor não consulta anotação nenhuma, só confere a assinatura. É a diferença entre a comanda numerada e um crachá de visitante com foto, nome e validade carimbados, que qualquer porteiro valida só de olhar.
+
+Cada abordagem tem seu preço. A sessão é fácil de revogar, mas exige consultar registros de todo mundo logado. O token dispensa a consulta e escala bem, mas é difícil de cancelar antes do prazo: se vazar, vale até expirar, como um crachá perdido. Ainda estudo os dois lados, mas saber que essa escolha existe já mudou meu jeito de ler uma tela de login.
+
+## As regras do bilhete: HttpOnly, Secure, SameSite e validade
+
+Volte ao `Set-Cookie` lá de cima. Depois do código vêm palavrinhas separadas por ponto e vírgula: os atributos do cookie, as regras de uso da pulseira. Quatro você precisa conhecer.
+
+O **HttpOnly** diz que o cookie nunca pode ser lido por código JavaScript da página, só viaja no vai e volta entre navegador e servidor. Se um site tiver uma falha que permita injetar script malicioso, esse script não consegue roubar o cookie de sessão. A pulseira é visível para o porteiro, mas não dá para fotocopiá-la por dentro da festa.
+
+O **Secure** diz que o cookie só viaja em conexão criptografada, o HTTPS. Sem ele, o bilhete poderia trafegar em texto aberto numa rede qualquer, e quem escutasse o caminho poderia copiar o código e se passar por você. Com ele, a pulseira só aparece dentro do corredor protegido.
+
+O **SameSite** controla se o cookie acompanha pedidos que nascem em outros sites. Sem essa proteção, um site malicioso poderia fazer seu navegador enviar um pedido ao seu banco já com o cookie de login anexado, fingindo ser você — golpe conhecido como CSRF. Os modos `Lax` e `Strict` limitam esse envio cruzado e fecham boa parte dessa porta.
+
+E a **validade**, definida por `Expires` ou `Max-Age`, diz por quanto tempo o navegador guarda o bilhete. Sem validade, o cookie some quando o navegador fecha. Com validade de dias ou semanas, você continua logado ao voltar: é o "manter conectado" da tela de login funcionando na prática.
+
+<Callout type="warning" title="Cookie de login é credencial">
+Quem tiver o código da sua sessão consegue agir como você naquele site, sem precisar da sua senha. Trate esse cookie com o mesmo cuidado que trataria a própria senha.
+</Callout>
+
+## Cookies de terceiros e privacidade
+
+Até aqui falamos do cookie primário, colocado pelo próprio site que você visita: ele mantém seu login, lembra seu carrinho, guarda seu idioma. Em geral, é o mocinho da história.
+
+O problema é o cookie de terceiros. Ele nasce quando uma página carrega conteúdo de outro domínio — um anúncio, um botão de rede social — e esse domínio deixa um bilhete próprio no seu navegador. Como a mesma empresa de anúncios aparece em milhares de sites, ela reconhece o mesmo navegador de site em site e monta um retrato dos seus hábitos. É a pulseira de uma festa sendo lida na porta de todas as outras, anotando por onde você passou.
+
+Por isso os navegadores passaram a bloquear ou limitar cookies de terceiros, e daí vêm os avisos de "aceitamos cookies". Aceitar o necessário para o site funcionar é uma coisa; aceitar rastreamento para publicidade é outra.
+
+## Por que limpar os cookies te desloga
+
+Agora a cena do começo se explica. Ao limpar os dados de navegação incluindo os cookies, o navegador joga fora todas as pulseiras guardadas. Na visita seguinte, você chega sem bilhete, e o servidor, que já não tinha memória, te trata como visitante novo: "quem é você? Faz login aí". Não é defeito; é o mecanismo funcionando como foi desenhado.
+
+O mesmo explica a janela anônima, com compartimento temporário de cookies descartado ao fechar: dois pulsos, cada um com sua pulseira, e por isso dá para abrir duas contas ao mesmo tempo. Trocar de navegador ou celular também pede login novo, pois cada um guarda os próprios bilhetes.
+
+## A lição prática que eu levo disso
+
+Vim do Exército e passei anos gerindo operações de telecom antes de estudar Ciência da Computação e desenvolvimento, então construo essa base um conceito por noite. A lição vale além do tema: por trás do "site que lembra de mim" há um mecanismo simples, de peças pequenas. O HTTP esquece; o cookie é o bilhete; a sessão é a anotação; os atributos são as regras de segurança.
+
+Na prática, três hábitos ficaram. Primeiro, desconfiar de tela de login fora do HTTPS, porque sem o cadeado o bilhete pode viajar exposto. Segundo, ler os avisos de cookies em vez de clicar em "aceitar tudo" no automático. Terceiro, nos meus projetos de estudo com login, cobrar de mim mesmo o mínimo: cookie de sessão com HttpOnly, Secure e SameSite, validade pensada e nada de senha guardada no navegador.
+
+Da próxima vez que um site te receber já logado, você saberá: não foi memória, foi uma pulseira bem guardada. E ao limpar os cookies e cair em todas as telas de login, lembre que o mecanismo só fez o que você mandou: rasgou as pulseiras. A portaria continua sem lembrar de ninguém.

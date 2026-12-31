@@ -1,0 +1,142 @@
+---
+title: "Enums no TypeScript: Por Que Muita Gente Troca por Objeto com as const"
+description: "Enum ou objeto com as const no TypeScript? Entenda o código gerado, o mapeamento reverso, const enum e quando cada opção faz mais sentido."
+pubDate: 2026-12-31
+sameDayOrder: 3
+author: "Jeff"
+category: "TypeScript"
+tags: ["typescript", "enum", "as-const", "tipos", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1627398242454-45a1465c2479?w=1200"
+  alt: "Código de programação colorido em tela escura, com funções e variáveis em destaque"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Imagine entrar num restaurante e, em vez de receber um cardápio fechado, o garçom te entregar um bilhete solto e dizer: "escreve aí o que você quer". Você escreve "pizza", ele entende. Outro cliente escreve "Pizza", com maiúscula. Um terceiro escreve "piza", sem querer. No fim da noite, a cozinha tem três pedidos que deveriam ser a mesma coisa, mas nenhum bate com o outro. Foi mais ou menos assim que eu entendi, estudando TypeScript, por que tanta gente troca o `enum` por um objeto com `as const`: os dois servem para fechar o cardápio, mas um deles faz isso com menos bagagem.
+
+Eu falo como estudante em transição de carreira: Exército de 2014 a 2022, gestão de operações de telecom de 2022 a 2025 e, hoje, estudos de Ciência da Computação e desenvolvimento, muitas vezes em blocos de 30 minutos por noite. Não sou desenvolvedor experiente; escrevo o que venho aprendendo e testando. E esse tema me pegou porque, à primeira vista, `enum` parece a resposta oficial e definitiva — até você descobrir uma alternativa mais simples, feita só com recursos básicos da linguagem.
+
+## O problema: texto solto vira bagunça
+
+Suponha que um pedido de uma lojinha possa estar em três estados: pendente, pago ou enviado. Se eu represento isso com texto comum, nada impede o erro:
+
+```ts
+function mostrarStatus(status: string) {
+  console.log(`Status do pedido: ${status}`);
+}
+
+mostrarStatus("pendente");
+mostrarStatus("Pendente"); // maiúscula diferente
+mostrarStatus("pago ");    // espaço sobrando no fim
+mostrarStatus("entregue"); // estado que nem existe no sistema
+```
+
+Para o TypeScript, tudo isso é `string`, então tudo passa. O erro só aparece depois, quando alguma comparação do tipo `status === "pendente"` falha silenciosamente e o pedido some de uma lista. O que eu quero é fechar o conjunto de valores possíveis: só esses três, nem um a mais. É exatamente para isso que `enum` e objeto com `as const` existem. A diferença está em como cada um fecha esse cardápio — e no que sobra depois que o TypeScript vira JavaScript.
+
+## O enum: bonito, mas gera código de verdade
+
+O `enum` é o caminho clássico, herdado de outras linguagens:
+
+```ts
+enum StatusPedido {
+  Pendente = "pendente",
+  Pago = "pago",
+  Enviado = "enviado",
+}
+
+function mostrarStatus(status: StatusPedido) {
+  console.log(`Status do pedido: ${status}`);
+}
+
+mostrarStatus(StatusPedido.Pago); // ok
+mostrarStatus("pago");            // erro: "pago" não é StatusPedido
+```
+
+Repare na segunda chamada: mesmo sendo o mesmo texto, o TypeScript recusa, porque o tipo `StatusPedido` é uma coisa separada de `string`. Isso tem um lado bom (ninguém inventa valor) e um lado chato (você é obrigado a importar o enum em todo lugar, inclusive quando o valor vem de uma API em JSON).
+
+Mas o ponto que mais me surpreendeu nos estudos é outro: **enum não é só tipo**. Quase tudo no TypeScript desaparece na compilação — interfaces, anotações de tipo, generics. O `enum`, não. Ele gera código JavaScript de verdade, um objeto criado em tempo de execução:
+
+```js
+// JavaScript gerado a partir de um enum numérico
+var Nivel;
+(function (Nivel) {
+  Nivel[Nivel["Baixo"] = 0] = "Baixo";
+  Nivel[Nivel["Medio"] = 1] = "Medio";
+  Nivel[Nivel["Alto"] = 2] = "Alto";
+})(Nivel || (Nivel = {}));
+```
+
+Isso não é um desastre — é um objeto pequeno. Mas significa que `enum` é uma das poucas construções do TypeScript que não são apenas "apagáveis": o compilador precisa transformar o código, não só remover os tipos. Guarde essa informação, porque ela volta daqui a pouco.
+
+<Callout>
+Regra prática que me ajudou: se a construção some quando o TypeScript vira JavaScript, ela é só tipo. O `enum` fica — ele vira um objeto real rodando no navegador ou no servidor.
+</Callout>
+
+Tem ainda uma particularidade do enum numérico: o **mapeamento reverso**. Como dá para ver no código gerado acima, o objeto guarda os dois sentidos: `Nivel.Baixo` vale `0`, e `Nivel[0]` vale `"Baixo"`. Isso pode ser útil quando você precisa transformar um número de volta em nome, mas também polui o objeto: ao percorrer as chaves com `Object.keys(Nivel)`, aparecem tanto os nomes quanto os números como texto. Enum de texto, como o `StatusPedido`, não tem mapeamento reverso — só guarda nome apontando para valor. E há outra pegadinha conhecida: variável do tipo de um enum numérico aceita qualquer número em muitas situações, o que enfraquece justamente a proteção que a gente queria.
+
+## E o const enum?
+
+Existe uma variação, o `const enum`, que tenta resolver o custo: em vez de gerar o objeto, o compilador substitui cada uso pelo valor literal direto no código gerado. `StatusPedido.Pago` viraria simplesmente `"pago"` no JavaScript final, sem objeto nenhum sobrando.
+
+O problema é o preço dessa mágica. Como o valor precisa ser embutido durante a compilação, o `const enum` não funciona bem com ferramentas que compilam arquivo por arquivo, sem enxergar o projeto inteiro — caso de transpiladores rápidos e da opção `isolatedModules`, comum em projetos modernos. Nessas configurações, ele é proibido ou se comporta mal, porque quem compila um arquivo isolado não sabe o valor a embutir. Muita gente evita `const enum` justamente para não depender de forma frágil do compilador oficial.
+
+## O objeto com as const: cardápio fechado sem mágica
+
+A troca que tanta gente faz é esta:
+
+```ts
+const StatusPedido = {
+  Pendente: "pendente",
+  Pago: "pago",
+  Enviado: "enviado",
+} as const;
+
+type StatusPedido = typeof StatusPedido[keyof typeof StatusPedido];
+// StatusPedido = "pendente" | "pago" | "enviado"
+
+function mostrarStatus(status: StatusPedido) {
+  console.log(`Status do pedido: ${status}`);
+}
+
+mostrarStatus(StatusPedido.Pago); // ok
+mostrarStatus("pago");            // ok: o literal faz parte do tipo
+mostrarStatus("entregue");        // erro: valor fora do cardápio
+```
+
+Vamos por partes, porque essa linha do tipo assusta no começo. O `as const` diz ao TypeScript: "trate este objeto como somente leitura e cada valor como literal exato". Sem ele, `StatusPedido.Pago` seria apenas `string`; com ele, é exatamente `"pago"`. Depois, `keyof typeof StatusPedido` pega as chaves do objeto (`"Pendente" | "Pago" | "Enviado"`), e `typeof StatusPedido[...]` pega os tipos dos valores guardados nessas chaves. O resultado é uma **union de literais**: `"pendente" | "pago" | "enviado"`. É esse tipo que fecha o cardápio.
+
+Note a diferença de comportamento em relação ao enum de texto: aqui, `mostrarStatus("pago")` funciona, porque o tipo é feito dos próprios textos. Isso facilita muito a vida quando o valor vem de fora — de uma API, de um formulário, de um banco de dados — porque não preciso converter nada para um tipo especial; basta validar que o texto é um dos três. E quando quero os nomes bonitos no código, continuo usando `StatusPedido.Pago`, com autocompletar do editor do mesmo jeito.
+
+E o custo em tempo de execução? O objeto existe, claro — fui eu que o escrevi. Mas não há código extra gerado: o JavaScript final tem exatamente o objeto literal que digitei, e o tipo derivado some por completo, como todo tipo. Se eu nem precisasse do objeto, poderia declarar só a union, `type StatusPedido = "pendente" | "pago" | "enviado"`, com custo zero em execução. O objeto entra quando quero um lugar único para consultar os valores, montar um `<select>` ou validar uma entrada.
+
+<Callout>
+Resumo da troca: o `enum` cria um tipo fechado e um objeto gerado pelo compilador. O objeto com `as const` cria o objeto que você mesmo escreveu e deriva o tipo fechado dele, sem código extra.
+</Callout>
+
+Dá para reforçar ainda mais com o `satisfies`, que confere a forma do objeto sem afrouxar os tipos literais:
+
+```ts
+type ChaveStatus = "Pendente" | "Pago" | "Enviado";
+
+const StatusPedido = {
+  Pendente: "pendente",
+  Pago: "pago",
+  Enviado: "enviado",
+} as const satisfies Record<ChaveStatus, string>;
+```
+
+Se eu esquecer uma chave ou digitar uma a mais, o erro aparece na hora — e o tipo derivado continua sendo a union exata dos valores. Para quem está aprendendo, erro cedo e claro vale ouro.
+
+## O detalhe moderno: sintaxe que só apaga
+
+Lembra que o `enum` precisa ser transformado, e não apenas apagado? Isso importa cada vez mais. Versões recentes do TypeScript e do Node caminham para um modelo em que o código roda removendo apenas as anotações de tipo, sem transformação completa. Nesse cenário, construções como `enum` ficam de fora, porque não dá para simplesmente apagá-las. Existe até uma opção do compilador, `erasableSyntaxOnly`, que marca erro em tudo que não seja "apagável" desse jeito. O `enum` não vai sumir amanhã — continua suportado —, mas quem escreve código novo pensando nesse futuro tende a preferir o objeto com `as const`, que já nasce compatível: objeto é JavaScript comum, e o tipo derivado é apagável.
+
+## Quando usar cada um, na minha prática de estudo
+
+Depois de comparar os dois nos meus exercícios, minha regra ficou assim. Uso **objeto com `as const`** como padrão em código novo: status, categorias, tipos de usuário, qualquer conjunto fechado de valores que também aparecem como texto em API ou banco. É simples, funciona com qualquer ferramenta, o tipo derivado aceita os literais direto e eu enxergo exatamente o JavaScript que vai rodar.
+
+Continuo respeitando o **`enum`** quando ele já existe num projeto que estou estudando ou mantendo — trocar tudo por estética não vale o risco — e nos casos raros em que o mapeamento reverso do enum numérico é justamente o que eu preciso. O que evito é `const enum`, pelas limitações com compilação arquivo a arquivo, e enum numérico sem necessidade, pela proteção mais fraca e pelo objeto poluído com o mapeamento reverso.
+
+No fim, a lição que levo desse estudo é maior que a sintaxe: antes de adotar uma construção da linguagem, vale perguntar o que ela vira depois da compilação e quanto ela amarra meu código a uma ferramenta específica. O cardápio fechado continua sendo uma ótima ideia — pedido fora da lista não entra na cozinha. Só descobri que dá para imprimir esse cardápio com papel comum, sem precisar de uma gráfica especial. Para quem estuda 30 minutos por noite, como eu, entender o porquê dessa troca vale mais do que decorar qual dos dois "venceu" a discussão.

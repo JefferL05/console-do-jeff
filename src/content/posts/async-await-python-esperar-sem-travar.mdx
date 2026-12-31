@@ -1,0 +1,128 @@
+---
+title: "async/await em Python: Esperar Sem Travar a Fila Inteira"
+description: "async/await e asyncio em Python para iniciantes: como esperar rede e arquivos sem travar o programa, usando corrotinas e asyncio.gather."
+pubDate: 2026-12-31
+sameDayOrder: 0
+author: "Jeff"
+category: "Python"
+tags: ["python", "asyncio", "async-await", "concorrencia", "iniciantes"]
+image:
+  url: "https://images.unsplash.com/photo-1501139083538-0139583c060f?w=1200"
+  alt: "Ampulheta de madeira com areia azul sobre pedras, simbolizando o tempo de espera"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Imagine um atendente de lanchonete que anota o seu pedido, entrega o papel para a cozinha e, em vez de atender a próxima pessoa da fila, fica parado na frente da chapa olhando a carne fritar. Ele não está cozinhando. Ele não está ajudando em nada. Ele só está esperando, ocupando o balcão, enquanto a fila cresce atrás dele. Se você já achou essa cena absurda, você já entendeu a ideia central do `async/await` em Python: esperar uma coisa ficar pronta não deveria significar travar todo o resto.
+
+Eu demorei para enxergar isso. Quando comecei a estudar Python, meu código fazia exatamente o papel desse atendente. Ele pedia uma informação para a internet, esperava a resposta chegar, só depois pedia a próxima, esperava de novo, e assim por diante. Funcionava, mas era lento de um jeito silencioso: a maior parte do tempo o programa não estava trabalhando, estava apenas aguardando. Foi estudando esse assunto, nos meus blocos curtos de estudo, que o `asyncio` começou a fazer sentido para mim.
+
+Antes de continuar, deixo claro de onde falo. Minha trajetória passou pelo Exército, de 2014 a 2022, e pela gestão de operações de telecom, de 2022 a 2025. Hoje estudo Ciência da Computação e desenvolvimento, aprendendo Python aos poucos, muitas vezes em sessões de 30 minutos por noite. Não sou desenvolvedor experiente e não vou fingir que sou. Este texto é o registro de como um iniciante entendeu um conceito que, no começo, parecia mágica.
+
+## O problema: esperar é diferente de trabalhar
+
+Grande parte do que um programa faz não é cálculo. É espera. Esperar uma página responder, um arquivo ser lido, um banco de dados devolver uma consulta, uma API entregar um resultado. Enquanto isso acontece, o processador fica praticamente livre. O gargalo não é a velocidade da máquina, é o tempo que o mundo externo leva para responder.
+
+No código comum, que chamamos de síncrono, cada linha espera a anterior terminar. É a fila de uma pessoa só: o atendente anota, espera a cozinha, entrega, e só então olha para o próximo cliente. Se cada pedido leva alguns segundos de espera, dez pedidos levam dez esperas somadas, mesmo que a cozinha pudesse preparar vários ao mesmo tempo.
+
+O código assíncrono muda a postura do atendente. Ele anota o pedido, passa para a cozinha e volta para a fila. Enquanto a cozinha trabalha, ele atende outras pessoas. Quando um prato fica pronto, ele é avisado e entrega. Ninguém ficou parado olhando a chapa. É isso que o `async/await` permite fazer em Python: enquanto uma tarefa espera, outra pode andar.
+
+<Callout type="info" title="A ideia em uma frase">
+Async não deixa a espera mais curta. Ele evita que o seu programa fique parado durante a espera, usando esse tempo para cuidar de outras tarefas.
+</Callout>
+
+## async e await: as duas palavras que mudam o jogo
+
+Uma função comum, definida com `def`, roda até o fim quando é chamada. Uma função definida com `async def` é diferente: ela vira uma corrotina, uma tarefa que pode pausar no meio e continuar depois, de onde parou. A palavra `await` marca exatamente os pontos onde essa pausa pode acontecer, geralmente enquanto se espera algo externo.
+
+Veja um exemplo pequeno, usando `asyncio.sleep`, que simula uma espera sem travar o programa:
+
+```python
+import asyncio
+
+async def preparar_pedido(nome, segundos):
+    print(f"Pedido de {nome} entrou na cozinha")
+    await asyncio.sleep(segundos)
+    print(f"Pedido de {nome} ficou pronto")
+    return nome
+
+async def main():
+    resultado = await preparar_pedido("Ana", 2)
+    print(f"Entregando para {resultado}")
+
+asyncio.run(main())
+```
+
+Repare em um detalhe que me confundiu no início: chamar `preparar_pedido("Ana", 2)` sozinho não executa nada. Isso apenas cria a corrotina, como anotar o pedido em um papel. Para ela rodar de verdade, precisa ser aguardada com `await` dentro de outra corrotina, ou entregue ao mecanismo que coordena tudo, o chamado event loop. É o `asyncio.run(main())` que liga esse mecanismo e mantém o programa rodando até a tarefa principal terminar.
+
+O event loop é como o atendente experiente do balcão: ele sabe quais pedidos estão na cozinha, quais clientes estão esperando e quem deve ser atendido agora. Quando uma tarefa chega a um `await` e precisa esperar, o loop coloca essa tarefa de lado e pega outra que esteja pronta para andar. Quando a espera termina, a tarefa volta para a fila e continua do ponto exato em que parou, com suas variáveis intactas.
+
+## gather: vários pedidos na cozinha ao mesmo tempo
+
+No exemplo acima, com um único `await`, o ganho ainda não aparece: esperamos dois segundos e pronto. O benefício surge quando temos várias tarefas independentes e queremos que as esperas aconteçam ao mesmo tempo, em vez de uma depois da outra. Para isso existe o `asyncio.gather`:
+
+```python
+import asyncio
+
+async def preparar_pedido(nome, segundos):
+    print(f"Pedido de {nome} entrou na cozinha")
+    await asyncio.sleep(segundos)
+    print(f"Pedido de {nome} ficou pronto")
+    return nome
+
+async def main():
+    resultados = await asyncio.gather(
+        preparar_pedido("Ana", 2),
+        preparar_pedido("Bruno", 3),
+        preparar_pedido("Carla", 1),
+    )
+    print(f"Entregas concluídas: {resultados}")
+
+asyncio.run(main())
+```
+
+Se essas três esperas fossem feitas em sequência, o total seria a soma: seis segundos. Com o `gather`, as três entram na cozinha juntas, e o tempo total fica perto do pedido mais demorado, cerca de três segundos. O `gather` também devolve os resultados na mesma ordem em que as tarefas foram passadas, o que facilita a vida de quem está começando: Ana, Bruno e Carla, mesmo que o pedido da Carla tenha ficado pronto primeiro.
+
+Esse padrão aparece o tempo todo no mundo real. Buscar dados de várias APIs, baixar vários arquivos, consultar vários serviços: sempre que as tarefas não dependem uma da outra, faz sentido disparar todas e aguardar o conjunto. Se uma depende do resultado da outra, aí não há atalho, é esperar em sequência mesmo, como só entregar o prato depois que ele sai da cozinha.
+
+## await não é thread, e isso importa
+
+Uma confusão comum, que eu mesmo fiz, é achar que `async/await` é o mesmo que usar threads. Não é. Com threads, várias linhas de execução rodam de forma paralela de verdade, e o sistema operacional decide quem usa o processador a cada instante. Com async, existe uma única linha de execução: as tarefas se revezam de forma cooperativa, e a troca só acontece nos pontos marcados com `await`.
+
+Essa diferença tem uma consequência prática importante. Como a troca é cooperativa, nenhuma tarefa é interrompida no meio de um cálculo. Se uma tarefa entra em um trecho pesado e não chega a nenhum `await`, o event loop fica preso nela, e todas as outras esperam. É como se o atendente resolvesse moer a carne na mão no meio do expediente: a fila inteira para, não importa quantos pedidos estejam na cozinha.
+
+Por isso, async brilha em tarefas de espera, o que chamamos de entrada e saída: rede, arquivo, banco de dados. Já para cálculo pesado de CPU, como processar uma imagem grande ou rodar uma conta matemática longa, async não resolve, porque ali não há espera para aproveitar; há trabalho de verdade ocupando o processador. Nesses casos, as ferramentas certas são outras, como processos separados, e esse é um assunto para outro estudo meu.
+
+<Callout type="info" title="O erro que trava tudo">
+Colocar código bloqueante dentro de uma função async anula o benefício. Um `time.sleep()` ou uma chamada de rede comum dentro da corrotina congela o event loop inteiro, e todas as tarefas param juntas.
+</Callout>
+
+## O código bloqueante disfarçado
+
+Esse ponto merece um exemplo, porque é o erro mais traiçoeiro para quem está começando. Trocar o `asyncio.sleep` por `time.sleep` parece inofensivo, mas muda tudo:
+
+```python
+import asyncio
+import time
+
+async def tarefa_lenta(nome):
+    print(f"{nome} começou")
+    time.sleep(2)  # bloqueia o event loop inteiro
+    print(f"{nome} terminou")
+
+async def main():
+    await asyncio.gather(tarefa_lenta("A"), tarefa_lenta("B"))
+
+asyncio.run(main())
+```
+
+Aqui, mesmo com `gather`, as tarefas não andam juntas. O `time.sleep` não avisa o event loop que vai esperar; ele simplesmente congela a única linha de execução. A tarefa A segura o balcão por dois segundos, depois a B segura por mais dois. O código tem cara de assíncrono, mas se comporta como fila única. A lição que tirei disso é simples: dentro de uma corrotina, tudo que espera precisa ser a versão assíncrona da espera, senão o atendente volta a olhar a chapa.
+
+## Quando async ajuda e quando só complica
+
+Depois de estudar e testar esses exemplos, minha regra prática ficou assim. Async ajuda quando o programa passa boa parte do tempo esperando coisas externas e essas esperas podem acontecer ao mesmo tempo: várias requisições, várias consultas, vários downloads. Nesses casos, o ganho é real e o código continua legível, porque o `await` deixa explícito onde cada espera acontece.
+
+Async complica à toa quando o programa é simples, sequencial por natureza ou dominado por cálculo. Um script que lê um arquivo, faz uma conta e imprime o resultado não ganha nada virando assíncrono; só ganha complexidade. E complexidade sem benefício é dívida: mais difícil de ler, de depurar e de explicar para o próximo que pegar o código, que muitas vezes sou eu mesmo, semanas depois, nos meus 30 minutos de estudo.
+
+Também aprendi a respeitar o custo de aprendizado. Entender corrotina, event loop e gather levou algumas noites, e ainda estou longe de dominar o assunto. Mas o conceito ficou: esperar sem travar. Da próxima vez que meu código ficar parado olhando a panela, vou saber que existe um jeito melhor de organizar a fila. E se o problema for cálculo, e não espera, vou saber também que a ferramenta é outra. Saber quando não usar uma técnica, para mim, é metade de aprendê-la.
