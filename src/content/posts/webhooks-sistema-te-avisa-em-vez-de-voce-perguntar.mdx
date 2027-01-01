@@ -1,0 +1,92 @@
+---
+title: "Webhooks: Quando o Sistema Te Avisa em Vez de Você Ficar Perguntando"
+description: "Webhooks explicados sem mistério: polling vs evento, como um sistema avisa o outro por HTTP e os cuidados com repetição, assinatura e resposta rápida."
+pubDate: 2027-01-01
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["webhooks", "http", "api", "fundamentos", "eventos"]
+image:
+  url: "https://images.unsplash.com/photo-1551703599-6b3e8379aa8c?w=1200"
+  alt: "Cabos de rede conectados a um switch, ligando vários sistemas entre si"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Imagine que você comprou uma encomenda e quer saber quando ela chegar. Você tem duas opções. A primeira é ligar para a transportadora de cinco em cinco minutos e perguntar: "E aí, já chegou? E agora? E agora?". A segunda é deixar seu número cadastrado e esperar a ligação deles quando a caixa estiver na porta. A primeira opção cansa você, cansa quem atende e, na maior parte das ligações, a resposta é a mesma: "ainda não". A segunda é simples: nada acontece até acontecer alguma coisa de verdade, e aí você é avisado.
+
+Eu demorei um tempo para perceber que, na programação, essa mesma escolha aparece o tempo todo. Quando comecei a estudar integrações entre sistemas, nos meus projetos pessoais de estudo, eu fazia tudo do primeiro jeito: meu código perguntava, perguntava e perguntava de novo. Até o dia em que entendi o que é um webhook e percebi que eu estava sendo a pessoa ligando de cinco em cinco minutos para a transportadora. Este post é o que eu gostaria de ter lido naquela época.
+
+## O jeito antigo: ficar perguntando (polling)
+
+A técnica de perguntar repetidamente tem nome: polling. Funciona assim: o seu sistema consulta outro sistema em intervalos regulares para saber se algo mudou. "Tem pedido novo? Tem pagamento aprovado? O status mudou?" Se a resposta for "não", ele espera um pouco e pergunta de novo.
+
+Polling não é um erro. Ele é simples de entender, simples de implementar e, em muitos casos, resolve bem. Se você precisa verificar uma coisa a cada hora e o custo de perguntar é baixo, tudo bem. O problema aparece quando o intervalo precisa ser curto ou quando muita gente pergunta ao mesmo tempo. Aí você gasta processamento, banda e paciência dos dois lados, e a maioria das respostas é vazia. É o equivalente a ocupar a linha telefônica da transportadora o dia inteiro para ouvir "ainda não" noventa e nove vezes e "chegou" uma única vez.
+
+## O jeito invertido: o sistema te avisa
+
+Webhook é a inversão dessa lógica. Em vez de o seu sistema ficar perguntando, você cadastra um endereço seu no outro sistema e diz: "quando acontecer tal coisa, me avisa aqui". Quando o evento acontece, o outro sistema faz uma requisição HTTP para o endereço cadastrado, geralmente um POST, carregando as informações do que aconteceu. Esse pacote de informações é o payload.
+
+Repare na mudança de papéis. No polling, você é o cliente impaciente. No webhook, você abre uma portinha no seu sistema e espera ser chamado. O evento é quem dispara a conversa. É por isso que muita gente descreve webhook como uma "API reversa": em vez de você chamar a API dos outros, os outros chamam uma URL sua.
+
+Um exemplo de payload, simplificado, poderia ser assim:
+
+```json
+{
+  "evento": "pagamento.aprovado",
+  "id": "evt_123456",
+  "criado_em": "2027-01-01T10:30:00-03:00",
+  "dados": {
+    "pedido_id": "ped_789",
+    "valor": 99.9,
+    "status": "aprovado"
+  }
+}
+```
+
+A diferença não está no formato, e sim em quem tomou a iniciativa: a mensagem chega quando o fato acontece, não quando o seu relógio manda perguntar.
+
+<Callout>
+Webhook não é uma tecnologia nova nem um protocolo exótico. É HTTP comum, só que com a iniciativa invertida: quem avisa é o sistema onde o evento aconteceu.
+</Callout>
+
+## Responda rápido, processe depois
+
+Aqui mora um dos cuidados mais importantes, e um que eu só entendi depois de estudar o assunto com calma: quando o seu sistema recebe um webhook, ele deve responder rápido, com um status de sucesso como o 200, e deixar o trabalho pesado para depois.
+
+Por quê? Porque quem enviou está esperando a sua resposta para saber se a entrega deu certo. Se o seu sistema demora, quem enviou pode desistir, considerar a entrega falha e tentar de novo mais tarde. Ou seja: se você resolve fazer todo o processamento antes de responder, corre o risco de receber o mesmo aviso várias vezes só porque demorou para dizer "recebi".
+
+O desenho mais saudável é separar duas coisas: receber e processar. Ao receber, você valida o básico, guarda o evento em algum lugar seguro, responde 200 e encerra a conversa. O processamento de verdade, como atualizar um pedido, enviar um e-mail ou mexer em estoque, acontece em seguida, no seu ritmo, sem segurar quem chamou. Pense no porteiro que assina o recebimento da encomenda na hora e só depois leva a caixa para dentro. Assinar é rápido; organizar o conteúdo é outra tarefa.
+
+## O mesmo evento pode chegar duas vezes
+
+Este é o ponto que mais pega quem está começando, e eu me incluo nessa lista: webhook não é garantia de entrega única. O mesmo evento pode chegar duas, três vezes. Isso acontece porque redes falham, respostas se perdem no caminho e, diante da dúvida, quem envia prefere repetir a correr o risco de você nunca ficar sabendo. Do ponto de vista de quem envia, repetir é a escolha segura. Do seu ponto de vista, significa que o seu sistema precisa estar preparado para receber o mesmo aviso de novo sem fazer besteira.
+
+A palavra para isso é idempotência, que soa complicada, mas a ideia é simples: processar o mesmo evento duas vezes deve produzir o mesmo resultado de processar uma vez só. Na prática, isso costuma significar guardar o identificador do evento e, ao receber um aviso, verificar se aquele identificador já foi processado. Se já foi, você responde 200 do mesmo jeito, mas não executa a ação de novo. Sem esse cuidado, um pagamento aprovado repetido poderia gerar dois envios, dois créditos ou duas baixas de estoque. A encomenda é uma só; não faz sentido comemorar a chegada dela três vezes como se fossem três caixas.
+
+<Callout>
+Trate repetição como regra do jogo, não como exceção. Se o seu código só funciona quando cada evento chega exatamente uma vez, ele ainda não está pronto.
+</Callout>
+
+## Como saber se o aviso é de verdade?
+
+Tem um detalhe que a analogia da transportadora ajuda a enxergar: se você deixa seu número cadastrado para receber o aviso, qualquer pessoa poderia ligar fingindo ser a transportadora. Com webhook é igual. A sua URL está na internet, e nada impede um estranho de enviar um POST para ela fingindo ser o sistema legítimo, com um payload inventado dizendo que um pagamento foi aprovado.
+
+Por isso, serviços sérios assinam os webhooks. O mecanismo mais comum é um segredo compartilhado: só você e o sistema que envia conhecem uma chave secreta. A cada envio, o sistema calcula uma assinatura a partir do conteúdo da mensagem usando esse segredo e manda a assinatura junto, geralmente em um cabeçalho. Ao receber, o seu sistema refaz o cálculo com o mesmo segredo e compara. Se bater, a mensagem veio de quem conhece o segredo e não foi alterada no caminho. Se não bater, você descarta.
+
+## Nem ordem, nem pressa garantidas
+
+Outro cuidado que vale registrar: webhook também não garante ordem. Se dois eventos acontecem em sequência, por exemplo "pedido criado" e depois "pagamento aprovado", nada assegura que eles cheguem ao seu sistema nessa mesma ordem. Um pode atrasar na rede e o outro passar na frente. Se o seu código pressupõe uma ordem perfeita, ele pode tropeçar em situações reais, como tentar aprovar o pagamento de um pedido que ele ainda não registrou.
+
+A defesa aqui é desenhar o processamento pensando em estados, e não em uma fila imaginária perfeita. Ao receber um evento, pergunte: "o que eu já sei sobre esse pedido? Este aviso faz sentido com o estado atual?". E, quando houver dúvida, buscar a informação atualizada na fonte, consultando a API do outro sistema, costuma ser mais confiável do que confiar cegamente no payload que chegou. O webhook avisa que algo aconteceu; a confirmação final pode vir de uma consulta sua, feita uma única vez, no momento certo. É o melhor dos dois mundos: você não fica ligando de cinco em cinco minutos, mas também não aceita qualquer recado sem conferir.
+
+## Quando usar cada um
+
+Depois de estudar e testar essas ideias em projetos pessoais, minha regra prática ficou assim. Uso webhook quando o outro sistema oferece esse recurso e eu preciso reagir a eventos no momento em que eles acontecem, sem desperdiçar consultas. Continuo usando polling quando o outro sistema não oferece webhook, quando a verificação é rara e barata, ou quando eu quero uma conferência periódica de segurança, como uma rede de proteção caso algum aviso se perca pelo caminho. Inclusive, os dois juntos formam uma dupla boa: o webhook cuida do tempo real, e uma consulta ocasional garante que nada ficou para trás.
+
+## A lição que ficou
+
+Eu venho de uma trajetória fora da área de tecnologia, com anos de Exército e depois gestão de operações em telecom, e hoje estudo Ciência da Computação e desenvolvimento nas horas que consigo, geralmente uns trinta minutos por noite. Nesse ritmo, cada conceito que eu aprendo precisa valer o tempo investido. Webhook valeu, porque ele muda a forma de pensar: em vez de controlar o relógio e ficar perguntando, você desenha o sistema para reagir quando o mundo avisa.
+
+Se eu tivesse que resumir em uma frase, seria esta: polling é você ligando para a transportadora; webhook é a transportadora ligando para você. A segunda opção é mais elegante e mais rápida, mas exige um porteiro atento, que assina o recebimento sem demora, reconhece quem está chamando, não se confunde se o mesmo aviso chegar duas vezes e não estranha se as caixas chegarem fora de ordem. Quem entende isso entendeu webhooks de verdade, e não só decorou a definição.

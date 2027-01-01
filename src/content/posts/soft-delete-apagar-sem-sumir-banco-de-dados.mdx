@@ -1,0 +1,89 @@
+---
+title: "Soft Delete: Apagar um Registro Sem Fazer Ele Sumir do Banco"
+description: "Soft delete explicado: marcar como excluído em vez de apagar de verdade, quando isso salva seu histórico, os custos nas consultas e os cuidados com LGPD."
+pubDate: 2027-01-01
+sameDayOrder: 1
+author: "Jeff"
+category: "Banco de Dados"
+tags: ["banco-de-dados", "sql", "soft-delete", "modelagem"]
+image:
+  url: "https://images.unsplash.com/photo-1568667256549-094345857637?w=1200"
+  alt: "Estantes curvas de uma biblioteca cheia de livros arquivados"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Toda vez que eu clico em "excluir" num sistema que estou estudando ou montando nos meus projetos pessoais, bate uma pergunta que parece boba, mas muda o desenho inteiro do banco de dados: esse registro vai sumir de verdade ou só vai sair da frente dos meus olhos? Durante muito tempo, para mim, apagar era apagar. A linha existia, eu mandava um DELETE, a linha deixava de existir e pronto, assunto encerrado. Foi estudando modelagem, nos meus trinta minutos por noite, que eu entendi que muitos sistemas não fazem isso. Eles marcam o registro como excluído, escondem ele da tela e mantêm a linha guardada no banco. Isso tem nome: soft delete, ou exclusão lógica. E quanto mais eu penso no assunto, mais percebo que a diferença entre arquivar e triturar um documento é uma das decisões mais importantes que a gente toma sem perceber.
+
+## Arquivar não é triturar
+
+A analogia que fez o conceito clicar na minha cabeça veio da vida real, não do código. Imagine um arquivo físico, daqueles de repartição ou de escritório, com pastas de clientes, ordens de serviço e relatórios antigos. Quando um cliente encerra o contrato, você tem duas opções. A primeira é pegar a pasta dele e passar na trituradora: acabou, não sobra papel, não sobra rastro, e se alguém perguntar daqui a seis meses quanto aquele cliente pagava, a resposta honesta é "não sei, destruí tudo". A segunda opção é tirar a pasta da gaveta dos ativos e colocar numa estante de arquivo morto, com uma etiqueta dizendo quando ela foi arquivada e por quê. Ela não aparece mais no dia a dia, ninguém tropeça nela, mas continua existindo se um dia precisar ser consultada.
+
+O DELETE comum é a trituradora. O soft delete é o arquivo morto com etiqueta. Nos dois casos, para quem usa o sistema, o registro "sumiu". A diferença está no que acontece por baixo, e é aí que moram tanto os benefícios quanto os problemas.
+
+Na prática, a implementação é simples de entender. Em vez de remover a linha, a gente adiciona uma coluna que indica a exclusão, geralmente chamada de `deleted_at` ou, em português, `excluido_em`. Enquanto essa coluna está vazia, o registro está vivo. Quando alguém exclui, a gente preenche a coluna com a data e a hora daquele momento. Repare que guardar a data é melhor do que guardar só um "sim ou não", porque a data responde perguntas futuras: quando foi excluído, há quanto tempo está no arquivo, se já passou do prazo para expurgar de vez.
+
+```sql
+-- Apagar de verdade: a linha some
+DELETE FROM clientes WHERE id = 42;
+
+-- Soft delete: a linha fica, marcada como excluída
+UPDATE clientes
+SET deleted_at = NOW()
+WHERE id = 42;
+```
+
+E para listar só os clientes ativos, a consulta passa a carregar um filtro a mais:
+
+```sql
+SELECT id, nome, email
+FROM clientes
+WHERE deleted_at IS NULL;
+```
+
+Simples assim. O problema, como quase tudo em banco de dados, não está na ideia. Está em tudo o que vem depois dela.
+
+## O que o arquivo morto salva
+
+O primeiro benefício é o mais óbvio e, para mim, o mais humano: recuperar erro. Quem já trabalhou com operação sabe que erro de clique não é hipótese, é rotina. Alguém exclui o cadastro errado, apaga o produto que ainda vendia, remove o usuário que não devia. Com DELETE de verdade, a recuperação depende de backup, de restauração parcial, de um trabalho que pode levar horas e que, nos meus projetos pessoais, eu simplesmente não tenho estruturado. Com soft delete, recuperar é desfazer a marcação:
+
+```sql
+UPDATE clientes
+SET deleted_at = NULL
+WHERE id = 42;
+```
+
+Pronto, o cliente voltou para a gaveta dos ativos. Essa simplicidade muda a relação da gente com o botão de excluir: ele deixa de ser um precipício e vira uma porta que dá para reabrir.
+
+O segundo benefício é histórico e auditoria. Em muitos sistemas, o registro excluído continua fazendo parte da história. Um pedido antigo aponta para um cliente; uma nota fiscal aponta para um produto; um relatório do ano passado soma vendas de itens que hoje não existem mais no catálogo. Se eu trituro o cliente, o pedido fica órfão ou, pior, some junto numa exclusão em cascata mal pensada. Se eu arquivo o cliente, o pedido continua íntegro, o relatório continua batendo e eu consigo responder, meses depois, quem comprou o quê.
+
+O terceiro benefício é justamente esse, o das relações. Bancos relacionais são cheios de chaves estrangeiras apontando de uma tabela para outra. Apagar de verdade uma linha que outras linhas referenciam ou é bloqueado pelo banco, ou exige apagar os filhos junto, ou deixa referências quebradas. O soft delete contorna isso de forma elegante: a linha continua lá para satisfazer as referências, mas some das telas e das listagens. O passado continua consistente, e o presente fica limpo.
+
+<Callout>
+Soft delete é, no fundo, uma decisão sobre memória: você está dizendo que o sistema pode esquecer na tela, mas não pode esquecer de verdade. Vale a pena fazer essa escolha de forma consciente, e não por acidente.
+</Callout>
+
+## O preço de guardar tudo
+
+Se fosse só vantagem, todo mundo faria soft delete em tudo, e não é o caso. O primeiro custo é sutil e aparece devagar: toda consulta precisa lembrar do filtro. Cada SELECT, cada relatório, cada contagem, cada busca precisa incluir o `deleted_at IS NULL`. Esqueceu em um lugar? O cliente excluído reaparece numa listagem, entra numa soma, recebe um e-mail que não devia. É um erro silencioso, que não quebra o sistema, só mostra dado errado, que é o tipo de erro mais difícil de perceber. Em projetos maiores, isso costuma ser resolvido com visões, escopos padrão no ORM ou regras centralizadas, mas o ponto continua: o soft delete espalha uma responsabilidade por todo o código que lê aquela tabela.
+
+O segundo custo é a unicidade. Suponha que o e-mail do cliente é único no banco. O cliente exclui a conta, meses depois volta e tenta se cadastrar com o mesmo e-mail. Para ele, a conta antiga não existe. Para o banco, a linha arquivada continua ocupando aquele e-mail, e o cadastro novo é recusado com um erro que, do ponto de vista do usuário, não faz sentido nenhum. Resolver isso exige pensar: a unicidade vale só entre registros ativos? O cadastro novo reativa a conta antiga em vez de criar outra? Cada resposta tem consequências, e nenhuma é automática.
+
+O terceiro custo é crescimento. Tabela com soft delete só cresce, porque nada sai de verdade. Com o tempo, o arquivo morto pode ficar maior que a gaveta dos ativos, e as consultas passam a varrer um monte de linhas que ninguém quer ver. Índices ajudam, inclusive índices que consideram a coluna de exclusão, mas eles também ocupam espaço e precisam ser pensados. Guardar tudo para sempre não é estratégia, é adiamento.
+
+## Quando triturar é o certo
+
+Existe um lado que eu demorei para enxergar: às vezes, apagar de verdade é a decisão correta. Dados temporários, registros de teste, rascunhos abandonados, logs velhos que já cumpriram o papel, duplicações geradas por erro de importação. Manter esse tipo de coisa arquivada não protege histórico nenhum, só acumula lixo com etiqueta. Soft delete faz sentido para entidades que têm significado no negócio e relações com o resto do sistema: clientes, produtos, pedidos, usuários. Para o resto, o DELETE honesto costuma ser mais limpo.
+
+E aqui entra o alerta mais importante deste texto, que eu faço questão de registrar como estudante, sem pretensão de dar aconselhamento jurídico, porque isso é trabalho de profissional da área. Soft delete não é apagar para fins de privacidade. Se uma pessoa pede a exclusão dos dados pessoais dela, marcar uma coluna e esconder a linha da tela não resolve: o dado continua lá, no banco, nos backups, nas cópias. Quem trata dado pessoal precisa de regra de retenção clara, ou seja, por quanto tempo cada tipo de dado fica guardado e por qual motivo, e de um processo de expurgo de verdade quando esse prazo vence ou quando a exclusão é devida. Arquivar sem prazo e sem critério, achando que "apagou", é o pior dos dois mundos: você carrega o risco de guardar e ainda acredita que não guarda mais.
+
+<Callout>
+Guarde esta frase: soft delete esconde, não apaga. Se o motivo da exclusão é privacidade, a conversa é outra, envolve retenção e expurgo real, e merece orientação de quem entende do assunto.
+</Callout>
+
+## A lição que fica para os meus projetos
+
+Hoje, quando desenho uma tabela nos meus estudos, eu tento responder três perguntas antes de decidir. Primeira: se esse registro sumir de verdade, alguma outra parte do sistema perde o sentido ou quebra? Segunda: existe chance real de alguém precisar recuperar isso ou consultar esse histórico depois? Terceira: esse dado tem prazo para deixar de existir, por regra do negócio ou por privacidade? Se as respostas apontam para histórico e relações importantes, soft delete com `deleted_at`, filtro centralizado e prazo de expurgo definido. Se apontam para dado descartável, DELETE sem culpa.
+
+No fim, a lição prática é a mesma que eu aprendi fora do código: arquivo bom não é o que guarda tudo, nem o que destrói tudo. É o que sabe o que fica na gaveta, o que vai para o arquivo morto com etiqueta e data, e o que vai para a trituradora sem deixar saudade. Banco de dados, pelo visto, funciona do mesmo jeito. E eu sigo aprendendo, uma tabela de cada vez, nos meus trinta minutos por noite.

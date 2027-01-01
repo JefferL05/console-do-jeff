@@ -1,0 +1,89 @@
+---
+title: "SSR vs CSR no React: Quem Monta a Página, o Servidor ou o Navegador?"
+description: "SSR e CSR explicados de forma simples: onde o React monta a tela, o impacto em velocidade e SEO, hidratação e como escolher sem cair em modismo."
+pubDate: 2027-01-01
+sameDayOrder: 2
+author: "Jeff"
+category: "React"
+tags: ["react", "ssr", "csr", "renderizacao", "seo"]
+image:
+  url: "https://images.unsplash.com/photo-1467232004584-a241de8bcf5d?w=1200"
+  alt: "Monitor mostrando código ao lado da página montada, em uma mesa à noite"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+A primeira vez que abri um projeto React e vi uma tela em branco por alguns instantes, achei que tinha quebrado alguma coisa. O navegador tinha carregado, o endereço estava certo, mas nada aparecia. Depois de um respiro, a interface surgia de uma vez, como se alguém tivesse acendido a luz de repente. Eu não tinha quebrado nada. Eu só estava vendo, sem saber o nome, a diferença entre quem monta a página: o servidor ou o navegador do visitante.
+
+Essa pergunta parece detalhe de bastidor, mas ela muda a experiência de quem chega, a forma como o Google enxerga o conteúdo e até o custo de manter o projeto no ar. Nos meus estudos de Ciência da Computação, nas minhas noites de trinta minutos de prática e nos projetos pessoais que monto para aprender, esse foi um daqueles conceitos que demorei a organizar. Hoje ele cabe numa analogia simples de cozinha, e é por ela que eu começo.
+
+## A comida pronta e o kit para montar em casa
+
+Imagine que você pede comida. Num modelo, o restaurante prepara tudo, monta o prato e entrega pronto para comer. Você abre a caixa e já enxerga a refeição inteira. No outro modelo, você recebe uma caixa com ingredientes separados, temperos e um manual. A comida até pode ficar ótima, mas antes de comer você precisa montar tudo na sua cozinha.
+
+O SSR, sigla para renderização no servidor, se parece com o prato pronto. Quando alguém acessa a página, o servidor executa o React, monta o HTML com o conteúdo e entrega esse resultado ao navegador. A pessoa enxerga texto, títulos e imagens logo na primeira resposta, sem esperar o JavaScript baixar e construir a tela do zero.
+
+O CSR, renderização no cliente, se parece com o kit. O servidor entrega uma página inicial bem enxuta e os arquivos JavaScript. Quem monta a interface é o navegador, depois de baixar o código, executá-lo e, muitas vezes, buscar dados em uma API. Enquanto isso não termina, pode aparecer uma tela em branco, um carregamento ou apenas o esqueleto da página.
+
+Nenhum dos dois é, por si só, certo ou errado. São formas diferentes de dividir o trabalho. A pergunta útil não é qual sigla vence no debate da internet, e sim onde faz mais sentido montar cada tipo de página.
+
+## O que acontece no CSR, passo a passo
+
+Num aplicativo React tradicional renderizado no cliente, o fluxo costuma ser assim: o navegador pede a página, recebe um HTML pequeno, baixa o pacote JavaScript, executa esse pacote e só então o React desenha os componentes na tela. Se a tela depende de dados de uma API, ainda pode existir uma segunda espera até a resposta chegar.
+
+Isso explica aquela tela em branco que me assustou. Não era necessariamente um erro. Era o intervalo entre receber as peças e terminar a montagem. Em uma conexão rápida e num aparelho forte, esse intervalo pode passar despercebido. Num celular mais simples, com rede instável, ele fica bem visível.
+
+O CSR brilha quando a página é, antes de tudo, um aplicativo. Pense num painel depois do login, numa ferramenta interna, num editor, numa área de cliente cheia de botões, filtros e atualizações constantes. Nesse cenário, o visitante já entrou, vai interagir bastante e o conteúdo não precisa ser descoberto pelo Google. Montar no navegador faz sentido, porque boa parte do trabalho é responder às ações da pessoa sem recarregar a página inteira a cada clique.
+
+<Callout>
+CSR não significa página lenta por definição. Significa que a montagem acontece no navegador. Se o pacote JavaScript for enxuto e os dados chegarem rápido, a experiência pode ser ótima. O problema aparece quando entregamos um kit pesado demais para uma página simples.
+</Callout>
+
+## O que acontece no SSR e a tal hidratação
+
+No SSR, o servidor faz a primeira montagem. Ele executa os componentes, busca os dados necessários naquele momento e devolve um HTML já preenchido. O navegador consegue mostrar esse conteúdo enquanto o JavaScript ainda está chegando. Para quem visita, a sensação é de que a página respondeu de imediato, porque já há algo para ler e olhar.
+
+Mas a história não termina aí. Aquele HTML inicial ainda precisa virar uma aplicação React interativa. Quando o JavaScript carrega, o React assume a página que já está na tela, conecta os eventos de clique, prepara os estados e passa a controlar as atualizações. Esse processo de assumir o HTML pronto se chama hidratação.
+
+O nome é estranho, mas a ideia é simples. O servidor entrega a estrutura montada, como um móvel já armado na sala. Depois, o React chega com as ferramentas, confere as peças e liga os mecanismos para que botões, menus e formulários funcionem. Se algo nessa passagem estiver inconsistente, podem surgir avisos no console e comportamentos esquisitos. Por isso, nos meus estudos, aprendi a olhar a hidratação com respeito: ela é a ponte entre o conteúdo que aparece rápido e a interatividade que vem depois.
+
+Um componente continua sendo um componente nos dois mundos. O que muda é onde ele roda primeiro:
+
+```jsx
+function Saudacao({ nome }) {
+  return <h1>Olá, {nome}!</h1>;
+}
+```
+
+No CSR, esse título nasce no navegador. No SSR, ele pode nascer no servidor, chegar pronto no HTML e depois ser assumido pelo React no cliente. O código parece o mesmo, mas o caminho até a tela é diferente.
+
+## Velocidade percebida, SEO e compartilhamento
+
+A maior diferença prática costuma aparecer na primeira pintura, ou seja, no momento em que a pessoa enxerga algum conteúdo útil. Com SSR, o HTML já traz o texto principal, então o navegador tem o que mostrar cedo. Com CSR, ele precisa baixar e executar o JavaScript antes de montar a tela, o que pode atrasar essa primeira impressão, principalmente em aparelhos modestos.
+
+Onde o SSR costuma ajudar de forma clara é na descoberta do conteúdo. Buscadores e redes sociais leem melhor uma página que já chega com título, descrição e texto no HTML. Quando alguém compartilha um link, a prévia com imagem e resumo depende dessas informações. Se a página nasce quase vazia e só ganha conteúdo depois do JavaScript, essa leitura fica mais frágil. Para blog, página de produto, artigo e página pública que precisa ser encontrada, entregar o conteúdo pronto é uma vantagem concreta.
+
+<Callout>
+Se a página precisa ser encontrada no Google ou compartilhada com uma boa prévia, pense primeiro em entregar o conteúdo já montado. Se ela só existe depois do login e vive de interação, montar no navegador pode ser o caminho mais simples.
+</Callout>
+
+## O custo que não aparece na tela
+
+Toda escolha cobra um preço em algum lugar. No CSR, o preço costuma aparecer no navegador do visitante, que faz o trabalho de montagem, e na hospedagem mais simples, já que muitas vezes basta servir arquivos estáticos. No SSR, parte do trabalho volta para o servidor. Isso significa manter uma aplicação rodando, pensar em cache, observar tempo de resposta e lidar com picos de acesso sem deixar todo mundo esperando.
+
+## O meio-termo que resolve muita coisa
+
+Entre montar tudo no navegador e montar tudo no servidor a cada visita, existe a geração estática. Nela, as páginas são montadas antes, durante a publicação do site, e entregues como arquivos prontos. Para conteúdo que muda pouco, como posts de blog, documentação e páginas institucionais, isso costuma ser excelente: o visitante recebe HTML pronto, o buscador lê o conteúdo e não há um servidor trabalhando a cada acesso para reconstruir a mesma página.
+
+## Como eu escolho hoje, sem cair em modismo
+
+Depois de anos em operações de telecom, aprendi que ferramenta boa é a que resolve o problema real sem criar três novos. Com React, tento aplicar o mesmo raciocínio. Antes de escolher SSR ou CSR, pergunto qual é o tipo de página, quem vai acessá-la, se ela precisa aparecer no Google, quanto ela muda, quanta interação ela exige e quanto custo e complexidade consigo manter.
+
+Se é conteúdo público, como um artigo ou uma página de apresentação, começo pensando em HTML pronto, seja por geração estática, seja por SSR. Se é um painel logado, cheio de ações e dados pessoais, o CSR costuma ser suficiente e mais direto. Se é uma mistura, como uma loja com páginas públicas e área do cliente, cada parte pode usar a estratégia que combina com ela.
+
+## A lição que fica
+
+Aquela tela em branco do começo deixou de ser um mistério e virou um mapa. Quando uma página demora a aparecer, pergunto quem está montando o quê, em que ordem, e o que o visitante enxerga enquanto espera. Quando um link compartilhado não mostra prévia, pergunto se o conteúdo já estava no HTML ou só nasceria depois do JavaScript. Quando um projeto parece complexo demais para o tamanho do problema, pergunto se estou pagando custo de servidor sem precisar.
+
+Para quem está em transição de carreira, estudando à noite e construindo projetos pessoais para praticar, entender essa divisão vale mais do que decorar siglas. SSR entrega o prato pronto e depois hidrata para interagir. CSR entrega o kit e monta no navegador. A geração estática deixa o prato preparado antes da visita. A escolha certa nasce do tipo de página, não do modismo da semana. E é essa pergunta simples, quem monta a página e por quê, que eu levo para o próximo projeto.

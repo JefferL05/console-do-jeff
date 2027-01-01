@@ -1,0 +1,103 @@
+---
+title: "Type Hints em Python: Etiquetas Que Ajudam Sem Transformar a Linguagem"
+description: "Type hints em Python explicados para quem está começando: anotações de tipo, o que o interpretador ignora, ferramentas de checagem e quando vale usar."
+pubDate: 2027-01-01
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "type-hints", "tipos", "boas-praticas"]
+image:
+  url: "https://images.unsplash.com/photo-1605379399642-870262d3d051?w=1200"
+  alt: "Monitores com código em uma mesa de trabalho iluminada em vermelho"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu já perdi um bom tempo procurando um erro bobo: passei um texto onde a função esperava um número, o programa seguiu andando por alguns passos e só quebrou bem depois, longe do lugar onde eu tinha errado. Na época eu pensei que faltava uma placa avisando o que podia entrar ali. Foi estudando Python, nos meus trinta minutos de estudo por noite, que eu conheci os type hints e entendi que eles são exatamente essa placa. Não são uma trava, não são uma fiscalização e não transformam Python em outra linguagem. São etiquetas. E etiqueta boa, como eu aprendi na prática organizando caixas e materiais, não impede ninguém de colocar o item errado dentro da caixa, mas ajuda qualquer pessoa a perceber o engano antes de fechar a tampa.
+
+## A etiqueta na caixa
+
+Imagine que você está de mudança e tem dez caixas iguais na sala. Em uma você escreve frágil, em outra escreve livros, em outra escreve cozinha. Nada impede você, cansado no fim do dia, de guardar um prato na caixa dos livros. A caixa não reclama, a fita adesiva não apita e a mudança não é cancelada. Mas quando outra pessoa for carregar, abrir ou procurar alguma coisa, a etiqueta orienta. Ela diz o que era esperado ali. Se o conteúdo não combina com o rótulo, alguém percebe mais cedo.
+
+Type hint é isso dentro do código. É uma anotação que diz, para quem lê, que tipo de valor uma variável, um parâmetro ou o retorno de uma função deveria ter. A palavra deveria importa muito aqui. Não é uma garantia executada pela máquina a cada passo. É uma informação escrita por você, para você mesmo daqui a três meses e para quem for mexer no projeto depois.
+
+Essa diferença me confundiu no começo porque eu vinha com a cabeça de quem estava aprendendo outras linguagens ao mesmo tempo. Em algumas linguagens, declarar o tipo é parte da regra do jogo e o compilador barra muita coisa antes de o programa rodar. Em Python, a proposta é mais leve. A linguagem continua dinâmica, continua aceitando que uma variável receba valores de tipos diferentes ao longo da execução e continua confiando bastante no programador. O hint entra como documentação viva, colada na assinatura da função, em vez de ficar escondida em um comentário que ninguém atualiza.
+
+## Sem etiqueta e com etiqueta
+
+Olha uma função simples, do jeito que eu escrevia nos primeiros exercícios:
+
+```python
+def saudacao(nome, idade):
+    return f"Olá, {nome}! Você tem {idade} anos."
+```
+
+Funciona. Mas quem lê precisa adivinhar: nome é texto mesmo ou pode ser outra coisa? Idade vem como número inteiro ou como texto digitado pelo usuário? O retorno é sempre um texto? Dá para deduzir pelo corpo da função, mas deduzir toda vez cansa e abre espaço para erro.
+
+Agora a mesma função com hints:
+
+```python
+def saudacao(nome: str, idade: int) -> str:
+    return f"Olá, {nome}! Você tem {idade} anos."
+```
+
+O comportamento não mudou; mudou a leitura: nome espera texto, idade espera inteiro e a função devolve texto. A setinha antes do último tipo indica o retorno. Para quem está estudando, isso já vale ouro, porque a assinatura vira um resumo honesto do combinado.
+
+O mesmo vale para coleções. Em vez de deixar uma lista genérica, eu posso dizer lista de quê:
+
+```python
+def somar_precos(precos: list[float]) -> float:
+    return sum(precos)
+
+
+def buscar_usuario(usuarios: dict[str, str], email: str) -> bool:
+    return email in usuarios
+```
+
+No primeiro caso, fica claro que a lista deveria guardar números com casas decimais. No segundo, o dicionário relaciona texto com texto e a função devolve verdadeiro ou falso. Quando eu volto a um exercício antigo, esse tipo de anotação me poupa de reler tudo para lembrar o formato dos dados.
+
+## O interpretador não vira fiscal
+
+Aqui está o ponto que mais demorou para entrar na minha cabeça: se eu chamar a função passando um tipo diferente do anotado, Python não vai barrar a chamada só por causa do hint. Se a operação dentro da função fizer sentido com aquele valor, ela roda. Se não fizer, o erro aparece pelo motivo de sempre, na hora da operação, e não porque a etiqueta foi desrespeitada.
+
+Isso não é defeito. É desenho da linguagem. Python nasceu dinâmico e os hints foram acrescentados depois, como uma camada opcional de clareza. Quem confere se as etiquetas combinam com o uso é outra parte do ecossistema: o editor de código, com seus avisos enquanto você digita, e ferramentas de análise estática, como o mypy, que leem o código sem executar e apontam inconsistências.
+
+<Callout type="info">
+Type hint não é validação de dados. Se um valor vem de fora do programa, como de um formulário ou de uma requisição, ele precisa ser conferido de verdade no código. A etiqueta ajuda quem escreve e quem lê, mas não substitui essa conferência.
+</Callout>
+
+Outra vantagem que eu sinto no dia a dia de estudo é o autocomplete. Quando o editor sabe que uma variável é texto, ele sugere métodos de texto. Quando sabe que é uma lista de números, sugere o que faz sentido para lista. Isso acelera, mas também ensina: eu descubro métodos que nem sabia que existiam porque o editor passou a enxergar o formato dos meus dados. Para quem está em transição de carreira, como eu, que vim do Exército e depois da gestão de operações de telecom e hoje estudo Ciência da Computação e desenvolvimento, esse retorno imediato ajuda a fixar o conteúdo sem depender só da memória.
+
+## Quando o valor pode não existir
+
+Uma situação muito comum é a função que às vezes encontra alguma coisa e às vezes não encontra. Pense em buscar um nome em uma lista de contatos. Se achar, devolve o nome. Se não achar, devolve None, que é o jeito do Python dizer nada aqui. O hint precisa contar essa história completa:
+
+```python
+def primeiro_nome(nomes: list[str]) -> str | None:
+    if not nomes:
+        return None
+    return nomes[0]
+```
+
+A barra vertical significa ou. O retorno é texto ou None. Quem chama a função fica avisado de que precisa tratar o caso vazio, em vez de sair usando o resultado como se ele sempre existisse. Nas versões mais antigas, isso era escrito com Optional, do módulo typing; hoje a barra é a forma mais comum e fácil de ler: texto ou nada.
+
+Esse aviso muda o jeito de escrever o restante do código. Em vez de torcer para a lista nunca estar vazia, eu passo a perguntar antes. É um hábito pequeno, mas é o tipo de hábito que separa o exercício que funciona no exemplo feliz do código que aguenta o uso real, com dado faltando, campo em branco e usuário fazendo o que ninguém previu.
+
+## Não precisa etiquetar a casa inteira
+
+Quando eu descobri os hints, minha primeira reação foi querer anotar absolutamente tudo, cada variável temporária, cada contador de laço. Em poucos dias o código ficou mais difícil de ler do que antes. Etiqueta em tudo vira poluição visual, igual caixa com cinco rótulos colados um por cima do outro. A lição que ficou para mim é começar pelas fronteiras.
+
+Fronteira é onde o dado entra ou sai de uma parte do programa: parâmetros e retorno das funções, principalmente as que recebem informação de fora, como leitura de arquivo, resposta de uma API ou entrada do usuário. Dentro da função, se uma variável nasce de uma conta óbvia, o tipo costuma ficar evidente e anotar de novo só repete o que já está dito. O editor, aliás, consegue inferir muita coisa sozinho a partir dessas fronteiras bem marcadas.
+
+Também aprendi que hint errado é pior do que hint nenhum. Se a etiqueta diz livros e dentro tem prato, quem confia na etiqueta erra com mais confiança. No código acontece igual: uma anotação desatualizada faz o editor sugerir método errado, faz a ferramenta de checagem reclamar do lugar certo e faz quem lê acreditar em um formato que não existe mais. Por isso, quando eu mudo o comportamento de uma função nos meus projetos de estudo, tento revisar a assinatura na mesma hora. Etiqueta se atualiza junto com a caixa, não depois, quando der tempo.
+
+<Callout type="success">
+Comece anotando só as assinaturas das suas funções, parâmetros e retorno. É o menor esforço com o maior ganho de leitura, e você sente a diferença no autocomplete já no primeiro dia.
+</Callout>
+
+## Python continua Python
+
+Nada disso tira a liberdade que faz Python ser tão bom para aprender. Eu continuo podendo prototipar rápido, testar uma ideia em poucas linhas e só depois organizar. Os hints não pedem cerimônia, não exigem declarar cada variável antes do uso e não punem quem está começando. Eles simplesmente oferecem um jeito padronizado de escrever o combinado que antes vivia só na nossa cabeça.
+
+Para mim, que estudo um pouco por noite e preciso que o código de hoje faça sentido quando eu voltar nele na semana que vem, essa clareza vale muito. A etiqueta não carrega a caixa por mim, não confere o conteúdo sozinha e não impede o erro. Mas ela me lembra do que eu mesmo decidi, avisa quem lê e dá ao editor a chance de ajudar. No fim, a lição prática é simples: anote as fronteiras, seja honesto nas etiquetas e trate o caso em que o valor não existe. O resto, Python continua resolvendo do jeito leve de sempre, e eu sigo aprendendo um passo de cada vez.
