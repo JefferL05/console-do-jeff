@@ -1,0 +1,178 @@
+---
+title: "AbortController no React: Cancelar a Requisição Antes Que Ela Vire Bug"
+description: "Como usar AbortController com fetch e useEffect no React para cancelar requisições antigas, evitar resposta fora de ordem e limpar o efeito do jeito certo."
+pubDate: 2027-01-02
+sameDayOrder: 1
+author: "Jeff"
+category: "React"
+tags: ["react", "fetch", "useeffect", "abortcontroller", "javascript"]
+image:
+  url: "https://images.unsplash.com/photo-1495364141860-b0d03eccd065?w=1200"
+  alt: "Mão segurando um pequeno relógio despertador branco sobre fundo claro"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Eu já vi uma tela mostrar o resultado errado sem nenhum erro no console. A pessoa digitava um termo de busca, apagava, digitava outro, e por um instante a lista mostrava dados do termo anterior. Não era o servidor mentindo. Era uma resposta antiga chegando atrasada e sendo tratada como se fosse a mais nova. Quando eu entendi isso nos meus estudos, a ficha caiu: em React, fazer a requisição é só metade do trabalho. A outra metade é saber cancelar o que já não interessa.
+
+Eu venho de outra área. Servi no Exército de 2014 a 2022 e depois trabalhei com gestão de operações de telecom de 2022 a 2025. Hoje estudo Ciência da Computação e desenvolvimento, geralmente em blocos curtos, cerca de 30 minutos por noite. Não falo como desenvolvedor experiente, porque não sou. Falo como quem está aprendendo e testando em projetos de estudo. E esse tema, o AbortController, foi um daqueles que separaram, para mim, código que apenas funciona do código que se comporta bem quando o usuário muda de ideia no meio do caminho.
+
+## O problema: respostas fora de ordem
+
+Imagine uma busca enquanto a pessoa digita. Ela escreve "rea", a aplicação dispara uma requisição. Antes de a resposta voltar, ela completa para "react" e outra requisição sai. A segunda pode voltar rápido, porque o servidor tinha aquilo em cache, e a primeira pode demorar mais. Se o código simplesmente guarda na tela o que chegou por último, a busca por "rea" pode sobrescrever a busca por "react". O usuário vê um resultado que não combina com o texto que está no campo.
+
+É parecido com pedir comida por telefone, cancelar o pedido antigo e fazer outro, mas a cozinha entregar os dois e você aceitar o que chegou por último na porta. O erro não está em pedir. Está em não deixar claro qual pedido continua valendo.
+
+O mesmo acontece quando um componente sai da tela. A pessoa abre uma página, o efeito dispara uma requisição, ela volta para a tela anterior antes de a resposta chegar e, quando a resposta finalmente aparece, o código tenta atualizar um estado que já não faz sentido naquele contexto. Nem sempre isso quebra a aplicação de forma visível, mas é um sinal de efeito mal limpo. Em estudos pequenos, esse tipo de detalhe passa despercebido. Em uma tela real, com rede lenta e usuário impaciente, ele aparece.
+
+<Callout type="info" title="A ideia central">
+AbortController é um mecanismo do navegador para sinalizar cancelamento. Você cria um controlador, entrega o sinal dele para a operação, como o fetch, e chama abort quando aquela operação não deve mais continuar valendo para a interface.
+</Callout>
+
+## O básico: controller, signal e abort
+
+O uso mais direto é este: criar um AbortController, passar a propriedade signal nas opções do fetch e guardar uma referência ao controlador para poder cancelar depois. Quando o cancelamento acontece, a promessa do fetch é rejeitada com um erro cujo nome é AbortError. Esse detalhe importa, porque cancelar de propósito não deve virar uma mensagem assustadora para o usuário.
+
+Em um exemplo fora do React, a lógica fica assim:
+
+```js
+const controller = new AbortController();
+
+async function carregar() {
+  try {
+    const resposta = await fetch('/api/produtos', {
+      signal: controller.signal,
+    });
+    const dados = await resposta.json();
+    console.log(dados);
+  } catch (erro) {
+    if (erro.name === 'AbortError') {
+      console.log('Requisição cancelada de propósito.');
+      return;
+    }
+    console.error('Falha de verdade:', erro);
+  }
+}
+
+carregar();
+controller.abort();
+```
+
+Repare que o tratamento separa dois mundos. AbortError significa, normalmente, "eu mesmo cancelei". Outro erro pode ser rede caída, servidor fora do ar ou resposta inválida. Misturar os dois faz a interface mostrar "algo deu errado" justamente quando ela fez a coisa certa, que era descartar uma busca antiga.
+
+## No useEffect, o cleanup é o lugar do cancelamento
+
+No React, o padrão que eu mais uso nos estudos é criar o controlador dentro do useEffect e retornar uma função de limpeza que chama abort. Assim, quando o componente desmonta ou quando uma dependência muda e o efeito vai rodar de novo, a requisição anterior é cancelada antes de a nova começar.
+
+```jsx
+import { useEffect, useState } from 'react';
+
+function ListaDeProdutos({ termo }) {
+  const [produtos, setProdutos] = useState([]);
+  const [carregando, setCarregando] = useState(false);
+  const [erro, setErro] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function buscar() {
+      setCarregando(true);
+      setErro('');
+
+      try {
+        const url = '/api/produtos?busca=' + encodeURIComponent(termo);
+        const resposta = await fetch(url, { signal: controller.signal });
+
+        if (!resposta.ok) {
+          throw new Error('O servidor respondeu com erro.');
+        }
+
+        const dados = await resposta.json();
+        setProdutos(dados);
+      } catch (e) {
+        if (e.name === 'AbortError') {
+          return;
+        }
+        setErro('Não foi possível carregar agora. Tente de novo.');
+      } finally {
+        if (!controller.signal.aborted) {
+          setCarregando(false);
+        }
+      }
+    }
+
+    buscar();
+
+    return () => {
+      controller.abort();
+    };
+  }, [termo]);
+
+  if (carregando) return <p>Carregando...</p>;
+  if (erro) return <p>{erro}</p>;
+
+  return (
+    <ul>
+      {produtos.map((produto) => (
+        <li key={produto.id}>{produto.nome}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+O ponto que mais me ajudou foi enxergar o retorno do useEffect não como um detalhe burocrático, mas como a ordem de cancelamento do pedido antigo. Toda vez que o termo muda, o React limpa o efeito anterior. Essa limpeza chama abort. Só depois o novo efeito cria outro controlador e dispara outra busca. A resposta antiga, se ainda estiver a caminho, perde o direito de atualizar a tela.
+
+Também vale notar o cuidado no bloco finally. Se a requisição foi cancelada porque outra começou, eu não quero que a antiga desligue o estado de carregamento da nova. Por isso confiro se o sinal já foi abortado antes de mexer nesse estado. É um detalhe pequeno, mas é exatamente o tipo de detalhe que evita uma tela piscando ou um "carregando" sumindo cedo demais.
+
+## Busca enquanto digita pede um cuidado a mais
+
+Cancelar resolve a resposta fora de ordem, mas não resolve o excesso de requisições. Se a pessoa digita dez letras, podem sair dez buscas. Em muitos casos, faz sentido esperar uma pausa curta na digitação antes de buscar, técnica conhecida como debounce. Eu costumo pensar nas duas juntas: o debounce reduz quantas requisições nascem, e o AbortController garante que as que nasceram e ficaram velhas não mandem na tela.
+
+<Callout type="info" title="Cancelar não é desfazer no servidor">
+Cancelar no cliente não garante que o servidor parou de processar. O navegador abandona aquela espera e rejeita a promessa, mas o servidor pode já ter recebido o pedido e continuar o trabalho até o fim. Por isso, cancelamento não substitui cuidado com operações que alteram dados.
+</Callout>
+
+Esse limite é importante para não criar uma falsa sensação de controle. Em uma busca de leitura, cancelar é ótimo. Em uma operação que cria, altera ou apaga algo, abortar a espera no navegador não significa que nada aconteceu do outro lado. Se a pessoa clica em salvar, a tela cancela a espera e mostra como se não tivesse salvo, mas o servidor concluiu a gravação, o problema ficou maior. Para esse tipo de ação, a conversa envolve confirmação, idempotência e estado bem comunicado, não só AbortController.
+
+## Nem toda biblioteca aceita signal do mesmo jeito
+
+Outro cuidado prático: nem toda biblioteca aceita signal do mesmo jeito. O fetch nativo aceita. Algumas bibliotecas de requisição também aceitam e repassam o sinal. Outras têm um mecanismo próprio de cancelamento, ou aceitam o sinal em um lugar diferente das opções. Antes de assumir que passar signal resolve, eu confiro a documentação da biblioteca que estou usando no estudo. Se ela ignorar o sinal em silêncio, o código parece correto, mas a resposta antiga continua podendo chegar.
+
+Quando a biblioteca não oferece cancelamento de verdade, ainda dá para proteger a interface com uma marca de validade. A ideia é simples: dentro do efeito, uma variável local indica se aquele resultado ainda vale. No cleanup, essa marca é desligada. Antes de atualizar o estado, o código confere a marca. Isso não cancela a requisição na rede, mas impede que uma resposta velha escreva na tela. Eu vejo essa técnica como plano B, útil para entender o problema, enquanto o AbortController é a ferramenta principal quando o fetch ou a biblioteca suportam o sinal.
+
+```jsx
+useEffect(() => {
+  let aindaVale = true;
+
+  async function buscar() {
+    const resposta = await fetch('/api/dados');
+    const dados = await resposta.json();
+
+    if (aindaVale) {
+      setDados(dados);
+    }
+  }
+
+  buscar();
+
+  return () => {
+    aindaVale = false;
+  };
+}, []);
+```
+
+Comparando os dois, o AbortController tenta interromper a operação, e a marca de validade apenas ignora o resultado quando ele chega. Sempre que possível, prefiro o cancelamento de verdade, porque ele também evita trabalho desnecessário no cliente. Mas conhecer o plano B me salvou de travar em exemplos em que o cancelamento não estava disponível.
+
+## Como eu testo se está funcionando
+
+Nos meus estudos, eu testo de três jeitos simples. Primeiro, digito rápido em um campo de busca e observo se a lista final combina com o último termo. Segundo, abro as ferramentas de rede do navegador, limito a velocidade da conexão e troco de tela no meio do carregamento para ver se aparece algum erro estranho. Terceiro, coloco um registro temporário no tratamento do AbortError para confirmar que o cancelamento está acontecendo quando eu espero, e depois removo esse registro.
+
+Esse ritual combina com a forma como eu aprendo: pouco tempo por noite, mas com uma pergunta clara por sessão. Em vez de tentar dominar React inteiro de uma vez, eu pego um comportamento, como "resposta antiga não pode mandar na tela", e monto um exemplo pequeno até ele ficar previsível. Foi assim na vida operacional também: processo bom é aquele que continua fazendo sentido quando algo muda no meio.
+
+## A lição que fica
+
+A lição prática que eu levo é direta: toda requisição disparada por um efeito deveria ter um destino claro para quando ela deixar de interessar. Se o termo mudou, cancela a busca antiga. Se o componente saiu da tela, cancela a espera. Se o cancelamento foi intencional, não mostra erro para o usuário. E se a operação altera dados no servidor, não confunde cancelar a espera com desfazer a ação.
+
+AbortController não é um enfeite avançado para impressionar em entrevista. É uma ferramenta simples de higiene de interface. Ela evita que o passado, na forma de uma resposta atrasada, sobrescreva o presente que o usuário está vendo. Para quem está estudando como eu, esse é um ótimo próximo passo depois de aprender o fetch básico: não só buscar dados, mas decidir, com calma e no código, quais respostas ainda merecem chegar à tela.
