@@ -1,0 +1,96 @@
+---
+title: "Logging em Python: Por Que print() Não É Registro de Verdade"
+description: "Aprenda a trocar print por logging em Python: níveis, formato com data e origem, arquivo e console, e o que nunca registrar, como senhas e tokens."
+pubDate: 2027-01-02
+sameDayOrder: 3
+author: "Jeff"
+category: "Python"
+tags: ["python", "logging", "debug", "boas-praticas"]
+image:
+  url: "https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=1200"
+  alt: "Caderno de anotações em espiral sobre uma mesa branca, ao lado de teclado e caneta"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+O programa rodou a noite inteira, quebrou às três da manhã e, quando fui olhar, só tinha uma linha na tela: "erro". Erro onde? Erro em quê? Erro depois de fazer o quê? Eu já vi essa cena fora do computador, em operação de verdade, e ela tem nome: turno sem registro. A pessoa que sai entrega a função de boca, a que entra assume no escuro, e quando algo dá errado ninguém sabe o que aconteceu nas horas anteriores. Foi estudando Python, nos meus 30 minutos por noite, que eu percebi que eu estava fazendo exatamente isso nos meus scripts: usando `print()` para tudo e chamando aquilo de registro. Não é. Print é um grito no corredor. Registro é livro de turno.
+
+Eu venho de uma trajetória que não é a de desenvolvedor de carreira: servi no Exército de 2014 a 2022 e depois trabalhei com gestão de operações de telecom de 2022 a 2025. Hoje estudo Ciência da Computação e desenvolvimento, aprendendo Python passo a passo. Nesses dois mundos anteriores, uma coisa era sagrada: o registro do que aconteceu, com hora, responsável e contexto. Sem isso, operação vira achismo. Então, quando finalmente sentei para entender o módulo `logging` do Python, a ficha caiu rápido: ele é o livro de registro do meu programa, e eu estava escrevendo nele com lápis apagável.
+
+## Print fala com quem está olhando; log fica para quem chega depois
+
+O `print()` tem um defeito de origem: ele só serve para quem está na frente da tela naquele momento. Se o script roda sozinho, agendado, ou na máquina de outra pessoa, a mensagem some no ar. Pior: print não tem gravidade. A linha "iniciando processamento" e a linha "banco de dados fora do ar" saem com a mesma cara, no mesmo lugar, misturadas com a saída normal do programa. Para separar o que é conversa do que é alerta, sobra o olho humano — e olho humano cansado erra.
+
+O `logging` resolve isso com três ideias simples. Primeira: cada mensagem tem um nível de gravidade. Segunda: cada mensagem pode carregar data, hora e origem automaticamente. Terceira: você decide para onde o registro vai — console, arquivo, ou os dois — sem mexer no código que gera as mensagens. É a diferença entre gritar "deu problema!" no meio da sala e anotar no livro: "14h32, setor de rede, link caiu, equipe acionada". A segunda versão continua útil daqui a uma semana. A primeira, não.
+
+<Callout type="info" title="A analogia que me convenceu">
+Pense no log como o livro de registro de um turno de operação: cada anotação tem horário, quem anotou, o que aconteceu e o quão sério é. Quem assume o próximo turno lê e entende a história sem precisar ter estado lá. É exatamente isso que você quer quando um script seu quebra de madrugada.
+</Callout>
+
+## Os cinco níveis: nem tudo é emergência
+
+A parte que mais mudou meu jeito de escrever código foi entender os níveis. São cinco, do mais leve ao mais grave: `DEBUG`, `INFO`, `WARNING`, `ERROR` e `CRITICAL`. Antes, eu tratava tudo como se fosse o mesmo peso, e o resultado era um console cheio de ruído onde o problema de verdade se escondia. Com níveis, eu consigo ligar o modo "detalhe máximo" enquanto estudo e desligar o ruído quando o script está pronto, sem apagar linha nenhuma.
+
+Na prática, eu penso assim. `DEBUG` é a anotação de bastidor: valor de variável, caminho que o código pegou, passo a passo para eu mesmo depurar. `INFO` é o registro normal da operação: "processamento iniciado", "150 registros lidos", "arquivo gerado". `WARNING` é o sinal amarelo: algo estranho aconteceu, mas o programa seguiu — um campo vazio que eu preenchi com padrão, uma tentativa que falhou e será repetida. `ERROR` é quando uma parte do trabalho não foi feita: não consegui salvar, não consegui conectar. E `CRITICAL` eu reservo para o que derruba o serviço inteiro, o tipo de coisa que, numa operação, faria alguém levantar da cadeira.
+
+Escolher o nível certo é uma questão de honestidade com quem vai ler depois — que, na maioria das vezes, sou eu mesmo daqui a dois meses, sem lembrar de nada. Se tudo é `ERROR`, nada é erro. Se tudo é `INFO`, o alerta de verdade passa batido no meio da conversa.
+
+## Configurando uma vez, usando em todo lugar
+
+A configuração básica cabe em poucas linhas, e é aí que o `logging` mostra a força. Com `basicConfig`, eu defino o nível mínimo que aparece, o formato da linha e, se quiser, o arquivo de destino:
+
+```python
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    datefmt="%Y-%m-%d %H:%M:%S",
+)
+
+logger = logging.getLogger(__name__)
+
+logger.info("Processamento iniciado")
+logger.warning("Campo de e-mail vazio no registro %s", 42)
+logger.error("Falha ao salvar o arquivo de saída")
+```
+
+Repare no formato: cada linha sai com data e hora, nível, origem e mensagem. É o cabeçalho do livro de registro, preenchido sozinho. E repare também no `getLogger(__name__)`: em vez de usar o logger raiz, cada módulo cria o seu com o próprio nome. Quando o projeto cresce e tem vários arquivos, a origem na linha me diz exatamente de onde veio cada anotação, sem eu precisar caçar. Nos meus projetos de estudo, isso já me economizou um bom tempo de "quem foi que imprimiu isso?".
+
+Outro detalhe que aprendi estudando a documentação: a formatação preguiçosa com `%s`. Em vez de montar a string com f-string antes de passar para o logger, eu passo os valores separados, como no exemplo do `warning` acima. Assim, se aquele nível estiver desligado, o Python nem gasta tempo montando a mensagem. Parece preciosismo, mas é o tipo de hábito que separa código de estudo feito de qualquer jeito de código pensado. E tem um bônus: fica mais fácil buscar e agrupar mensagens iguais depois, porque o texto base não muda a cada número.
+
+## Console para agora, arquivo para depois
+
+Enquanto estou desenvolvendo, quero ver o registro na tela. Quando o script roda sozinho, quero que ele fique guardado em arquivo. O `logging` permite os dois ao mesmo tempo com handlers, que são basicamente os destinos do registro. Um handler para o console, outro para um arquivo, cada um podendo ter seu próprio nível. Por exemplo: no console, só `WARNING` para cima, para não poluir; no arquivo, tudo a partir de `INFO`, para eu poder reconstruir a história depois.
+
+Isso me lembra a diferença entre o rádio da operação e o livro de registro. O rádio é para o agora: curto, direto, só o que importa no momento. O livro é para o depois: completo, datado, consultável. Um programa bem registrado tem os dois, e nenhum dos dois exige que eu fique acordado olhando a tela.
+
+## Quando a exceção acontece: logger.exception
+
+Tem um recurso que eu queria ter conhecido no primeiro dia: dentro de um bloco `except`, o método `logger.exception` registra a mensagem junto com o traceback completo, aquela pilha de chamadas que mostra exatamente onde o erro nasceu. Antes, eu fazia `print(erro)` e perdia metade da informação — justamente a metade que diz onde procurar. Com `logger.exception`, o registro guarda a cena inteira do problema:
+
+```python
+try:
+    resultado = processar_arquivo("dados.csv")
+except FileNotFoundError:
+    logger.exception("Arquivo de dados não encontrado")
+```
+
+Isso não conserta o erro, e é importante dizer: log não substitui tratamento de erro. Registrar que algo quebrou não é o mesmo que decidir o que fazer quando quebra. O tratamento é a decisão — tentar de novo, usar um valor padrão, encerrar com uma mensagem clara para o usuário. O log é a testemunha fiel dessa decisão. Confundir os dois é como anotar "incêndio no depósito" no livro e voltar para a cadeira: o registro está ótimo, o problema continua pegando fogo.
+
+<Callout type="info" title="Log registra, não resolve">
+Se o seu código só registra o erro e segue como se nada tivesse acontecido, você não tratou o erro — só documentou o estrago. Decida o comportamento no `except` e use o log para deixar a evidência do que foi decidido e por quê.
+</Callout>
+
+## O que nunca deve entrar no registro
+
+Aqui entra a parte que a minha experiência anterior me ensinou a levar a sério: registro bom não é registro completo de tudo, é registro do que importa sem expor o que não deve. Senha nunca vai para log. Token de acesso nunca vai para log. Dado pessoal de cliente — documento, endereço, telefone — não vai para log sem necessidade real e proteção. Arquivo de log costuma ser copiado, compartilhado para depuração, guardado por meses em lugares que ninguém lembra. Tudo o que entra nele precisa ser tratado como algo que pode ser lido por mais gente do que você imagina.
+
+A regra prática que adotei nos estudos: registro o fato e o contexto, não o segredo. "Falha de autenticação para o usuário 123" é um bom registro. "Falha de autenticação com a senha tal" é um vazamento esperando acontecer. O mesmo vale para respostas inteiras de APIs e conteúdo de arquivos: anoto o tamanho, o código de retorno, o identificador — não despejo o conteúdo todo no livro de turno.
+
+## A lição que fica do turno
+
+Eu ainda estou aprendendo, e meus scripts de estudo estão longe de serem sistemas profissionais. Mas trocar `print()` por `logging` foi uma daquelas mudanças pequenas que mudam a relação com o próprio código. Hoje, quando algo quebra, eu não pergunto mais "o que aconteceu?" para o vazio. Eu abro o registro e leio a história: que horas começou, o que foi processado, onde tropeçou, qual foi a gravidade. É o mesmo alívio de assumir um turno com o livro bem preenchido por quem veio antes.
+
+Se você está começando como eu, meu conselho prático é simples: no próximo script, configure o `basicConfig` com data, nível e origem, crie o logger com `getLogger(__name__)` e classifique cada mensagem com honestidade. Deixe o `print()` para o que ele faz bem — mostrar resultado para o usuário na tela. Para contar a história do que o programa fez, use registro de verdade. Quem assume o próximo turno, mesmo que seja você mesmo amanhã, agradece.

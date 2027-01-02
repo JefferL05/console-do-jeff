@@ -1,0 +1,116 @@
+---
+title: "Discriminated Unions no TypeScript: Cada Caso Com Seu Formato, Sem Campo Opcional Para Tudo"
+description: "Como modelar estados com discriminated unions no TypeScript: um campo discriminador, narrowing no switch e o compilador cobrando quando surge um caso novo."
+pubDate: 2027-01-02
+sameDayOrder: 0
+author: "Jeff"
+category: "TypeScript"
+tags: ["typescript", "tipos", "union-types", "modelagem"]
+image:
+  url: "https://images.unsplash.com/photo-1465447142348-e9952c393450?w=1200"
+  alt: "Vista aérea de um trevo rodoviário com várias pistas se cruzando e se separando entre árvores e prédios"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+Durante muito tempo, meu jeito de modelar qualquer coisa no TypeScript era sempre o mesmo: criava uma interface só, jogava dentro dela todos os campos que eu conseguia imaginar e marcava metade como opcional. Funcionava, no sentido de que o código compilava. Mas, de vez em quando, aparecia um objeto estranho no meio do caminho: um carregamento que já tinha mensagem de erro, um sucesso sem dado nenhum, uma entrega que estava ao mesmo tempo a caminho e entregue. Eu olhava para aquilo e pensava: como esse estado impossível foi parar aqui dentro?
+
+A resposta, que demorei para enxergar estudando nos meus 30 minutos por noite, é simples e um pouco desconfortável: o estado impossível existia porque o meu tipo permitia. Eu tinha desenhado um formato tão folgado que cabia tudo dentro dele, inclusive o que não deveria caber. Foi aí que as discriminated unions entraram na minha caixa de ferramentas, e mudaram o jeito como eu penso modelagem antes mesmo de escrever a primeira linha de lógica.
+
+## O problema: um formulário para todos os casos
+
+Pensa comigo numa analogia da vida real, daquelas que eu trago da minha época de Exército e da gestão de operações de telecom. Imagina um formulário único de ocorrência usado para tudo: falta de material, acidente, pedido de manutenção, reclamação de cliente. Para dar conta de todos os casos, o formulário teria campos para tudo, e quase todos seriam opcionais, porque nem todo campo faz sentido em toda ocorrência. Resultado prático: alguém preenche metade, deixa o resto em branco, e quem recebe não sabe se o campo vazio significa "não se aplica" ou "esqueceram de preencher". O papel aceita qualquer combinação, inclusive as que não fazem sentido.
+
+Era exatamente isso que eu fazia no código. Um exemplo clássico, que eu mesmo já escrevi mais de uma vez nos meus estudos, é o estado de uma tela que busca dados:
+
+```ts
+interface EstadoDaTela {
+  carregando: boolean;
+  dados?: string[];
+  erro?: string;
+}
+```
+
+Parece razoável à primeira vista. Tem um campo para dizer se está carregando, um para os dados quando der certo e um para a mensagem quando der errado. O problema aparece quando a gente lista as combinações que esse tipo aceita sem reclamar. Dá para ter `carregando` verdadeiro e `erro` preenchido ao mesmo tempo. Dá para ter `dados` e `erro` juntos, como se a busca tivesse dado certo e errado na mesma hora. Dá para ter tudo vazio e `carregando` falso, um limbo em que a tela não está carregando, não tem dado e não tem erro. Nenhum desses estados deveria existir, mas todos são representáveis. E se é representável, um dia alguém, provavelmente eu mesmo às onze da noite, vai criar esse objeto sem perceber.
+
+Aí o custo aparece na hora de usar. Cada lugar que consome esse estado precisa se defender das combinações malucas: se está carregando, mostra o spinner; senão, se tem erro, mostra o erro; senão, se tem dados, mostra a lista; senão... o que mesmo? Esse "senão" final é o cheiro do problema, e quem passa por ali precisa reaprender regras não escritas sobre quais combinações são válidas.
+
+<Callout type="info" title="A frase que me destravou">
+Se um estado não deveria existir, o ideal é que ele nem consiga ser escrito. Quando o tipo proíbe a combinação errada, eu paro de gastar energia me defendendo dela em todo lugar que usa o dado.
+</Callout>
+
+## A virada: um formato para cada caso
+
+A ideia da discriminated union é trocar o formulário único gigante por formulários separados, um para cada tipo de ocorrência, cada um só com os campos que fazem sentido para ele. E para saber qual formulário está na minha mão, cada um tem um campo fixo que o identifica, o discriminador. No TypeScript, isso se escreve como uma união de tipos, ligados pelo operador de barra vertical:
+
+```ts
+type EstadoDaTela =
+  | { status: 'carregando' }
+  | { status: 'sucesso'; dados: string[] }
+  | { status: 'erro'; mensagem: string };
+```
+
+Repara no que mudou. Não existe mais campo opcional. Quando o status é sucesso, os dados são obrigatórios, porque sucesso sem dado não é sucesso. Quando o status é erro, a mensagem é obrigatória. Quando está carregando, não tem dado nem mensagem, porque ainda não há nada para mostrar. As combinações impossíveis simplesmente não têm como ser escritas: tentar criar um objeto com status de carregando e mensagem de erro gera erro de compilação na hora, no editor, antes de o código rodar.
+
+O campo `status` é o discriminador, e o detalhe importante é que ele não é uma string qualquer: em cada caso, ele tem um valor literal fixo. É esse valor fixo que permite ao TypeScript saber, só de olhar para o status, qual é o formato inteiro do objeto. É como o cabeçalho do formulário de ocorrência: bateu o olho no título, já sabe quais campos esperar embaixo e quais nem existem naquele papel.
+
+Essa lógica serve para muito além de tela carregando. Nos meus estudos, enxergo esse padrão no estado de uma entrega: aguardando coleta, ela ainda não tem código de rastreio; a caminho, tem código e previsão; concluída, tem quem recebeu e o horário; com problema, tem o motivo. Como union, cada estado carrega exatamente a informação que ele tem na vida real, nem mais, nem menos.
+
+## O switch que entende o contexto
+
+A segunda metade da mágica aparece na hora de usar o dado. Como o discriminador tem valor literal em cada caso, o TypeScript consegue estreitar o tipo dentro de cada ramo de um `switch` ou de um `if`. Esse estreitamento tem nome, narrowing, e na prática significa que dentro de cada caso eu só enxergo os campos daquele caso, com a garantia do compilador de que eles existem:
+
+```ts
+function renderizar(estado: EstadoDaTela): string {
+  switch (estado.status) {
+    case 'carregando':
+      return 'Buscando informações...';
+    case 'sucesso':
+      return `Encontrei ${estado.dados.length} itens.`;
+    case 'erro':
+      return `Algo deu errado: ${estado.mensagem}`;
+  }
+}
+```
+
+Dentro do caso de sucesso, `estado.dados` está disponível e tipado, sem eu precisar verificar se ele existe, porque naquele ramo ele obrigatoriamente existe. Dentro do caso de erro, `estado.mensagem` está lá. E se eu tentar acessar `estado.mensagem` dentro do caso de carregando, o editor risca na hora, porque naquele estado esse campo nem faz parte do formato. Comparando com a versão antiga, some aquela escadinha de verificações defensivas e some o "senão" misterioso no final. O código de uso fica com a mesma cara da regra de negócio: três situações possíveis, três tratamentos, nada além disso.
+
+Para quem está em transição de carreira como eu, estudando Ciência da Computação e desenvolvimento aos poucos, essa clareza vale ouro. Quando volto num código de duas semanas atrás, não preciso reconstruir de cabeça quais combinações eram válidas: o tipo e o `switch` me contam.
+
+## O never que cobra quando surge um caso novo
+
+O ganho que mais me impressionou, porém, foi outro, e ele aparece no dia em que o requisito muda. Imagina que a tela ganha um quarto estado: vazio, quando a busca termina bem, mas não encontra nada. Na modelagem antiga, com tudo opcional, eu adicionaria talvez um campo novo ou reutilizaria alguma combinação existente, e nenhum lugar do código me avisaria que faltou tratar o caso novo. O esquecimento só apareceria em produção, na frente de alguém.
+
+Com a union, eu adiciono o caso novo ao tipo e deixo o compilador fazer a ronda. Para isso, uso um truque pequeno e elegante: no ramo padrão do `switch`, atribuo o estado a uma variável do tipo `never`, que é o tipo que não aceita valor nenhum. Se todos os casos já foram tratados, o que sobra no padrão é impossível, e a atribuição passa. Se surge um caso novo sem tratamento, o que sobra deixa de ser impossível, e o compilador aponta exatamente onde falta lidar com ele:
+
+```ts
+function renderizar(estado: EstadoDaTela): string {
+  switch (estado.status) {
+    case 'carregando':
+      return 'Buscando informações...';
+    case 'sucesso':
+      return `Encontrei ${estado.dados.length} itens.`;
+    case 'erro':
+      return `Algo deu errado: ${estado.mensagem}`;
+    default: {
+      const naoTratado: never = estado;
+      return naoTratado;
+    }
+  }
+}
+```
+
+Esse `never` funciona como um checklist de conferência da vida operacional: não confia na memória, cobra item por item. Adicionei um estado novo ao tipo, todos os `switch` que tratam esse estado acendem em vermelho até eu decidir o que fazer com o caso novo em cada lugar.
+
+<Callout type="info" title="Onde eu aplico isso nos estudos">
+Estados de tela, resultado de uma operação que pode falhar, situação de um pedido ou de uma entrega: sempre que a pergunta "quais são os casos possíveis?" tem uma lista fechada de respostas, eu tento modelar como union antes de sair espalhando campo opcional.
+</Callout>
+
+## A lição que ficou
+
+Se eu tivesse que resumir o que aprendi com discriminated unions numa frase, seria esta: modelar bem é decidir quais estados existem, e deixar o resto de fora do tipo. Campo opcional para tudo parece flexibilidade, mas na prática é o contrário: é empurrar a decisão para depois, para cada lugar que usa o dado, para o pior momento possível, que é quando o objeto estranho já está circulando. A union faz o caminho inverso. A decisão é tomada uma vez, na definição do tipo, e o compilador passa a garanti-la em todo o resto do código.
+
+Não vou fingir que isso resolve tudo, porque não resolve. Tem dado que é genuinamente opcional, como um apelido que a pessoa pode ou não informar, e forçar union em tudo vira burocracia. O critério que adotei nos meus estudos é perguntar se a ausência do campo depende de outro campo. Se o dado só existe quando o status é sucesso, se a mensagem só existe quando houve erro, então não é opcionalidade de verdade: são casos diferentes pedindo formatos diferentes. Quando a ausência é independente, aí sim o opcional é a ferramenta certa.
+
+Estou longe de dominar TypeScript, e esse blog é justamente o registro do caminho, não a foto da chegada. Mas algumas ideias mudam o nível do jogo mesmo para quem está aprendendo, e essa foi uma delas. Da próxima vez que eu me pegar marcando o terceiro campo opcional seguido numa interface, vou parar, respirar e me perguntar quais são, afinal, os casos reais daquilo que estou modelando. Na maioria das vezes, a resposta cabe numa union, cada caso com seu formato, e um monte de estado impossível deixa de existir antes mesmo de nascer. E código que não consegue representar o erro é código que eu não preciso caçar depois.

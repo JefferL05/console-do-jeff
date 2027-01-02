@@ -1,0 +1,121 @@
+---
+title: "CORS Explicado: Por Que o Navegador Bloqueia a Chamada Que Funcionava no Postman"
+description: "Entenda o que é CORS, por que o navegador bloqueia chamadas entre origens diferentes, o que é o preflight e como corrigir no servidor sem abrir tudo."
+pubDate: 2027-01-02
+sameDayOrder: 4
+author: "Jeff"
+category: "Fundamentos"
+tags: ["fundamentos", "cors", "http", "navegador", "api"]
+image:
+  url: "https://images.unsplash.com/photo-1558002038-1055907df827?w=1200"
+  alt: "Fechadura inteligente em uma porta sendo liberada pelo celular na mão de uma pessoa"
+draft: false
+---
+
+import Callout from '../../components/Callout.astro';
+
+A chamada funcionava no Postman. Eu apertava o botão, a resposta vinha certinha, com status 200 e o JSON que eu esperava. Aí eu colocava a mesma chamada no meu projeto, abria a página no navegador, e o console me recebia com uma mensagem vermelha falando de CORS. Minha primeira reação foi a de quase todo mundo que está estudando: achei que a API tinha quebrado, que eu tinha digitado a URL errada ou que o servidor estava fora do ar. Nada disso. O servidor estava bem. Quem estava barrando a entrada era o navegador, e ele tinha um motivo.
+
+Eu sou o Jeff, estou em transição de carreira — passei pelo Exército de 2014 a 2022, depois trabalhei com gestão de operações de telecom de 2022 a 2025, e hoje estudo Ciência da Computação e desenvolvimento, uns 30 minutos por noite, com o tempo que sobra. Não sou desenvolvedor sênior nem tenho anos de estrada escrevendo código profissional. Sou alguém aprendendo, e CORS foi um daqueles temas que, quando finalmente fez sentido, destravou várias outras coisas. Neste post eu explico do jeito que eu gostaria de ter lido na primeira vez que vi aquele erro.
+
+## A analogia da portaria
+
+Pensa num condomínio com portaria. Você mora lá, seu nome está na lista, você entra e sai sem problema. Um dia, um entregador chega dizendo que veio deixar uma encomenda para você. O porteiro não deixa ele simplesmente subir: ele confere se aquela entrega está autorizada, liga para o seu apartamento ou consulta a lista de quem pode entrar. Se o seu nome não autorizou aquela pessoa, ela fica do lado de fora, mesmo que a encomenda seja de verdade e o entregador seja honesto.
+
+CORS funciona mais ou menos assim. O navegador é o porteiro. A sua página é o morador. A API que fica em outro endereço é o visitante. Antes de deixar a página ler a resposta daquela API, o navegador confere se o servidor da API autorizou aquela página específica a receber os dados. Se não houver autorização, ele bloqueia a leitura e mostra o erro no console. Repare num detalhe importante: quem bloqueia é o porteiro, não o visitante. Guardar isso já resolve metade da confusão.
+
+## O que é uma origem
+
+Para entender a regra, primeiro preciso definir o que o navegador chama de origem. Origem é a combinação de três coisas: o esquema, o domínio e a porta. Esquema é o `https` ou `http` do começo do endereço. Domínio é o nome do site, como `meusite.com.br`. Porta é o número que vem depois dos dois pontos, quando aparece; no `https` comum, a porta padrão é 443 e nem precisa ser escrita.
+
+Se qualquer uma dessas três partes mudar, é outra origem. `https://meusite.com.br` e `https://api.meusite.com.br` são origens diferentes, porque o domínio mudou, mesmo sendo da mesma empresa. `http://localhost:3000`, onde costuma rodar o front-end em desenvolvimento, e `http://localhost:8080`, onde pode estar a API, também são origens diferentes, porque a porta mudou. É por isso que esse erro aparece tanto no ambiente de estudo: a gente sobe o front numa porta, a API em outra, e o navegador trata os dois como estranhos um para o outro.
+
+Quando a página e a API estão na mesma origem, não há conversa de CORS. O problema só nasce quando a página tenta ler uma resposta que veio de outra origem. Aí entra a regra chamada Same-Origin Policy, a política de mesma origem, que é uma proteção antiga e fundamental do navegador. O CORS, que significa Cross-Origin Resource Sharing, é justamente o mecanismo que permite relaxar essa política de forma controlada, quando o servidor concorda.
+
+<Callout type="info" title="CORS é regra do navegador">
+CORS não é uma configuração que protege o servidor de ataques diretos. É uma regra que o navegador aplica para decidir se o JavaScript de uma página pode ler a resposta de outra origem. Quem não usa navegador, não passa por essa portaria.
+</Callout>
+
+## Por que no Postman funciona e no navegador não
+
+Essa foi a parte que mais me confundiu no começo. Se a API responde no Postman, por que não responde na minha página? A resposta é simples depois que a gente entende quem aplica a regra: o Postman não é um navegador. O `curl`, no terminal, também não. Ferramentas assim fazem a requisição direto ao servidor e mostram a resposta sem perguntar nada a ninguém. Elas não executam o JavaScript de uma página maliciosa, então não precisam daquela proteção.
+
+O navegador, por outro lado, executa código de qualquer site que você visita. Se não existisse a política de mesma origem, um site qualquer poderia usar o seu navegador, já logado no seu banco ou no seu e-mail, para fazer chamadas em seu nome e ler as respostas. A proteção existe para impedir exatamente isso. Então, quando a chamada funciona no Postman e falha no navegador, isso não é sinal de que a API está quebrada. É sinal de que falta o servidor dizer ao navegador: "esta página pode ler a minha resposta".
+
+## Requisição simples e o tal do preflight
+
+Nem toda chamada entre origens é tratada do mesmo jeito. Existe a chamada simples, que é aquela parecida com o que um formulário antigo fazia: métodos como `GET`, `POST` e `HEAD`, com poucos cabeçalhos e tipos de conteúdo básicos. Nesse caso, o navegador envia a requisição direto e só confere, na resposta, se o servidor autorizou aquela origem. Se não autorizou, ele esconde a resposta do JavaScript.
+
+Quando a chamada foge desse padrão simples, o navegador faz uma pergunta antes. Isso acontece, por exemplo, quando usamos métodos como `PUT` ou `DELETE`, quando enviamos JSON com `Content-Type: application/json`, ou quando adicionamos um cabeçalho de autenticação como `Authorization`. Antes da chamada de verdade, o navegador manda uma requisição extra, com o método `OPTIONS`, perguntando ao servidor: "a página tal pode fazer esse tipo de chamada aqui?". Essa pergunta prévia é o preflight, que em português seria algo como uma checagem antes do voo, igual à conferência que a tripulação faz antes de decolar.
+
+Um preflight típico carrega cabeçalhos parecidos com estes:
+
+```http
+OPTIONS /produtos HTTP/1.1
+Origin: https://meusite.com.br
+Access-Control-Request-Method: PUT
+Access-Control-Request-Headers: content-type, authorization
+```
+
+O servidor responde dizendo o que permite:
+
+```http
+HTTP/1.1 204 No Content
+Access-Control-Allow-Origin: https://meusite.com.br
+Access-Control-Allow-Methods: GET, POST, PUT, DELETE
+Access-Control-Allow-Headers: content-type, authorization
+Access-Control-Max-Age: 600
+```
+
+Se a resposta do preflight não autorizar, o navegador nem tenta a chamada principal. É por isso que, no console, às vezes o erro aparece antes de qualquer requisição sua chegar ao servidor.
+
+## Como corrigir do jeito certo
+
+A correção quase nunca está no front-end. Não adianta mudar o `fetch`, trocar a biblioteca ou colocar um cabeçalho mágico na chamada, porque a autorização quem dá é o servidor. É ele que precisa responder com o cabeçalho `Access-Control-Allow-Origin` indicando quais origens podem ler as respostas dele.
+
+A forma preguiçosa, que aparece em muito tutorial rápido, é liberar para todo mundo:
+
+```http
+Access-Control-Allow-Origin: *
+```
+
+Esse asterisco diz que qualquer site pode ler a resposta. Para uma API pública, de dados abertos, que não usa login, isso pode até ser aceitável. Mas para a maioria dos projetos, o certo é liberar só as origens que você conhece, como o endereço do seu próprio front-end:
+
+```http
+Access-Control-Allow-Origin: https://meusite.com.br
+```
+
+Na prática, a maioria dos frameworks tem um middleware pronto para isso, onde você lista as origens permitidas. Em um servidor Node com Express, por exemplo, a configuração restrita ficaria mais ou menos assim:
+
+```js
+import cors from 'cors';
+
+app.use(cors({
+  origin: ['https://meusite.com.br', 'http://localhost:3000'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+```
+
+## Credenciais: onde o asterisco quebra
+
+Tem um caso em que liberar tudo nem funciona: quando a chamada leva credenciais, como cookies de sessão. Para o navegador enviar cookies numa chamada entre origens, o front precisa pedir isso explicitamente e o servidor precisa responder com outro cabeçalho:
+
+```http
+Access-Control-Allow-Origin: https://meusite.com.br
+Access-Control-Allow-Credentials: true
+```
+
+Nesse cenário, o navegador proíbe o uso do asterisco. Faz sentido: seria absurdo o servidor dizer "qualquer site pode ler a resposta, inclusive levando os cookies do usuário". Então, se a sua aplicação usa cookie de login e o front está em outra origem, você é obrigado a declarar a origem exata. Esse é um dos erros mais comuns de quem está aprendendo: configurar `*` junto com credenciais, ver o erro continuar e não entender o porquê. Não é teimosia do navegador, é a regra funcionando como foi desenhada.
+
+## O que CORS não é
+
+Para fechar o entendimento, vale separar o que CORS não faz. CORS não é autenticação: ele não sabe quem é o usuário, não confere senha, não valida token. CORS também não é uma muralha de segurança da API. Como vimos, quem chama a API pelo Postman, pelo `curl` ou por outro servidor ignora completamente essa regra. Se a sua API tem dados sensíveis, ela precisa de autenticação e autorização de verdade no servidor, independentemente de como o CORS esteja configurado.
+
+Pensando na analogia de novo: a portaria controla quem entra pelo saguão, mas não substitui a fechadura do seu apartamento. Se você deixar a porta aberta achando que a portaria resolve, qualquer pessoa que entrar por outro caminho encontra tudo exposto. Com API é igual. CORS organiza a conversa entre navegadores e servidores; a proteção dos dados continua sendo responsabilidade do servidor.
+
+## A lição que eu levo daqui
+
+Da próxima vez que o console mostrar aquele erro vermelho, eu já sei o roteiro. Primeiro, confirmo qual é a origem da minha página e qual é a origem da API, olhando esquema, domínio e porta. Depois, abro a aba de rede do navegador e procuro a requisição `OPTIONS`, para ver o que o preflight perguntou e o que o servidor respondeu. Por fim, ajusto a configuração no servidor, liberando apenas as origens necessárias, e nunca uso o asterisco como solução definitiva só para o erro sumir da tela.
+
+Para quem está em transição de carreira como eu, esse tema ensina algo maior do que um cabeçalho HTTP: nem todo erro é defeito do nosso código. Às vezes é uma proteção funcionando, e o trabalho é entender a regra em vez de brigar com ela. Foi estudando assim, um conceito por vez, nas minhas noites de 30 minutos, que o CORS deixou de ser um monstro no console e virou só uma portaria bem administrada. E portaria boa a gente não derruba: a gente coloca o nome certo na lista.
